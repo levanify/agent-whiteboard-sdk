@@ -1,0 +1,21 @@
+{
+  "name": "@agent-whiteboard/app",
+  "version": "0.1.0",
+  "description": "A whiteboard that runs by itself: the page, and the server that serves it.",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "tsx watch src/main.ts --dev",
+    "build": "vite build",
+    "start": "NODE_ENV=production tsx src/main.ts"
+  },
+  "dependencies": {
+    "@agent-whiteboard/engine": "workspace:*",
+    "@agent-whiteboard/react": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "^4.23.16"
+  },
+  "devDependencies": { "@vitejs/plugin-react": "6.3.1", "vite": "8.4.4" }
+}

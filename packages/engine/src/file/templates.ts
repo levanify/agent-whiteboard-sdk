@@ -1,0 +1,104 @@
+import { isRefusal, refuse, type Refusal } from '../kernel/define/refusal.ts'
+import { listOf, record } from '../kernel/define/ids.ts'
+import { type SessionHost } from '../kernel/changes/local-session.ts'
+import { z } from 'zod'
+import { Board, boardTemplate, type BoardTemplate, type Frame, type FrameId } from '../model/frame.ts'
+import { branchId, branches } from '../model/branches.ts'
+import { connector, edgeId } from '../model/connector.ts'
+import { objectId } from '../model/spatial-index.ts'
+import { readBoard, saveBoard } from './snapshot.ts'
+
+function detached({ noteOwner: _owner, ...frame }: Frame): Frame {
+  return frame
+}
+export function copyBoard(bytes: Uint8Array, title: string, next: () => string, template?: BoardTemplate) {
+  const original = readBoard(bytes)
+  if (isRefusal(original)) return original
+  if (typeof title !== 'string' || title.trim() === '') return refuse('invalid', 'Name the new board')
+  const invalid = () => refuse('invalid', 'Provide fresh unique IDs for all copied objects')
+  const publication = boardTemplate.optional().safeParse(template)
+  if (!publication.success) return refuse('invalid', 'Supply up to 32 nonempty template tags of at most 64 characters')
+  const mapped = new Map<FrameId, FrameId>(),
+    allocated = new Set<FrameId>()
+  for (const key of original.frames.keys()) {
+    const id = objectId.safeParse('b_' + next().replace(/[^a-zA-Z0-9]/g, ''))
+    if (!id.success || original.frames.has(id.data) || allocated.has(id.data)) return invalid()
+    mapped.set(key, id.data)
+    allocated.add(id.data)
+  }
+  const copy = new Board(title, [], [], publication.data)
+  for (const item of original.frames.values()) {
+    const id = mapped.get(item.id),
+      parent = item.parent === null ? null : mapped.get(item.parent)
+    if (id === undefined || parent === undefined) return invalid()
+    const frame = { ...detached(item), id, parent }
+    if (item.branches === undefined) {
+      copy.put(frame)
+      continue
+    }
+    const originalIds = new Set(item.branches.map((branch) => branch.id))
+    const mapping = new Map<string, string>()
+    for (const branch of item.branches) {
+      const fresh = branchId.safeParse('n_' + next().replace(/[^a-zA-Z0-9]/g, ''))
+      if (!fresh.success || originalIds.has(fresh.data)) return invalid()
+      mapping.set(branch.id, fresh.data)
+    }
+    const changed = branches.safeParse(
+      item.branches.map((branch) => ({
+        id: mapping.get(branch.id),
+        parent: branch.parent === null ? null : mapping.get(branch.parent),
+        label: branch.label,
+      })),
+    )
+    if (!changed.success) return invalid()
+    copy.put({ ...frame, branches: changed.data })
+  }
+  for (const edge of original.edges.values()) {
+    const id = edgeId.safeParse('e_' + next().replace(/[^a-zA-Z0-9]/g, ''))
+    if (!id.success || original.edges.has(id.data) || copy.edges.has(id.data)) return invalid()
+    const from = { ...edge.from, id: mapped.get(edge.from.id) },
+      to = { ...edge.to, id: mapped.get(edge.to.id) }
+    copy.connect(connector.parse({ ...edge, id: id.data, from, to }))
+  }
+  return saveBoard(copy)
+}
+
+const entry = record({
+  key: z.string().trim().min(1),
+  title: z.string().trim().min(1),
+  tags: listOf(z.string().trim().min(1)),
+})
+export function templateLibrary<T>(duplicate: (bytes: Uint8Array, title: string, host: SessionHost) => T | Refusal) {
+  const templates = new Map<string, { readonly entry: z.output<typeof entry>; readonly bytes: Uint8Array }>()
+  return Object.freeze({
+    publish: (input: z.input<typeof entry>, bytes: Uint8Array) => {
+      const parsed = entry.safeParse(input)
+      if (!parsed.success) return refuse('invalid', 'Supply a template key, title and tags')
+      const board = readBoard(bytes)
+      if (isRefusal(board)) return board
+      const reusable = new Board(parsed.data.title, Array.from(board.frames.values(), detached))
+      for (const edge of board.edges.values()) reusable.connect(edge)
+      const saved = saveBoard(reusable)
+      const prior = templates.get(parsed.data.key)
+      if (
+        prior !== undefined &&
+        (JSON.stringify(parsed.data) !== JSON.stringify(prior.entry) ||
+          saved.length !== prior.bytes.length ||
+          saved.some((v, i) => v !== prior.bytes[i]))
+      )
+        return refuse('changed_since', 'Use a new template key')
+      templates.set(parsed.data.key, { entry: parsed.data, bytes: saved })
+      return parsed.data
+    },
+    search: (text: string) =>
+      Array.from(templates.values(), (value) => value.entry).filter((item) =>
+        [item.title, ...item.tags].some((word) => word.toLowerCase().includes(text.toLowerCase())),
+      ),
+    instantiate: (key: string, title: string, host: SessionHost) => {
+      const template = templates.get(key)
+      return template === undefined
+        ? refuse('deleted', 'Choose an existing template')
+        : duplicate(template.bytes, title, host)
+    },
+  })
+}

@@ -96,6 +96,20 @@ export function BoardEditor(props: Editor): ReactNode {
   )
 }
 
+/** Where to look from to see the whole board, or nothing if it is empty. */
+function fitted(host: Canvas['host'], size: { readonly width: number; readonly height: number }, most: number) {
+  const boxes = paintBoxes(scene(host.view().reader))
+  if (boxes.length === 0) return undefined
+  const left = Math.min(...boxes.map((box) => box.x)),
+    top = Math.min(...boxes.map((box) => box.y)),
+    right = Math.max(...boxes.map((box) => box.x + box.width)),
+    bottom = Math.max(...boxes.map((box) => box.y + box.height))
+  return {
+    center: { x: (left + right) / 2, y: (top + bottom) / 2 },
+    zoom: zoomWithin(Math.min((size.width - 80) / (right - left), (size.height - 80) / (bottom - top), most)),
+  }
+}
+
 function FrameCanvas(props: Canvas): ReactNode {
   const { host, fonts, view, frames, edges, pins, byId, blocked, index } = props
   const destination = view.goTo?.place.split('/')[0]
@@ -117,10 +131,14 @@ function FrameCanvas(props: Canvas): ReactNode {
     [preview, setPreview] = useState<ReturnType<typeof scene>>()
   const [measure] = useState(() => (box: HTMLDivElement | null) => {
     if (box === null) return undefined
+    // A board opens with all of it in sight, unless a link names a place on it.
+    let isOpening = destination === undefined
     const read = () => {
       const { width, height } = scrolledTo(box)
-      if (width > 0 && height > 0)
-        setSize((old) => (old.width === width && old.height === height ? old : { width, height }))
+      if (width <= 0 || height <= 0) return
+      setSize((old) => (old.width === width && old.height === height ? old : { width, height }))
+      if (isOpening) setPosition((old) => fitted(host, { width, height }, 1) ?? old)
+      isOpening = false
     }
     // React listens passively, and then the browser would zoom the page as well.
     const wheel = (event: WheelEvent) => {
@@ -172,16 +190,7 @@ function FrameCanvas(props: Canvas): ReactNode {
   }
   const scale = (factor: number) =>
     navigate(current.zoomAt({ x: size.width / 2, y: size.height / 2, space: 'pixel' }, zoomWithin(zoom * factor)))
-  const fit = () => {
-    const boxes = paintBoxes(scene(host.view().reader))
-    if (boxes.length === 0) return
-    const left = Math.min(...boxes.map((box) => box.x)),
-      top = Math.min(...boxes.map((box) => box.y)),
-      right = Math.max(...boxes.map((box) => box.x + box.width)),
-      bottom = Math.max(...boxes.map((box) => box.y + box.height))
-    const most = Math.min((size.width - 80) / (right - left), (size.height - 80) / (bottom - top), 1.5)
-    setPosition({ center: { x: (left + right) / 2, y: (top + bottom) / 2 }, zoom: zoomWithin(most) })
-  }
+  const fit = () => setPosition((old) => fitted(host, size, 1.5) ?? old)
   const add = (kind: Kind, at?: Position) => {
     const { id, edits } = adding(kind, at ?? center, at === undefined ? frames : [])
     if (!send(edits, `Add ${kind === 'mindMap' ? 'mind map' : kind}`)) return

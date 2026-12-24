@@ -94,7 +94,10 @@ export function tableChange(
   const next = replaceTable.safeParse({ kind: 'matrix', id, before: item.matrix ?? null, after })
   return next.success
     ? next.data
-    : refuse('invalid', 'Use distinct keys, matching cell counts, positive sizes and compatible chart roles')
+    : refuse(
+        'invalid',
+        'Give each row and column its own ID, each row one cell per column, and sizes above 0. A chart needs text in its labels column and numbers, not text, in its values column',
+      )
 }
 
 export function locate(

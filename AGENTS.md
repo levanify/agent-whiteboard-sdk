@@ -10,7 +10,7 @@ pnpm check    # lint, types and tests: run this before you finish
 
 | To add | Start in |
 | --- | --- |
-| An edit | `packages/engine/src/edits`, one file each, listed in `packages/engine/src/board.ts` |
+| An edit | `packages/engine/src/edits`, one file each, listed in `packages/engine/src/index.ts` |
 | Something an agent or a program can do | `packages/server/src/actions.ts`. MCP, HTTP and OpenAPI are made from that list |
 | Something only a person can do in the browser | `packages/server/src/http.ts` |
 | A tool or panel in the editor | `packages/react/src/editor` |

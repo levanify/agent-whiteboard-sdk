@@ -38,7 +38,6 @@ export function ChooseFiles({
       <button
         type="button"
         className="ao-press"
-        data-look="plain"
         disabled={wish.off}
         onClick={(event) => {
           askBeside(event.currentTarget)

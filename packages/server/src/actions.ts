@@ -1,4 +1,4 @@
-import { board as boardType, describeBoard, isRefusal, type Refusal } from '@agent-whiteboard/engine'
+import { board as boardType, describeBoard, isRefusal, type Refusal, refuse } from '@agent-whiteboard/engine'
 import { z } from 'zod'
 import type { Parts } from './http.ts'
 import type { Actor } from './people.ts'
@@ -23,7 +23,14 @@ function action<Shape extends z.ZodRawShape>(
   run: (parts: Parts, actor: Actor, input: z.output<z.ZodObject<Shape, z.core.$strict>>) => Result | Promise<Result>,
 ): Action {
   const input = z.strictObject(shape)
-  return { ...about, input, run: (parts, actor, given) => run(parts, actor, input.parse(given)) }
+  return {
+    ...about,
+    input,
+    run: (parts, actor, given) =>
+      about.reads || actor.mayEdit
+        ? run(parts, actor, input.parse(given))
+        : refuse('not_allowed', 'This key is for reading only'),
+  }
 }
 
 const board = z.string().describe('The ID of a board, a_...')

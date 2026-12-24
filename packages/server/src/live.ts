@@ -25,8 +25,8 @@ export class Rooms {
       if (event.kind === 'closed') this.#tellWho(board)
     })
   }
-  /** Sends what was missed since that revision, then everything that follows. */
-  join(actor: Actor, board: string, after: number, send: (event: LiveEvent) => void): () => void {
+  /** Sends how things are now, then everything that follows. The caller reads earlier changes from the board. */
+  join(actor: Actor, board: string, send: (event: LiveEvent) => void): () => void {
     const role = this.#boards.access(actor, board)
     if (isRefusal(role)) {
       send({ kind: 'closed', why: 'no_access' })
@@ -36,7 +36,6 @@ export class Rooms {
       { id, name } = actor.person
     this.#guests.set(connection, { board, person: id, here: { id, name, connection }, send })
     send({ kind: 'board', title: this.#boards.title(board), role })
-    for (const change of this.#boards.changesAfter(board, after)) send({ kind: 'changed', change })
     this.#tellWho(board)
     return () => {
       if (this.#guests.delete(connection)) this.#tellWho(board)

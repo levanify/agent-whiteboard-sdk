@@ -9,8 +9,21 @@ const note = z.looseObject({
   before: z.looseObject({ owner }),
   after: z.looseObject({ owner }),
 })
-const made = z.looseObject({ item: z.looseObject({ noteOwner: z.string().optional() }) })
+const signature = z.looseObject({ id: z.string(), noteOwner: z.string() })
 const others = (): Refusal => refuse('not_allowed', 'This would be signed with the name of somebody else')
+
+/** The names on all notes in an edit, however deep they are in it. */
+function owners(recorded: unknown): readonly z.output<typeof signature>[] {
+  const found: z.output<typeof signature>[] = [],
+    rest = [recorded]
+  for (let one = rest.pop(); one !== undefined; one = rest.pop()) {
+    if (typeof one !== 'object' || one === null) continue
+    const { data } = signature.safeParse(one)
+    if (data !== undefined) found.push(data)
+    for (const value of Object.values(one)) if (value !== undefined) rest.push(value)
+  }
+  return found
+}
 
 /** A browser works its edits out by itself, so the names it puts in them have to be checked. */
 export function signedByAnother(
@@ -36,8 +49,8 @@ export function signedByAnother(
       const mine = claim.after.owner === me.id || (claim.after.owner === null && claim.before.owner === me.id)
       if (!mine) return others()
     }
-    const madeFor = made.safeParse(recorded).data?.item.noteOwner
-    if (madeFor !== undefined && madeFor !== me.id) return others()
+    // What is deleted may well be somebody else's.
+    if (edit !== 'deleteFrame' && owners(recorded).some(({ noteOwner }) => noteOwner !== me.id)) return others()
   }
   return undefined
 }

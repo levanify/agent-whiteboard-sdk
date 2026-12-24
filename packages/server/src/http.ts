@@ -1,13 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import {
-  fontFiles,
-  isRefusal,
-  type LiveEvent,
-  type Refusal,
-  roles,
-  SentChange,
-  SentUndo,
-} from '@agent-whiteboard/engine'
+import { fontFiles, isRefusal, type Refusal, roles, SentChange, SentUndo } from '@agent-whiteboard/engine'
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -16,6 +8,7 @@ import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import { apiFor } from './api.ts'
 import type { Boards } from './boards.ts'
+import { Line } from './line.ts'
 import type { Rooms } from './live.ts'
 import { handleMcp } from './mcp.ts'
 import type { Actor, People } from './people.ts'
@@ -72,12 +65,20 @@ export function createApp(parts: Parts): Hono<Env> {
       strictTransportSecurity: secure,
     }),
   )
-  app.use(
-    bodyLimit({
-      maxSize: 12 * 1024 * 1024,
-      onError: (c) => c.json({ refused: 'too_large', message: 'Send less at a time' }, 413),
-    }),
-  )
+  const usual = bodyLimit({
+    maxSize: 12 * 1024 * 1024,
+    onError: (c) => c.json({ refused: 'too_large', message: 'Send less at a time' }, 413),
+  })
+  // Before we know who sends something, it waits in memory, so from others it has to be short.
+  const fromOthers = bodyLimit({
+    maxSize: 64 * 1024,
+    onError: (c) => c.json({ refused: 'signed_out', message: 'Sign in first' }, 401),
+  })
+  const isKnown = (c: Context) => {
+    const key = /^Bearer (.+)$/.exec(c.req.header('Authorization') ?? '')?.[1]
+    return (key === undefined ? people.bySession(getCookie(c, cookie) ?? '') : people.byKey(key)) !== undefined
+  }
+  app.use((c, next) => (c.req.method === 'GET' ? next() : (isKnown(c) ? usual : fromOthers)(c, next)))
   app.get('/healthz', (c) => c.text('ok'))
   app.all('/mcp', (c) => handleMcp(parts, c.req.raw))
   app.route('/v1', apiFor(parts))
@@ -219,10 +220,10 @@ export function createApp(parts: Parts): Hono<Env> {
     const after = revision.parse(c.req.header('Last-Event-ID') ?? c.req.query('after') ?? 0)
     c.header('X-Accel-Buffering', 'no')
     return streamSSE(c, async (stream) => {
-      const queue: LiveEvent[] = []
+      const line = new Line(after, (revision) => boards.changeAfter(board, revision))
       let wake = (): void => undefined
-      const leave = rooms.join(actor, board, after, (event) => {
-        queue.push(event)
+      const leave = rooms.join(actor, board, (event) => {
+        line.put(event)
         wake()
       })
       stream.onAbort(() => {
@@ -231,7 +232,7 @@ export function createApp(parts: Parts): Hono<Env> {
       })
       try {
         while (!stream.aborted && !stream.closed) {
-          const event = queue.shift()
+          const event = line.next()
           if (event === undefined) {
             const isQuiet = await new Promise<boolean>((resolve) => {
               const timer = setTimeout(() => resolve(true), 20_000)
@@ -245,6 +246,8 @@ export function createApp(parts: Parts): Hono<Env> {
             await stream.write(': still here\n\n')
             continue
           }
+          // On a busy board there is no quiet moment to notice that they have signed out.
+          if (people.bySession(token) === undefined) break
           await stream.writeSSE({
             data: JSON.stringify(event),
             ...(event.kind === 'changed' ? { id: String(event.change.revision) } : {}),

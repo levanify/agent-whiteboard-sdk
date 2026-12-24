@@ -25,11 +25,13 @@ import type { Actor } from './people.ts'
 import { signedByAnother } from './signed.ts'
 import type { Store } from './store.ts'
 import { newId } from './tokens.ts'
+import { weightOf } from './weight.ts'
 
 type File = OpenArtifact<BoardReader, Board>
 interface Held {
   readonly file: File
   revision: number
+  weight: number
 }
 interface Said {
   readonly changeId: string
@@ -44,6 +46,9 @@ export type Uploads = (person: string, id: string) => Uint8Array | undefined
 const snapshotEvery = 50
 const openAtOnce = 100
 const mostFrames = 20_000
+/** Letters in a saved board. A board far above this could not be saved any more, and few would fit in memory. */
+const mostWeight = 200_000_000
+const openWeight = 500_000_000
 const role = z.enum(roles)
 const settle = () => ({ now: new Date().toISOString(), fresh: 'no' as const })
 const notThere = () => refuse('not_there', 'There is no such board, or you have no access to it')
@@ -53,8 +58,10 @@ export class Boards {
   readonly #uploads: Uploads
   readonly #open = new Map<string, Held>()
   readonly #listeners = new Set<Listener>()
-  constructor(store: Store, uploads: Uploads) {
+  readonly #mostWeight: number
+  constructor(store: Store, uploads: Uploads, most = mostWeight) {
     this.#store = store
+    this.#mostWeight = most
     this.#uploads = uploads
   }
   readonly listen = (listener: Listener): void => {
@@ -166,6 +173,12 @@ export class Boards {
         return refuse('invalid', 'Make somebody else an owner first')
       if (next === undefined) this.#store.run('DELETE FROM members WHERE board = ? AND person = ?', board, person)
       else this.#store.run('INSERT OR REPLACE INTO members VALUES (?, ?, ?)', board, person, next)
+      // A link that was sent before must not give back what is taken away here.
+      this.#store.run(
+        'DELETE FROM invites WHERE board = ? AND email = (SELECT email FROM people WHERE id = ?)',
+        board,
+        person,
+      )
       const title = this.title(board)
       this.#tell(
         board,
@@ -188,12 +201,15 @@ export class Boards {
     }
     const row = this.#store.one('SELECT snapshot, snapshot_at, revision FROM boards WHERE id = ?', board)
     if (!(row?.['snapshot'] instanceof Uint8Array)) throw new Error('This board has no snapshot')
-    const held = { file: new OpenArtifact(boardType, row['snapshot']), revision: Number(row['revision']) }
-    for (const change of this.changesAfter(board, Number(row['snapshot_at']))) held.file.replay(change.recorded)
+    const file = new OpenArtifact(boardType, row['snapshot'])
+    for (const change of this.changesAfter(board, Number(row['snapshot_at']))) file.replay(change.recorded)
+    const held = { file, revision: Number(row['revision']), weight: weightOf(file.reader) }
     this.#open.set(board, held)
-    for (const [oldest] of this.#open) {
-      if (this.#open.size <= openAtOnce) break
+    let weight = [...this.#open.values()].reduce((sum, one) => sum + one.weight, 0)
+    for (const [oldest, one] of this.#open) {
+      if (one === held || (this.#open.size <= openAtOnce && weight <= openWeight)) break
       this.#open.delete(oldest)
+      weight -= one.weight
     }
     return held
   }
@@ -205,6 +221,14 @@ export class Boards {
   } {
     const { file, revision } = this.#held(board)
     return { reader: file.reader, revision, snapshot: () => file.save() }
+  }
+  changeAfter(board: string, revision: number): Change | undefined {
+    const row = this.#store.one(
+      'SELECT content FROM changes WHERE board = ? AND revision > ? ORDER BY revision LIMIT 1',
+      board,
+      revision,
+    )
+    return row === undefined ? undefined : changeIn(row)
   }
   changesAfter(board: string, revision: number): readonly Change[] {
     return this.#store
@@ -235,7 +259,12 @@ export class Boards {
       return file.accept(
         sent.edits,
         settle(),
-        this.#guard(file, board, sent.baseRevision, (by) => by.session === sent.connection),
+        this.#guard(
+          file,
+          board,
+          sent.baseRevision,
+          (by) => by.by === actor.person.id && by.session === sent.connection,
+        ),
       )
     })
   }
@@ -351,6 +380,11 @@ export class Boards {
           held.file.takeBack(recorded)
           return refuse('too_large', `A board holds at most ${mostFrames} frames`)
         }
+        const weight = weightOf(held.file.reader)
+        if (weight > this.#mostWeight && weight > held.weight) {
+          held.file.takeBack(recorded)
+          return refuse('too_large', 'A board holds at most 200 MB. Take large pictures off it, or use another board')
+        }
         const revision = held.revision + 1,
           at = new Date().toISOString(),
           id = newId('h_')
@@ -385,6 +419,7 @@ export class Boards {
             board,
           )
         held.revision = revision
+        held.weight = weight
         return { change, isNew: true }
       })
       if (isRefusal(done)) return done

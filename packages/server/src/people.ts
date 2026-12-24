@@ -32,16 +32,14 @@ export class People {
 
   /** The first person needs no invitation. Everybody else comes in through one. */
   async signUp(name: string, email: string, password: string, invite: string | undefined): Promise<string | Refusal> {
-    const address = email.trim().toLowerCase(),
-      hash = await hashPassword(password)
+    const address = email.trim().toLowerCase()
+    // A hash takes a lot of work. Nobody can ask for one without an invitation.
+    const uninvited = this.#mayNotSignUp(address, invite)
+    if (uninvited !== undefined) return uninvited
+    const hash = await hashPassword(password)
     return this.#store.together(() => {
-      const invitation = invite === undefined ? undefined : this.#invitation(invite)
-      if (!this.isEmpty) {
-        if (invitation === undefined)
-          return refuse('not_allowed', 'Ask somebody who uses this whiteboard for an invitation')
-        if (invitation['email'] !== address)
-          return refuse('not_allowed', 'This invitation is for another email address')
-      }
+      const no = this.#mayNotSignUp(address, invite)
+      if (no !== undefined) return no
       if (this.#store.one('SELECT 1 FROM people WHERE email = ?', address) !== undefined)
         return refuse('invalid', 'There is an account with this address. Sign in instead')
       const id = newId('u_')
@@ -53,11 +51,20 @@ export class People {
         hash,
         new Date().toISOString(),
       )
-      if (invite !== undefined && invitation !== undefined) this.#join(id, invite)
+      if (invite !== undefined) this.#join(id, invite)
       return this.#startSession(id)
     })
   }
 
+  #mayNotSignUp(address: string, invite: string | undefined): Refusal | undefined {
+    if (this.isEmpty) return undefined
+    const invitation = invite === undefined ? undefined : this.#invitation(invite)
+    if (invitation === undefined)
+      return refuse('not_allowed', 'Ask somebody who uses this whiteboard for an invitation')
+    return invitation['email'] === address
+      ? undefined
+      : refuse('not_allowed', 'This invitation is for another email address')
+  }
   #invitation(token: string) {
     return this.#store.one(
       'SELECT email, board FROM invites WHERE token = ? AND expires > ?',

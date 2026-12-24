@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { AccessError, type Principal, roleFrom, type Share } from '@agent-access/client'
 import {
   type Attempt,
   atLeast,
@@ -24,7 +25,8 @@ import {
 } from '@agent-whiteboard/engine'
 import { z } from 'zod'
 import { inBatch } from './batch-refusal.ts'
-import type { Actor } from './people.ts'
+import type { Crowd } from './crowd.ts'
+import { type Actor, mayOnlyRead } from './people.ts'
 import { signedByAnother } from './signed.ts'
 import type { Store } from './store.ts'
 import { newId } from './tokens.ts'
@@ -56,7 +58,14 @@ const recorded = Change.unwrap().shape.recorded.unwrap(),
 /** A change with the places it touched, but without what it did there, which can be large pictures. */
 const past = Change.unwrap().extend({ recorded: recorded.pick({ touched: true }) })
 type Past = z.output<typeof past>
-type Listener = (board: string, event: LiveEvent, only?: string) => void
+/** Where a new board belongs: in an organization, or where another board of this person is. */
+export interface Place {
+  readonly organization?: string | undefined
+  readonly beside?: string | undefined
+}
+/** What happened to a board. Who has it open is told what that means for them. */
+export type Happened = Extract<LiveEvent, { kind: 'changed' | 'closed' }> | { readonly kind: 'renamed' | 'shared' }
+type Listener = (board: string, happened: Happened) => void
 export type Uploads = (person: string, id: string) => Uint8Array | undefined
 
 /** Changes between two saved snapshots. Opening a board plays at most this many again. */
@@ -88,45 +97,42 @@ const notThere = () => refuse('not_there', 'There is no such board, or you have 
 export class Boards {
   readonly #store: Store
   readonly #uploads: Uploads
+  readonly #crowd: Crowd
   readonly #open = new Map<string, Held>()
   readonly #listeners = new Set<Listener>()
   readonly #mostWeight: number
-  constructor(store: Store, uploads: Uploads, most = mostWeight) {
+  constructor(store: Store, uploads: Uploads, crowd: Crowd, most = mostWeight) {
     this.#store = store
+    this.#crowd = crowd
     this.#mostWeight = most
     this.#uploads = uploads
   }
   readonly listen = (listener: Listener): void => {
     this.#listeners.add(listener)
   }
-  #tell(board: string, event: LiveEvent, only?: string): void {
-    for (const listener of this.#listeners) listener(board, event, only)
+  #tell(board: string, happened: Happened): void {
+    for (const listener of this.#listeners) listener(board, happened)
   }
 
-  roleOf(board: string, person: string): Role | undefined {
-    const row = this.#store.one(
-      'SELECT m.role FROM members m JOIN boards b ON b.id = m.board WHERE m.board = ? AND m.person = ? AND b.deleted IS NULL',
-      board,
-      person,
-    )
-    return row === undefined ? undefined : role.parse(row['role'])
-  }
   /** What the actor may do here, or why they may not. */
   access(actor: Actor, board: string, needs: Role = 'viewer'): Role | Refusal {
-    const has = this.roleOf(board, actor.person.id)
-    if (has === undefined) return notThere()
+    const isThere = this.#store.one('SELECT 1 FROM boards WHERE id = ? AND deleted IS NULL', board) !== undefined
+    const has = isThere ? roleFrom(this.#crowd.shares(board), actor.identity, { sharePublicly: false }) : null
+    if (has === null) return notThere()
+    this.#crowd.meet(board, actor.identity)
     if (!atLeast(has, needs)) return refuse('not_allowed', `You are ${has} of this board, and this needs ${needs}`)
-    if (needs !== 'viewer' && !actor.mayEdit) return refuse('not_allowed', 'This key is for reading only')
+    if (needs !== 'viewer' && !actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
     return has
   }
 
   list(actor: Actor) {
-    return this.#store
+    const all = this.#store
       .all(
-        `SELECT b.id, b.title, b.created, b.updated, b.revision, m.role, f.starred, f.folder
-         FROM boards b JOIN members m ON m.board = b.id LEFT JOIN filed f ON f.board = b.id AND f.person = m.person
-         WHERE m.person = ? AND b.deleted IS NULL ORDER BY b.updated DESC`,
+        `SELECT b.id, b.title, b.created, b.updated, b.revision, s.role, f.starred, f.folder
+         FROM boards b JOIN shares s ON s.board = b.id LEFT JOIN filed f ON f.board = b.id AND f.person = ?
+         WHERE s.principal IN (SELECT value FROM json_each(?)) AND b.deleted IS NULL ORDER BY b.updated DESC`,
         actor.person.id,
+        JSON.stringify(actor.identity.principals),
       )
       .map((row) => ({
         id: String(row['id']),
@@ -138,9 +144,40 @@ export class Boards {
         starred: row['starred'] === 1,
         folder: row['folder'] === null ? null : String(row['folder']),
       }))
+    // Somebody can have a board in more than one way. The best one counts.
+    const mine = new Map<string, (typeof all)[number]>()
+    for (const board of all) {
+      const { role } = mine.get(board.id) ?? board
+      mine.set(board.id, atLeast(role, board.role) ? { ...board, role } : board)
+    }
+    return [...mine.values()]
   }
-  create(actor: Actor, title: string, snapshot: Uint8Array = boardType.empty(title)): string | Refusal {
-    if (!actor.mayEdit) return refuse('not_allowed', 'This key is for reading only')
+  /** Where a new board of this actor belongs: what they asked for, or their only organization, or nowhere but to them. */
+  #home({ identity }: Actor, { organization: asked, beside }: Place): string | null | Refusal {
+    const { organizations } = identity,
+      [first] = organizations
+    if (beside !== undefined) {
+      const there = this.about(beside).organization
+      return organizations.some(({ id }) => id === there) ? there : (first?.id ?? null)
+    }
+    if (asked === undefined && organizations.length > 1)
+      return refuse(
+        'invalid',
+        `Say for which organization: ${organizations.map(({ id, name }) => `${id} (${name})`).join(', ')}`,
+      )
+    if (asked === undefined) return first?.id ?? null
+    return organizations.some(({ id }) => id === asked)
+      ? asked
+      : refuse('not_allowed', 'You are not in that organization')
+  }
+  create(
+    actor: Actor,
+    title: string,
+    { snapshot = boardType.empty(title), ...place }: Place & { readonly snapshot?: Uint8Array } = {},
+  ): string | Refusal {
+    if (!actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
+    const organization = this.#home(actor, place)
+    if (isRefusal(organization)) return organization
     if (
       snapshot.length > this.#mostWeight ||
       Buffer.from(snapshot.buffer, snapshot.byteOffset, snapshot.length).includes('"formula":')
@@ -152,31 +189,37 @@ export class Boards {
       now = new Date().toISOString()
     this.#store.together(() => {
       this.#store.run(
-        'INSERT INTO boards (id, title, revision, snapshot, snapshot_at, created, updated) VALUES (?, ?, 0, ?, 0, ?, ?)',
+        `INSERT INTO boards (id, organization, title, revision, snapshot, snapshot_at, created, updated)
+         VALUES (?, ?, ?, 0, ?, 0, ?, ?)`,
         id,
+        organization,
         title,
         snapshot,
         now,
         now,
       )
-      this.#store.run("INSERT INTO members VALUES (?, ?, 'owner')", id, actor.person.id)
+      // As part of the organization, so that a board stays with it when this person leaves.
+      const owner: Principal =
+        organization === null ? `person:${actor.person.id}` : `member:${organization}:${actor.person.id}`
+      this.#store.run("INSERT INTO shares VALUES (?, ?, 'owner')", id, owner)
     })
     return id
   }
-  /** A new board of this person, from the board as it is or as it was at an earlier revision. */
+  /** A new board of this person, beside the board as it is or as it was at an earlier revision. */
   duplicate(actor: Actor, board: string, title: string, revision?: number): string | Refusal {
     const may = this.access(actor, board)
     if (isRefusal(may)) return may
     const file = revision === undefined ? this.#held(board).file : this.at(board, revision)
     if (isRefusal(file)) return file
     const copy = copyBoard(file.save(), title, () => newId(''))
-    return isRefusal(copy) ? copy : this.create(actor, title, copy)
+    if (isRefusal(copy)) return copy
+    return this.create(actor, title, { beside: board, snapshot: copy })
   }
   rename(actor: Actor, board: string, title: string): Refusal | undefined {
     const may = this.access(actor, board, 'editor')
     if (isRefusal(may)) return may
     this.#store.run('UPDATE boards SET title = ? WHERE id = ?', title, board)
-    for (const member of this.members(board)) this.#tell(board, { kind: 'board', title, role: member.role }, member.id)
+    this.#tell(board, { kind: 'renamed' })
     return undefined
   }
   delete(actor: Actor, board: string): Refusal | undefined {
@@ -190,9 +233,10 @@ export class Boards {
   deleted(actor: Actor) {
     return this.#store
       .all(
-        `SELECT b.id, b.title, b.deleted FROM boards b JOIN members m ON m.board = b.id
-         WHERE m.person = ? AND m.role = 'owner' AND b.deleted IS NOT NULL ORDER BY b.deleted DESC`,
-        actor.person.id,
+        `SELECT DISTINCT b.id, b.title, b.deleted FROM boards b JOIN shares s ON s.board = b.id
+         WHERE s.principal IN (SELECT value FROM json_each(?)) AND s.role = 'owner' AND b.deleted IS NOT NULL
+         ORDER BY b.deleted DESC`,
+        JSON.stringify(actor.identity.principals),
       )
       .map((row) => ({ id: String(row['id']), title: String(row['title']), deleted: String(row['deleted']) }))
   }
@@ -209,47 +253,39 @@ export class Boards {
     return undefined
   }
 
+  /** Who can open it, as far as is known. Callers have waited for `crowd.load`, and checked access. */
   members(board: string) {
-    return this.#store
-      .all(
-        'SELECT p.id, p.name, p.email, m.role FROM members m JOIN people p ON p.id = m.person WHERE m.board = ? ORDER BY p.name',
-        board,
-      )
-      .map((row) => ({
-        id: String(row['id']),
-        name: String(row['name']),
-        email: String(row['email']),
-        role: role.parse(row['role']),
-      }))
+    return this.#crowd.known(board)
   }
-  /** Gives, changes or takes away somebody's access. A board always keeps an owner. */
-  setMember(actor: Actor, board: string, person: string, next: Role | undefined): Refusal | undefined {
-    return this.#store.together(() => {
-      const leaving = next === undefined && person === actor.person.id
-      const may = this.access(actor, board, leaving ? 'viewer' : 'owner')
-      if (isRefusal(may)) return may
-      const owners = this.members(board).filter((member) => member.role === 'owner')
-      if (next !== 'owner' && owners.length === 1 && owners[0]?.id === person)
-        return refuse('invalid', 'Make somebody else an owner first')
-      if (next === undefined) this.#store.run('DELETE FROM members WHERE board = ? AND person = ?', board, person)
-      else this.#store.run('INSERT OR REPLACE INTO members VALUES (?, ?, ?)', board, person, next)
-      // A link that was sent before must not give back what is taken away here.
-      this.#store.run(
-        'DELETE FROM invites WHERE board = ? AND email = (SELECT email FROM people WHERE id = ?)',
-        board,
-        person,
-      )
-      const title = this.title(board)
-      this.#tell(
-        board,
-        next === undefined ? { kind: 'closed', why: 'no_access' } : { kind: 'board', title, role: next },
-        person,
-      )
-      return undefined
+  shares(board: string): Share[] {
+    return this.#crowd.shares(board)
+  }
+  /** Callers have checked that an owner asks. Two owners can do this at once, so the last one is counted here. */
+  share(board: string, { principal, role }: Share): void {
+    this.#keepingAnOwner(board, () =>
+      this.#store.run('INSERT OR REPLACE INTO shares VALUES (?, ?, ?)', board, principal, role),
+    )
+  }
+  unshare(board: string, principal: Principal): void {
+    this.#keepingAnOwner(board, () =>
+      this.#store.run('DELETE FROM shares WHERE board = ? AND principal = ?', board, principal),
+    )
+  }
+  #keepingAnOwner(board: string, change: () => void): void {
+    this.#store.together(() => {
+      change()
+      if (!this.shares(board).some(({ role }) => role === 'owner'))
+        throw new AccessError('conflict', 'Somebody has to own it. Make another person owner first.')
     })
+    this.#tell(board, { kind: 'shared' })
   }
-  title(board: string): string {
-    return String(this.#store.one('SELECT title FROM boards WHERE id = ?', board)?.['title'])
+  /** Callers have checked access. */
+  about(board: string): { readonly title: string; readonly organization: string | null } {
+    const row = this.#store.one('SELECT title, organization FROM boards WHERE id = ?', board)
+    return {
+      title: String(row?.['title']),
+      organization: typeof row?.['organization'] === 'string' ? row['organization'] : null,
+    }
   }
 
   #held(board: string): Held {

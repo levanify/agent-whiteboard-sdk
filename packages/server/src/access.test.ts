@@ -1,19 +1,20 @@
 import { atLeast, board as boardType, type Role, refuse, roles } from '@agent-whiteboard/engine'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { actions } from './actions.ts'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 import { statusOf } from './refusals.ts'
 
 const origin = 'http://localhost:4400',
-  { app, close } = createWhiteboard({ database: ':memory:', origin })
+  staff = crew(origin),
+  { app, close } = createWhiteboard({ database: ':memory:', origin, people: staff.people })
 afterAll(close)
 
 type Needs = 'nobody' | 'person' | 'keeper' | Role
 interface Where {
   readonly board: string
-  /** A change of the owner, and the owner, whom nobody else may take off the board. */
+  /** A change of the owner. */
   readonly change: string
-  readonly member: string
   readonly template: string
   readonly folder: string
   readonly connection: string
@@ -28,13 +29,7 @@ const routes: Readonly<Record<string, Rule>> = {
   'GET /v1/openapi.json': ['nobody'],
   'GET /fonts/:file': ['nobody'],
   'GET /api/me': ['nobody'],
-  'POST /api/sign-up': ['nobody'],
-  'POST /api/sign-in': ['nobody'],
-  'POST /api/sign-out': ['person'],
-  'POST /api/invites/accept': ['person', () => ({ invite: 'none' })],
-  'GET /api/keys': ['person'],
-  'POST /api/keys': ['person', () => ({ name: 'Claude', edits: true })],
-  'DELETE /api/keys/:id': ['person'],
+  'GET /api/connecting': ['person'],
   'GET /api/templates': ['person'],
   'GET /api/templates/:id': ['keeper'],
   'POST /api/templates': ['viewer', ({ board }) => ({ board, frames: ['b_1'], title: 'Mine' })],
@@ -57,10 +52,9 @@ const routes: Readonly<Record<string, Rule>> = {
   'POST /api/folders': ['person', () => ({ name: 'Mine' })],
   'PATCH /api/folders/:id': ['keeper', () => ({ name: 'Other' })],
   'DELETE /api/folders/:id': ['keeper'],
-  'GET /api/boards/:id/members': ['viewer'],
-  'POST /api/boards/:id/members': ['owner', () => ({ email: 'viewer@example.com', role: 'viewer' })],
-  'DELETE /api/boards/:id/members/:person': ['owner'],
-  'DELETE /api/boards/:id/invites': ['owner', () => ({ email: 'nobody@example.com' })],
+  'GET /api/boards/:id/sharing': ['viewer'],
+  'POST /api/boards/:id/sharing': ['owner', () => ({ principal: principalOf('viewer'), role: 'viewer' })],
+  'DELETE /api/boards/:id/sharing': ['owner', () => ({ principal: principalOf('viewer') })],
   // What each edit needs is below.
   'POST /api/boards/:id/changes': ['commenter', () => changed('resolveComment')],
   'POST /api/boards/:id/undo': ['commenter', () => ({ changeId: 'undo-change', connection: 'c', undoes: 'h_none' })],
@@ -199,57 +193,44 @@ const owner = (): Person => {
   if (person === undefined) throw new Error('Nobody has signed up')
   return person
 }
-beforeAll(async () => {
-  let invite: string | undefined
+beforeAll(() => {
   for (const name of ['owner', 'editor', 'commenter', 'viewer', 'stranger'] as const) {
-    if (name !== 'owner') {
-      const home = (await read(await ask('/api/boards', 'POST', owner(), { title: 'Home' }))).id
-      const asked = { email: `${name}@example.com`, role: 'viewer' }
-      const link = (await read(await ask(`/api/boards/${home}/members`, 'POST', owner(), asked))).invite
-      invite = new URL(link).searchParams.get('invite') ?? ''
-    }
-    const signed = await ask('/api/sign-up', 'POST', undefined, {
-      ...{ name, email: `${name}@example.com`, password: 'long enough 1', invite },
-    })
-    const person = { cookie: signed.headers.get('Set-Cookie')?.split(';')[0] ?? '', id: '', key: '', readKey: '' }
-    const keyFor = async (edits: boolean) =>
-      (await read(await ask('/api/keys', 'POST', person, { name: 'Claude', edits }))).key
-    people.set(name, {
-      ...person,
-      id: (await read(await ask('/api/me', 'GET', person))).person.id,
-      key: await keyFor(true),
-      readKey: await keyFor(false),
-    })
+    const { id, cookie } = staff.join(name)
+    const keyFor = (scopes: ('read' | 'write')[]) => staff.people.allow(id, { scopes })
+    people.set(name, { cookie, id, key: keyFor(['read', 'write']), readKey: keyFor(['read']) })
   }
 })
+const principalOf = (name: Role) => `member:${staff.home}:${people.get(name)?.id}`
 /** A new board with one frame and everybody but the stranger on it. */
 async function place(): Promise<Where> {
   const { id: board } = await read(await ask('/api/boards', 'POST', owner(), { title: 'Plan' }))
-  for (const role of ['editor', 'commenter', 'viewer'])
-    await ask(`/api/boards/${board}/members`, 'POST', owner(), { email: `${role}@example.com`, role })
+  for (const role of ['editor', 'commenter', 'viewer'] as const)
+    await ask(`/api/boards/${board}/sharing`, 'POST', owner(), { principal: principalOf(role), role })
   const { parent: _none, locked: _free, ...box } = frame,
     asked = { revision: 0, says: 'Add', edits: [{ edit: 'addFrame', ...box }] },
     { change } = await read(await askWithKey(`/boards/${board}/edits`, 'POST', owner().key, asked)),
     kept = { board, frames: ['b_1'], title: 'Kept' },
     { id: template } = await read(await ask('/api/templates', 'POST', owner(), kept)),
     { id: folder } = await read(await ask('/api/folders', 'POST', owner(), { name: 'Work' }))
-  return { board, change, member: owner().id, template, folder, connection: '' }
+  return { board, change, template, folder, connection: '' }
 }
-const filled = (path: string, { board, member, template, folder }: Where) =>
+const filled = (path: string, { board, template, folder }: Where) =>
   path
     .replace('/templates/:id', `/templates/${template}`)
     .replace(':template', template)
     .replace('/folders/:id', `/folders/${folder}`)
     .replace(':revision', '0')
     .replace(/:(?:board|id)\b/, board)
-    .replace(':person', member)
     .replace(':vote', 'v_none')
     .replace(':note', 'b_none')
 /** Whether an answer is about rights, and not about what was asked. */
 async function isRefused(reply: Response): Promise<boolean> {
   if (![401, 403, 404].includes(reply.status)) return false
-  const { refused, message } = await read(reply)
-  return ['signed_out', 'not_allowed', 'not_there'].includes(refused) && !message.startsWith('There is no such change')
+  const { error, refused = error.code, message = error.message } = await read(reply)
+  return (
+    ['forbidden', 'signed_out', 'not_allowed', 'not_there'].includes(refused) &&
+    !message.startsWith('There is no such change')
+  )
 }
 const may = (role: Role | 'stranger', needs: Needs): boolean =>
   needs === 'nobody' ||
@@ -290,7 +271,7 @@ test('a page gives each person what their role allows, and nobody anything witho
 }, async () => {
   for (const [route, [needs, body]] of Object.entries(routes)) {
     const [method = '', path = ''] = route.split(' ')
-    if (needs === 'nobody' || path === '/api/sign-out' || path === '/api/invites/accept') continue
+    if (needs === 'nobody') continue
     const where = await place()
     if (path.endsWith('/bring-back') || path === '/api/trash/:id')
       await ask(`/api/boards/${where.board}`, 'DELETE', owner())

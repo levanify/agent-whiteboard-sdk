@@ -39,7 +39,12 @@ export const nothing = z.object({})
 export const role = z.enum(roles)
 export const person = z.object({ id: z.string(), name: z.string(), email: z.string() })
 export type Person = z.output<typeof person>
-export const me = z.object({ person: person.nullable(), isNew: z.boolean() })
+export const me = z.object({
+  person: person.nullable(),
+  organizations: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  /** The server is for one person, so there is nobody to share with. */
+  isAlone: z.boolean().default(false),
+})
 export type Me = z.output<typeof me>
 export const listed = z.object({
   id: z.string(),
@@ -61,23 +66,7 @@ export const list = z.object({
 })
 export type Boards = z.output<typeof list>
 export const made = z.object({ id: z.string() })
-export const members = z.object({
-  members: z.array(person.extend({ role })),
-  /** Those that nobody has used yet. Only an owner is told. */
-  invites: z.array(z.object({ email: z.string(), role, expires: z.string() })).default([]),
-})
-export const invited = z.object({ invite: z.string().optional() })
-export const keys = z.object({
-  keys: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      edits: z.boolean(),
-      created: z.string(),
-      used: z.string().nullable(),
-    }),
-  ),
-})
+export const connecting = z.object({ address: z.string(), page: z.string().nullable(), key: z.string().nullable() })
 export const found = z.object({ found: z.array(z.object({ id: z.string(), found: z.string().optional() })) })
 export const moment = z.object({
   id: z.string(),

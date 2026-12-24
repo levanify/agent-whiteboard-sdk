@@ -1,5 +1,16 @@
 # Changes
 
+## Next
+
+**Agent Whiteboard no longer has accounts of its own.** Who people are now comes from Agent Access, from your
+own app, or from one owner key. See [Running a server](docs/running-a-server.md#who-your-people-are).
+
+- Share a board with a group or with everybody in the organization, and not only with single people.
+- Agents sign in by themselves and ask what they may do. Each one can be removed on its own.
+- Gone: passwords, sign-up, invitation links, agent keys, and the routes `/api/sign-…`, `/api/keys`,
+  `/api/invites` and `/api/boards/:id/members`.
+- A database of version 0.2 or older does not open. Save its boards as files first, and open them again.
+
 ## 0.2.0
 
 The board now does most of what people know from other whiteboards, and agents can do it too.

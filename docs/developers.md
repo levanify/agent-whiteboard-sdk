@@ -7,7 +7,7 @@ files that Node 22.19 runs as they are.
 | --- | --- |
 | [`@agent-whiteboard/engine`](../packages/engine) | What a board is, and every edit. No page and no server needed |
 | [`@agent-whiteboard/react`](../packages/react) | The editor |
-| [`@agent-whiteboard/server`](../packages/server) | Accounts, sharing, live changes, MCP and HTTP |
+| [`@agent-whiteboard/server`](../packages/server) | Sharing, live changes, MCP and HTTP |
 
 [AGENTS.md](../AGENTS.md) has the rules of the code.
 
@@ -127,13 +127,16 @@ for a person. Ask `isRefusal`.
 
 ```ts
 import { serve } from '@hono/node-server'
-import { createWhiteboard } from '@agent-whiteboard/server'
+import { readPeople } from '@agent-access/client'
+import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
 
-const { app, close } = createWhiteboard({ database: 'whiteboard.db', origin: 'http://localhost:4400' })
+const origin = 'http://localhost:4400'
+const people = readPeople(process.env, peopleOf(origin))
+const { app, close } = createWhiteboard({ database: 'whiteboard.db', origin, people })
 serve({ fetch: app.fetch, port: 4400 })
 ```
 
-`app` is a [Hono](https://hono.dev) app with `/api`, `/v1`, `/mcp`, `/fonts` and `/healthz`. It has
+`app` is a [Hono](https://hono.dev) app with `/api`, `/v1`, `/mcp`, `/access`, `/fonts` and `/healthz`. It has
 no pages: [`app`](../app) adds them. Call `close()` before the process ends.
 
 ## Other languages

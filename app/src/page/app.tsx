@@ -9,20 +9,19 @@ import {
   phrase,
 } from '@agent-whiteboard/react'
 import type { ReactNode } from 'react'
-import { z } from 'zod'
 import { BoardPage } from './board-page.tsx'
+import { Door } from './door.tsx'
 import { Home } from './home.tsx'
 import { KeptBoards } from './kept-boards.tsx'
 import { myBoards } from './my-boards.ts'
 import { messageOf, Resource, useResource } from './resource.ts'
 import { ask, isAway, type Me, me } from './server.ts'
-import { SignIn } from './sign-in.tsx'
 
 type Shown =
-  | { readonly at: 'door'; readonly isNew: boolean; readonly invite: string | null }
-  | { readonly at: 'home'; readonly person: NonNullable<Me['person']> }
+  | { readonly at: 'door' }
+  | { readonly at: 'home'; readonly person: NonNullable<Me['person']>; readonly organizations: Me['organizations'] }
   | { readonly at: 'away'; readonly boards: readonly AboutCopy[] }
-  | { readonly at: 'board'; readonly board: LiveBoard; readonly fonts: FontBook }
+  | { readonly at: 'board'; readonly board: LiveBoard; readonly fonts: FontBook; readonly isAlone: boolean }
   | { readonly at: 'nowhere'; readonly why: string }
 
 let open: LiveBoard | undefined
@@ -52,12 +51,12 @@ async function look(): Promise<Shown> {
   }
   open?.close()
   open = undefined
-  const { person, isNew } = await ask('GET', '/api/me', me).catch(async (error: unknown) => {
+  const { person, organizations, isAlone } = await ask('GET', '/api/me', me).catch(async (error: unknown) => {
     // Without a connection, whoever used this browser last goes on with what it kept for them.
     const kept = isAway(error) ? await boardCopies(keptInBrowser) : [],
       [last] = kept
     if (last === undefined) throw error
-    return { person: { ...last.person, kept }, isNew: false }
+    return { person: { ...last.person, kept }, organizations: [], isAlone: false }
   })
   if (person !== null) shownTo ??= person.id
   if (person !== null && person.id !== shownTo) {
@@ -68,29 +67,18 @@ async function look(): Promise<Shown> {
   }
   if (person !== null && 'kept' in person) {
     if (wanted.id === '') return { at: 'away', boards: person.kept }
-    return openBoard(wanted)
+    return openBoard(wanted, isAlone)
   }
   // At most one person has boards in this browser: the one who is signed in.
   await forgetCopies(keptInBrowser, (copy) => copy.person.id !== person?.id)
-  const invite = new URLSearchParams(location.search).get('invite')
-  if (person === null) return { at: 'door', isNew, invite }
-  if (invite !== null) {
-    history.replaceState(null, '', `/${location.hash}`)
-    // Somebody who has just signed up with this invitation has used it already.
-    const joined = await ask('POST', '/api/invites/accept', z.object({ board: z.string() }), { invite }).catch(
-      () => undefined,
-    )
-    if (joined !== undefined) history.replaceState(null, '', `/#${joined.board}`)
-  }
-  // Accepting the invitation may have changed it.
-  const place = addressed()
-  if (place.id === '') return { at: 'home', person }
+  if (person === null) return { at: 'door' }
+  if (wanted.id === '') return { at: 'home', person, organizations }
   tidy()
-  return openBoard(place)
+  return openBoard(wanted, isAlone)
 }
 /** What was deleted or taken from this person goes from the browser as soon as there is a connection. */
 const tidy = (): void => void myBoards().catch(() => undefined)
-async function openBoard({ id, place }: ReturnType<typeof addressed>): Promise<Shown> {
+async function openBoard({ id, place }: ReturnType<typeof addressed>, isAlone: boolean): Promise<Shown> {
   try {
     fonts ??= loadBoardFonts()
     fonts.catch(() => {
@@ -105,7 +93,7 @@ async function openBoard({ id, place }: ReturnType<typeof addressed>): Promise<S
       wasConnected = connected
     })
     if (place !== '') board.goTo(place)
-    return { at: 'board', board, fonts: ready }
+    return { at: 'board', board, fonts: ready, isAlone }
   } catch (error) {
     return { at: 'nowhere', why: messageOf(error) }
   }
@@ -147,13 +135,21 @@ export function App(): ReactNode {
   if (value === undefined) return null
   switch (value.at) {
     case 'door':
-      return <SignIn isNew={value.isNew} invite={value.invite} done={again} />
+      return <Door />
     case 'home':
-      return <Home me={value.person} />
+      return <Home me={value.person} organizations={value.organizations} />
     case 'away':
       return <KeptBoards boards={value.boards} again={again} />
     case 'board':
-      return <BoardPage key={value.board.view().id} board={value.board} fonts={value.fonts} signIn={again} />
+      return (
+        <BoardPage
+          key={value.board.view().id}
+          board={value.board}
+          fonts={value.fonts}
+          isAlone={value.isAlone}
+          signIn={again}
+        />
+      )
     case 'nowhere':
       return (
         <main className="ao aw-door">

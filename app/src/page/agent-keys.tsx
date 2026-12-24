@@ -1,79 +1,37 @@
-import { Press, phrase } from '@agent-whiteboard/react'
-import { type ReactNode, useState } from 'react'
-import { z } from 'zod'
-import { CopyField, Dialog, Form, useAction, Wrong, when } from './parts.tsx'
+import { phrase } from '@agent-whiteboard/react'
+import type { ReactNode } from 'react'
+import { CopyField, Dialog, Wrong } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
-import { ask, keys, nothing } from './server.ts'
+import { ask, connecting } from './server.ts'
 
-const mine = new Resource(() => ask('GET', '/api/keys', keys))
+const mine = new Resource(() => ask('GET', '/api/connecting', connecting))
 export function AgentKeys({ close }: { readonly close: () => void }): ReactNode {
   const { value, error } = useResource(mine)
-  const [key, setKey] = useState<string>()
-  const action = useAction()
-  const address = `${location.origin}/mcp`
+  const { address, key, page } = value ?? { address: '', key: null, page: null }
+  const command = `claude mcp add --transport http agent-whiteboard ${address}`
   return (
     <Dialog title={phrase('Agents')} close={close}>
-      <p>{phrase('An agent with a key can open the same boards as you. It cannot share or delete them.')}</p>
-      {key === undefined ? (
-        <Form
-          onSend={(fields) =>
-            void action.run(async () => {
-              const asked = { name: fields.get('name'), edits: fields.get('edits') === 'on' }
-              setKey((await ask('POST', '/api/keys', z.object({ key: z.string() }), asked)).key)
-              await mine.refresh()
-            })
-          }
-        >
-          <label className="ao-field">
-            {phrase('Name of the agent')}
-            <input name="name" className="ao-input" required maxLength={120} placeholder="Claude" />
-          </label>
-          <label className="ao-tick">
-            <input name="edits" type="checkbox" defaultChecked />
-            {phrase('May change boards')}
-          </label>
-          <button type="submit" className="ao-press" data-look="main" disabled={action.busy}>
-            {phrase('Create key')}
-          </button>
-        </Form>
-      ) : (
+      <p>{phrase('An agent that you connect can open the same boards as you. It cannot share or delete them.')}</p>
+      <Wrong error={error} />
+      {value === undefined ? null : (
         <div className="aw-form">
-          <p>
-            <b>{phrase('Copy this now. The key is not shown again.')}</b>
-          </p>
-          <CopyField label={phrase('Key')} value={key} />
           <CopyField
             label="Claude Code"
-            value={`claude mcp add --transport http agent-whiteboard ${address} --header "Authorization: Bearer ${key}"`}
+            value={key === null ? command : `${command} --header "Authorization: Bearer ${key}"`}
           />
           <CopyField label={phrase('Address for other agents')} value={address} />
-          <Press says={phrase('Done')} look="plain" onPress={() => setKey(undefined)} />
+          {key === null ? (
+            <p>{phrase('The agent then asks you to sign in and to choose what it may do.')}</p>
+          ) : (
+            <CopyField label={phrase('Key')} value={key} />
+          )}
+          {page === null ? null : (
+            <a href={page} target="_blank" rel="noreferrer">
+              {phrase('See and remove your agents')}
+            </a>
+          )}
         </div>
       )}
-      <Wrong error={action.error ?? error} />
-      <ul className="aw-boards">
-        {value?.keys.map(({ id, name, edits, used }) => (
-          <li key={id}>
-            <span>
-              <b>{name}</b>
-              <span>
-                {edits ? phrase('May change boards') : phrase('Reads only')} ·{' '}
-                {used === null ? phrase('Never used') : phrase('Used {used}', { used: when(used) })}
-              </span>
-            </span>
-            <Press
-              says={phrase('Remove')}
-              whole={phrase('Remove {name}', { name })}
-              onPress={() =>
-                void action.run(async () => {
-                  await ask('DELETE', `/api/keys/${id}`, nothing)
-                  await mine.refresh()
-                })
-              }
-            />
-          </li>
-        ))}
-      </ul>
     </Dialog>
   )
 }

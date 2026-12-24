@@ -30,7 +30,7 @@ the history says who did what.
 | [Import and export](docs/files.md) | Which files, and what does not come along |
 | [Agents and programs](docs/agents.md) | Every action and edit |
 | [For developers](docs/developers.md) | The editor, the engine, fonts and dependencies |
-| [Running a server](docs/running-a-server.md) | Accounts, what people can see, disk, backup |
+| [Running a server](docs/running-a-server.md) | Who your people are, what they can see, disk, backup |
 
 ## Try it
 
@@ -41,11 +41,11 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:4400 and make the first account. Then make a key on the Agents page and connect
-an agent. For Claude Code:
+Open http://localhost:4400 and sign in with the key that the server prints. The Agents page has the
+command that connects an agent. For Claude Code:
 
 ```sh
-claude mcp add --transport http agent-whiteboard http://localhost:4400/mcp --header "Authorization: Bearer awb_..."
+claude mcp add --transport http agent-whiteboard http://localhost:4400/mcp --header "Authorization: Bearer me_..."
 ```
 
 Then ask for something:
@@ -58,9 +58,9 @@ Then ask for something:
 Everything the MCP tools do is also at `/v1`, with the same key:
 
 ```sh
-curl http://localhost:4400/v1/boards -H "Authorization: Bearer awb_..." -d '{"title": "Launch plan"}'
+curl http://localhost:4400/v1/boards -H "Authorization: Bearer me_..." -d '{"title": "Launch plan"}'
 
-curl http://localhost:4400/v1/boards/a_.../edits -H "Authorization: Bearer awb_..." -d '{
+curl http://localhost:4400/v1/boards/a_.../edits -H "Authorization: Bearer me_..." -d '{
   "revision": 0,
   "says": "Draw the first two steps",
   "edits": [
@@ -99,31 +99,31 @@ The packages are not on npm yet. Use them from a checkout of this repository.
 ## Run it for real
 
 ```sh
+echo "OWNER_KEY=$(openssl rand -base64 18)" >> .env
 docker compose up --detach
 ```
 
-Everything is in one SQLite file, in the `data` volume. Make the first account before you let anyone
-else reach the server: the first one needs no invitation, and all later ones do.
+Everything is in one SQLite file, in the `data` volume. Set `OWNER_KEY` to use it alone, or connect
+[Agent Access](https://github.com/levanify/agent-access-sdk) to use it with others.
 
 | Setting | |
 | --- | --- |
 | `ORIGIN` | The address people open, such as `https://boards.example.com`. Put a proxy that ends TLS in front |
 | `PORT`, `HOST` | Where it listens. 4400 and 127.0.0.1, or 0.0.0.0 in Docker |
 | `DATABASE` | The SQLite file |
+| `OWNER_KEY`, `AGENT_ACCESS_…` or `HOST_APP_…` | [Who your people are](docs/running-a-server.md#who-your-people-are). Exactly one of them |
 
 Before you let others in, read [Running a server](docs/running-a-server.md). In short:
 
 - There is no limit to the disk that boards and their history use.
-- Everybody who can open a board sees the email addresses of its members, and its history with all
+- Everybody who can open a board sees with whom it is shared, and its history with all
   that was deleted.
-- Ten wrong passwords lock an address for 15 minutes.
 
 ## Status
 
 This is version 0.2 and has not had production use.
 
-Not there yet: signing in with Google or Entra ID, a way to reset a password, OAuth for agents,
-and more than one server for the same boards.
+Not there yet: more than one server for the same boards.
 
 ## How it is built
 
@@ -131,7 +131,7 @@ and more than one server for the same boards.
 | --- | --- |
 | [`packages/engine`](packages/engine) | What a board is, and every edit it takes. Runs in browsers and on servers |
 | [`packages/react`](packages/react) | The editor, and the live connection to a server |
-| [`packages/server`](packages/server) | Accounts, sharing, live changes, MCP and HTTP, on SQLite |
+| [`packages/server`](packages/server) | Sharing, live changes, MCP and HTTP, on SQLite |
 | [`app`](app) | The app that puts them together |
 
 [Agent Tables](https://github.com/levanify/agent-tables-sdk) and

@@ -1,8 +1,10 @@
 import { board as boardType, isRefusal, mostPrivateNotes } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
 import { Boards, mostFrames } from './boards.ts'
+import { crew } from './crew.ts'
+import { Crowd } from './crowd.ts'
 import { Meetings } from './meetings.ts'
-import { type Actor, People } from './people.ts'
+import { type Actor, personOf } from './people.ts'
 import { openStore } from './store.ts'
 
 const closing: (() => void)[] = []
@@ -12,14 +14,15 @@ afterEach(() => {
 /** A board and a round on it, without a page in between. */
 async function round(mostWeight?: number) {
   const store = openStore(':memory:'),
-    people = new People(store),
-    boards = new Boards(store, () => undefined, mostWeight),
+    staff = crew('http://localhost:4400'),
+    crowd = new Crowd(store, staff.people),
+    boards = new Boards(store, () => undefined, crowd, mostWeight),
     meetings = new Meetings(store, boards),
     heard: string[] = []
   closing.push(store.close)
-  const signed = await people.signUp('Ann Lee', 'ann@example.com', 'long enough 1', undefined),
-    ann = isRefusal(signed) ? undefined : people.bySession(signed)
-  if (ann === undefined) throw new Error('Nobody signed up')
+  const known = await staff.people.identity(staff.join('Ann Lee').id)
+  if (known === null) throw new Error('Nobody is there')
+  const ann = personOf(known)
   const id = boards.create(ann, 'Plan')
   if (isRefusal(id)) throw new Error(id.message)
   boards.listen((_board, event) => heard.push(event.kind))

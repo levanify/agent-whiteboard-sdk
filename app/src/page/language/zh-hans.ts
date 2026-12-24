@@ -2,17 +2,8 @@ import type { Words } from '@agent-whiteboard/react'
 
 export const words: Words = {
   Agents: '智能体',
-  'An agent with a key can open the same boards as you. It cannot share or delete them.':
-    '持有密钥的智能体可以打开与您相同的白板，但不能分享或删除它们。',
-  'Name of the agent': '智能体名称',
-  'May change boards': '可以更改白板',
-  'Create key': '创建密钥',
-  'Copy this now. The key is not shown again.': '请立即复制。密钥不会再次显示。',
   Key: '密钥',
   'Address for other agents': '供其他智能体使用的地址',
-  'Reads only': '只读',
-  'Never used': '从未使用',
-  'Used {used}': '使用时间 {used}',
   'Changes that are not saved yet stay in this browser, and are sent when you are back.':
     '尚未保存的更改会保留在此浏览器中，并在您返回时发送。',
   'Try again': '重试',
@@ -194,24 +185,7 @@ export const words: Words = {
   'Page {number}': '第 {number} 页',
   'This browser cannot draw the pages': '此浏览器无法绘制页面',
   'A page is too large to keep on a board': '有一页过大，无法放在白板上',
-  'can look': '可以查看',
-  'can comment': '可以评论',
-  'can edit': '可以编辑',
-  'owns it': '所有者',
-  'Email address': '邮箱地址',
-  Access: '访问权限',
-  'They have no account yet. Send them this link, which works for 14 days':
-    '对方还没有账户。请将此链接发送给对方，14 天内有效',
-  'Access of {name}': '{name} 的访问权限',
-  'Create the first account. It is yours, on this server.': '创建第一个账户。它属于您，保存在此服务器上。',
-  'You are invited. Create your account.': '您已受邀。请创建账户。',
   'Sign in to your boards.': '登录以使用您的白板。',
-  Email: '邮箱',
-  'Password, at least 10 characters': '密码，至少 10 个字符',
-  Password: '密码',
-  'Create account': '创建账户',
-  'I have an account': '我已有账户',
-  'I need an account': '我需要账户',
   'Sign out': '退出登录',
   'Everything is sent': '全部已发送',
   'Some changes are not saved yet': '部分更改尚未保存',
@@ -233,7 +207,6 @@ export const words: Words = {
   'The board goes away for everybody who had it, with its comments, its versions and its history. Nobody can bring it back.':
     '此白板及其评论、版本和历史记录会对所有人消失。任何人都无法恢复。',
   'Keep it in the trash': '保留在回收站',
-  '{name} (you)': '{name}（你）',
   'The whiteboard was updated. Load this page again to go on.': '白板应用已更新。请重新加载此页面以继续。',
   'JPEG picture': 'JPEG 图片',
   'All texts as CSV': '所有文字（CSV）',
@@ -249,7 +222,9 @@ export const words: Words = {
   'Next, your browser asks for a printer. It can also save the pages as a PDF. Take the paper on its side for wide pictures.':
     '接下来，浏览器会让您选择打印机，也可以将页面保存为 PDF。较宽的图片请使用横向纸张。',
   'Printed.': '已打印。',
-  'Invited. The link works until {expires}': '已邀请。链接有效期至 {expires}',
-  'Take back': '撤回',
-  'Take back the invitation of {email}': '撤回对 {email} 的邀请',
+  'An agent that you connect can open the same boards as you. It cannot share or delete them.':
+    '您连接的智能体可以打开与您相同的白板，但不能共享或删除它们。',
+  'The agent then asks you to sign in and to choose what it may do.': '随后智能体会请您登录并选择它可以做什么。',
+  'See and remove your agents': '查看和移除您的智能体',
+  'Organization of the new board': '新白板所属的组织',
 }

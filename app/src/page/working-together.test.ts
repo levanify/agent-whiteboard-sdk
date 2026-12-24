@@ -1,9 +1,12 @@
+import { pretendPeople } from '@agent-access/client/testing'
 import type { RawEdit, Role } from '@agent-whiteboard/engine'
 import { LiveBoard } from '@agent-whiteboard/react'
-import { createWhiteboard } from '@agent-whiteboard/server'
+import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const origin = 'http://localhost:4400'
+const people = pretendPeople(peopleOf(origin)),
+  studio = people.organization('Studio')
 const pause = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds))
 async function until<T>(look: () => T | undefined | false): Promise<T> {
   for (let tries = 0; tries < 600; tries++) {
@@ -63,7 +66,7 @@ class Line {
   }
 }
 beforeEach(() => {
-  site = createWhiteboard({ database: ':memory:', origin })
+  site = createWhiteboard({ database: ':memory:', origin, people })
   vi.stubGlobal('fetch', reach)
   vi.stubGlobal('EventSource', Line)
 })
@@ -80,19 +83,16 @@ async function ask(who: string, method: string, path: string, body?: object): Pr
     headers: { 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
-  const cookie = reply.headers.get('Set-Cookie')?.split(';')[0]
-  if (cookie !== undefined) cookies.set(who, cookie)
   return reply.json()
 }
 async function room(others: Readonly<Record<string, Role>>) {
-  await ask('ann', 'POST', '/api/sign-up', { name: 'Ann', email: 'ann@example.com', password: 'long enough 1' })
+  cookies.set('ann', people.person('Ann', studio).cookie)
   const { id } = await ask('ann', 'POST', '/api/boards', { title: 'Plan' }),
     path = `/api/boards/${id}`
   for (const [name, role] of Object.entries(others)) {
-    const email = `${name}@example.com`,
-      { invite } = await ask('ann', 'POST', `${path}/members`, { email, role })
-    const known = { name, email, password: 'long enough 1', invite: new URL(invite).searchParams.get('invite') }
-    await ask(name, 'POST', '/api/sign-up', known)
+    const who = people.person(name, studio)
+    cookies.set(name, who.cookie)
+    await ask('ann', 'POST', `${path}/sharing`, { principal: who.in(studio), role })
   }
   const open = async (who: string): Promise<LiveBoard> => {
     const board = await LiveBoard.open(id, `http://${who}`)
@@ -206,14 +206,15 @@ test('each person undoes their own changes, and not what somebody has built on s
 test('whoever loses the board while it is open keeps nothing of it, and is told why their last change is gone', async () => {
   const { open, path } = await room({ ben: 'editor' }),
     [ann, ben] = [await open('ann'), await open('ben')]
-  const { person } = await ask('ben', 'GET', '/api/me')
-  await ask('ann', 'POST', `${path}/members`, { email: 'ben@example.com', role: 'viewer' })
+  const { person } = await ask('ben', 'GET', '/api/me'),
+    principal = `member:${studio}:${person.id}`
+  await ask('ann', 'POST', `${path}/sharing`, { principal, role: 'viewer' })
   await until(() => ben.view().role === 'viewer')
   ben.edit([box('b_1')], 'Add')
   await until(() => isStill(ben))
   expect(says(ben).join()).toContain('You are viewer of this board')
   expect(labels(ben)).toEqual([])
-  await ask('ann', 'DELETE', `${path}/members/${person.id}`)
+  await ask('ann', 'DELETE', `${path}/sharing`, { principal })
   await until(() => ben.view().closed === 'no_access')
   expect(ben.together.view().peers).toEqual([])
   expect(ben.edit([box('b_2')], 'Add')).toBeDefined()

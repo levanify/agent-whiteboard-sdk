@@ -1,4 +1,5 @@
 import {
+  atLeast,
   isRefusal,
   meetingNeeds,
   mostPrivateNotes,
@@ -39,13 +40,11 @@ export class PrivateNotes {
     return row === undefined ? undefined : { id: String(row['id']), byName: String(row['by_name']) }
   }
   #drafts(board: string) {
+    const writers = new Set(
+      this.#boards.members(board).flatMap(({ id, role }) => (atLeast(role, meetingNeeds.write) ? [id] : [])),
+    )
     return this.#store
-      .all(
-        `SELECT d.id, d.person, d.by_name, d.words, d.x, d.y FROM drafts d
-         JOIN members m ON m.board = d.board AND m.person = d.person
-         WHERE d.board = ? AND m.role IN ('owner', 'editor') ORDER BY d.rowid`,
-        board,
-      )
+      .all('SELECT id, person, by_name, words, x, y FROM drafts WHERE board = ? ORDER BY rowid', board)
       .map((row) => ({
         id: String(row['id']),
         owner: String(row['person']),
@@ -54,6 +53,7 @@ export class PrivateNotes {
         x: Number(row['x']),
         y: Number(row['y']),
       }))
+      .filter(({ owner }) => writers.has(owner))
   }
   /** What this person may know, and without a person what everybody may. */
   read(board: string, person?: string): PrivateRound | null {

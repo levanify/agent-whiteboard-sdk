@@ -2,17 +2,8 @@ import type { Words } from '@agent-whiteboard/react'
 
 export const words: Words = {
   Agents: 'Agenten',
-  'An agent with a key can open the same boards as you. It cannot share or delete them.':
-    'Ein Agent mit einem Schlüssel kann dieselben Boards öffnen wie Sie. Er kann sie nicht teilen oder löschen.',
-  'Name of the agent': 'Name des Agenten',
-  'May change boards': 'Darf Boards ändern',
-  'Create key': 'Schlüssel erstellen',
-  'Copy this now. The key is not shown again.': 'Kopieren Sie ihn jetzt. Der Schlüssel wird nicht noch einmal gezeigt.',
   Key: 'Schlüssel',
   'Address for other agents': 'Adresse für andere Agenten',
-  'Reads only': 'Liest nur',
-  'Never used': 'Nie benutzt',
-  'Used {used}': 'Benutzt am {used}',
   'Changes that are not saved yet stay in this browser, and are sent when you are back.':
     'Noch nicht gespeicherte Änderungen bleiben in diesem Browser und werden gesendet, wenn Sie wieder da sind.',
   'Try again': 'Noch einmal versuchen',
@@ -203,25 +194,7 @@ export const words: Words = {
   'Page {number}': 'Seite {number}',
   'This browser cannot draw the pages': 'Dieser Browser kann die Seiten nicht zeichnen',
   'A page is too large to keep on a board': 'Eine Seite ist zu groß für ein Board',
-  'can look': 'kann ansehen',
-  'can comment': 'kann kommentieren',
-  'can edit': 'kann bearbeiten',
-  'owns it': 'besitzt es',
-  'Email address': 'E-Mail-Adresse',
-  Access: 'Zugriff',
-  'They have no account yet. Send them this link, which works for 14 days':
-    'Die Person hat noch kein Konto. Schicken Sie ihr diesen Link, er gilt 14 Tage',
-  'Access of {name}': 'Zugriff von {name}',
-  'Create the first account. It is yours, on this server.':
-    'Erstellen Sie das erste Konto. Es gehört Ihnen, auf diesem Server.',
-  'You are invited. Create your account.': 'Sie sind eingeladen. Erstellen Sie Ihr Konto.',
   'Sign in to your boards.': 'Melden Sie sich bei Ihren Boards an.',
-  Email: 'E-Mail',
-  'Password, at least 10 characters': 'Passwort, mindestens 10 Zeichen',
-  Password: 'Passwort',
-  'Create account': 'Konto erstellen',
-  'I have an account': 'Ich habe ein Konto',
-  'I need an account': 'Ich brauche ein Konto',
   'Sign out': 'Abmelden',
   'Everything is sent': 'Alles ist gesendet',
   'Some changes are not saved yet': 'Einige Änderungen sind noch nicht gespeichert',
@@ -243,7 +216,6 @@ export const words: Words = {
   'The board goes away for everybody who had it, with its comments, its versions and its history. Nobody can bring it back.':
     'Das Board verschwindet für alle, die es hatten, mit seinen Kommentaren, Versionen und seinem Verlauf. Niemand kann es zurückholen.',
   'Keep it in the trash': 'Im Papierkorb behalten',
-  '{name} (you)': '{name} (Sie)',
   'The whiteboard was updated. Load this page again to go on.':
     'Das Whiteboard wurde aktualisiert. Laden Sie diese Seite neu, um weiterzumachen.',
   'JPEG picture': 'JPEG-Bild',
@@ -260,7 +232,10 @@ export const words: Words = {
   'Next, your browser asks for a printer. It can also save the pages as a PDF. Take the paper on its side for wide pictures.':
     'Als Nächstes fragt Ihr Browser nach einem Drucker. Er kann die Seiten auch als PDF speichern. Nehmen Sie für breite Bilder Querformat.',
   'Printed.': 'Gedruckt.',
-  'Invited. The link works until {expires}': 'Eingeladen. Der Link gilt bis {expires}',
-  'Take back': 'Zurücknehmen',
-  'Take back the invitation of {email}': 'Einladung von {email} zurücknehmen',
+  'An agent that you connect can open the same boards as you. It cannot share or delete them.':
+    'Ein Agent, den Sie verbinden, kann dieselben Boards öffnen wie Sie. Er kann sie nicht teilen oder löschen.',
+  'The agent then asks you to sign in and to choose what it may do.':
+    'Der Agent bittet Sie dann, sich anzumelden und zu wählen, was er tun darf.',
+  'See and remove your agents': 'Ihre Agenten ansehen und entfernen',
+  'Organization of the new board': 'Organisation des neuen Boards',
 }

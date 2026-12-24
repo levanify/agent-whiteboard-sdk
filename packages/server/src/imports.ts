@@ -11,21 +11,26 @@ import {
   readTable,
   refuse,
 } from '@agent-whiteboard/engine'
-import { type Boards, mostFrames } from './boards.ts'
+import { type Boards, mostFrames, type Place } from './boards.ts'
 import type { Looks } from './looks.ts'
 import { madeBy } from './made.ts'
-import type { Actor } from './people.ts'
+import { type Actor, mayOnlyRead } from './people.ts'
 import { newId } from './tokens.ts'
 
 /** Makes a new board from the text of a board file. Nobody but this person can open it. */
-export function openBoardFile(boards: Boards, actor: Actor, text: string, title?: string) {
-  if (!actor.mayEdit) return refuse('not_allowed', 'This key is for reading only')
+export function openBoardFile(
+  boards: Boards,
+  actor: Actor,
+  text: string,
+  { title, ...place }: Place & { readonly title?: string | undefined } = {},
+) {
+  if (!actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
   const read = readBoardFile(text)
   if (isRefusal(read)) return read
   if (read.frameCount > mostFrames) return refuse('too_large', `A board holds at most ${mostFrames} frames`)
   const name = title ?? read.title,
     copy = copyBoard(read.bytes, name, () => newId(''))
-  return isRefusal(copy) ? copy : boards.create(actor, name, copy)
+  return isRefusal(copy) ? copy : boards.create(actor, name, { ...place, snapshot: copy })
 }
 
 export const importKinds = ['excalidraw', 'table', 'office'] as const

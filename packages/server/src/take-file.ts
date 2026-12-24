@@ -17,7 +17,7 @@ export async function takeFile(
   const file = await looks.file(actor.person.id, {
     ...asked,
     board: boards.atItsTurn(actor, board).board,
-    title: boards.title(board),
+    title: boards.about(board).title,
     ...(asked.format === 'texts' && { people: boards.members(board).map(({ id, name }) => ({ id, name })) }),
   })
   return isRefusal(file) || !hasPrivate

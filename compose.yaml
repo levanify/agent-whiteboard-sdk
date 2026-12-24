@@ -1,4 +1,5 @@
-# docker compose up
+# OWNER_KEY="$(openssl rand -base64 18)" docker compose up
+#   Or AGENT_ACCESS_URL, AGENT_ACCESS_ID and AGENT_ACCESS_SECRET in `.env`, for more people than you.
 #   One server, with its SQLite file in a volume, at http://localhost:4400.
 #
 # For other people to reach it, put ORIGIN=https://boards.example.com in `.env` and a proxy that ends
@@ -10,6 +11,10 @@ services:
     ports: ["127.0.0.1:${PORT:-4400}:4400"]
     environment:
       ORIGIN: ${ORIGIN:-http://localhost:${PORT:-4400}}
+      OWNER_KEY: ${OWNER_KEY:-}
+      AGENT_ACCESS_URL: ${AGENT_ACCESS_URL:-}
+      AGENT_ACCESS_ID: ${AGENT_ACCESS_ID:-}
+      AGENT_ACCESS_SECRET: ${AGENT_ACCESS_SECRET:-}
     volumes: ["data:/data"]
     stop_grace_period: 30s
     restart: unless-stopped

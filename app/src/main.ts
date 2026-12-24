@@ -1,8 +1,10 @@
-import { mkdirSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { dirname, resolve } from 'node:path'
+import { readPeople } from '@agent-access/client'
 import { embedOrigins } from '@agent-whiteboard/engine'
-import { createWhiteboard } from '@agent-whiteboard/server'
+import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
 import { getRequestListener } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 
@@ -14,7 +16,17 @@ const port = Number(process.env['PORT'] ?? 4400),
   database = resolve(process.env['DATABASE'] ?? resolve(root, '../.local/whiteboard.db'))
 
 mkdirSync(dirname(database), { recursive: true })
-const { app, close } = createWhiteboard({ database, origin })
+const isAlone = !['AGENT_ACCESS_URL', 'HOST_APP_URL', 'OWNER_KEY'].some((name) => process.env[name])
+/** On your own computer it starts without any setting. The key is made once, and is beside the boards. */
+function localKey(): string | undefined {
+  if (!isAlone || !['127.0.0.1', 'localhost', '::1'].includes(host)) return undefined
+  const file = resolve(dirname(database), 'owner-key')
+  if (!existsSync(file)) writeFileSync(file, `${randomBytes(18).toString('base64url')}\n`, { mode: 0o600 })
+  return readFileSync(file, 'utf8').trim()
+}
+const key = localKey(),
+  people = readPeople(key === undefined ? process.env : { ...process.env, OWNER_KEY: key }, peopleOf(origin))
+const { app, close } = createWhiteboard({ database, origin, people })
 
 /** Fonts are shaped with WebAssembly, pictures on a board are data addresses, and links can show live from a few sites. */
 const policy = `default-src 'none'; frame-src ${embedOrigins.join(' ')}; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`
@@ -24,7 +36,8 @@ async function listener() {
     app.use('*', async (c, next) => {
       await next()
       if (c.res.headers.get('Content-Type')?.startsWith('text/html') === true) {
-        c.res.headers.set('Content-Security-Policy', policy)
+        // The pages for signing in have their own.
+        if (!c.res.headers.has('Content-Security-Policy')) c.res.headers.set('Content-Security-Policy', policy)
         c.res.headers.set('Cache-Control', 'no-cache')
       }
     })
@@ -46,7 +59,7 @@ async function listener() {
     server: { middlewareMode: true, hmr: { port: port + 1 } },
   })
   return (request: IncomingMessage, response: ServerResponse) => {
-    const isApi = /^\/(?:api|v1|mcp|fonts|healthz)(?:[/?]|$)/.test(request.url ?? '')
+    const isApi = /^\/(?:api|v1|mcp|fonts|healthz|access|\.well-known)(?:[/?]|$)/.test(request.url ?? '')
     if (isApi) void api(request, response)
     else vite.middlewares(request, response)
   }
@@ -54,6 +67,7 @@ async function listener() {
 const server = createServer(await listener())
 server.listen(port, host, () => {
   console.log(`Agent Whiteboard is at ${origin}`)
+  if (key !== undefined) console.log(`Sign in with this key: ${key}`)
 })
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, () => {

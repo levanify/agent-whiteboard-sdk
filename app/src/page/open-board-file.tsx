@@ -4,7 +4,13 @@ import type { ReactNode } from 'react'
 import { openBoardFile } from './files.ts'
 import { useAction, Wrong } from './parts.tsx'
 
-export function OpenBoardFile({ open }: { readonly open: (board: string) => Promise<void> }): ReactNode {
+export function OpenBoardFile({
+  organization,
+  open,
+}: {
+  readonly organization: string | undefined
+  readonly open: (board: string) => Promise<void>
+}): ReactNode {
   const action = useAction()
   return (
     <>
@@ -14,7 +20,10 @@ export function OpenBoardFile({ open }: { readonly open: (board: string) => Prom
         accept={`${boardFileEnd},.json`}
         off={action.busy}
         onFiles={([file]) => {
-          if (file !== undefined) void action.run(async () => open(await openBoardFile(file)))
+          if (file !== undefined)
+            void action.run(async () =>
+              open(await openBoardFile(file, organization === undefined ? {} : { organization })),
+            )
         }}
       />
       <Wrong error={action.error} />

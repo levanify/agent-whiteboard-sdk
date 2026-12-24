@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, expect, test } from 'vitest'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 
 const origin = 'http://localhost:4400'
@@ -11,8 +12,9 @@ afterEach(() => {
   for (const close of closing.splice(0)) close()
 })
 type App = ReturnType<typeof createWhiteboard>['app']
+const staff = crew(origin)
 function start(database = ':memory:'): App {
-  const whiteboard = createWhiteboard({ database, origin })
+  const whiteboard = createWhiteboard({ database, origin, people: staff.people })
   closing.push(whiteboard.close)
   return whiteboard.app
 }
@@ -27,18 +29,13 @@ function caller(app: App, headers: Record<string, string>): Send {
     return { status: response.status, body: await response.json() }
   }
 }
-async function person(app: App, name: string, invite?: string): Promise<Send> {
-  const account = { name, email: `${name}@example.com`, password: 'long enough 1', invite }
-  const response = await app.request('/api/sign-up', {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify(account),
-  })
-  expect(response.status).toBe(200)
-  return caller(app, { Cookie: response.headers.get('Set-Cookie')?.split(';')[0] ?? '' })
+type Someone = Send & { readonly who: ReturnType<typeof staff.join> }
+function person(app: App, name: string): Someone {
+  const who = staff.join(name)
+  return Object.assign(caller(app, { Cookie: who.cookie }), { who })
 }
-async function agentOf(app: App, send: Send, name = 'Claude', edits = true): Promise<Send> {
-  const { key } = (await send('POST', '/api/keys', { name, edits })).body
+function agentOf(app: App, { who }: Someone, name = 'Claude', edits = true): Send {
+  const key = staff.people.allow(who.id, { name, scopes: edits ? ['read', 'write'] : ['read'] })
   return caller(app, { Authorization: `Bearer ${key}` })
 }
 const box = (id: string, label: string, x = 0) => ({
@@ -53,8 +50,8 @@ const box = (id: string, label: string, x = 0) => ({
 })
 /** Ann's board. Her agent has made two changes to it. */
 async function drawn(app: App) {
-  const ann = await person(app, 'ann'),
-    agent = await agentOf(app, ann)
+  const ann = person(app, 'ann'),
+    agent = agentOf(app, ann)
   const board: string = (await ann('POST', '/api/boards', { title: 'Plan' })).body.id
   const edit = async (revision: number, says: string, ...edits: unknown[]) => {
     const reply = await agent('POST', `/v1/boards/${board}/edits`, { revision, says, edits })
@@ -68,17 +65,12 @@ async function drawn(app: App) {
     return JSON.parse((await send('GET', path)).body.snapshot).frames.map((frame: any) => frame.label)
   }
   const share = async (name: string, role: string, to = board) => {
-    const { invite } = (await ann('POST', `/api/boards/${to}/members`, { email: `${name}@example.com`, role })).body
-    return person(app, name, new URL(invite).searchParams.get('invite') ?? '')
+    const other = person(app, name)
+    expect(await staff.share(app, ann.who.cookie, to, other.who, role)).toBe(200)
+    return other
   }
-  /** Somebody with an account who was never given this board. */
-  const stranger = async () => {
-    const other = (await ann('POST', '/api/boards', { title: 'Lunch' })).body.id
-    const eve = await share('eve', 'viewer', other)
-    await ann('DELETE', `/api/boards/${other}`)
-    await ann('DELETE', `/api/trash/${other}`)
-    return eve
-  }
+  /** Somebody who was never given this board. */
+  const stranger = () => person(app, 'eve')
   return { ann, agent, board, edit, labels, share, stranger }
 }
 
@@ -146,7 +138,7 @@ test('an agent restores only what it has seen, and a read-only one not at all', 
   const app = start(),
     { ann, agent, board, edit, labels } = await drawn(app)
   const path = `/v1/boards/${board}`
-  const reader = await agentOf(app, ann, 'Reader', false)
+  const reader = agentOf(app, ann, 'Reader', false)
   expect((await reader('GET', `${path}/differences?from=1&to=2`)).body.changes.map((one: any) => one.says)).toEqual([
     'Changed the text “Basket” to “Cart”',
     'Added “Payment gateway”',
@@ -183,7 +175,7 @@ test('a new board can start from an old version', async () => {
 test('search finds what is written on the boards a person can open, and nothing of others', async () => {
   const app = start(),
     { ann, agent, board, edit, stranger } = await drawn(app)
-  const eve = await stranger()
+  const eve = stranger()
   expect((await ann('GET', '/api/search?text=GATEWAY')).body.found).toEqual([{ id: board, found: 'Payment gateway' }])
   expect((await ann('GET', '/api/search?text=plan%20gateway')).body.found).toHaveLength(1)
   expect((await eve('GET', '/api/search?text=gateway')).body.found).toEqual([])
@@ -196,7 +188,7 @@ test('search finds what is written on the boards a person can open, and nothing 
 test('stars and folders belong to one person and open nothing', async () => {
   const app = start(),
     { ann, board, stranger } = await drawn(app)
-  const eve = await stranger()
+  const eve = stranger()
   const { id } = (await ann('POST', '/api/folders', { name: 'Work' })).body
   await ann('PUT', `/api/boards/${board}/filed`, { folder: id })
   await ann('PUT', `/api/boards/${board}/filed`, { starred: true })
@@ -215,7 +207,7 @@ test('stars and folders belong to one person and open nothing', async () => {
 test('only a board in the trash can be deleted forever, by its owner and never by an agent', async () => {
   const app = start(),
     { ann, agent, board, stranger } = await drawn(app)
-  const eve = await stranger()
+  const eve = stranger()
   await ann('PUT', `/api/boards/${board}/versions/1`, { name: 'First' })
   expect((await ann('DELETE', `/api/trash/${board}`)).status).toBe(404)
   await ann('DELETE', `/api/boards/${board}`)
@@ -228,44 +220,15 @@ test('only a board in the trash can be deleted forever, by its owner and never b
   expect((await ann('POST', `/api/boards/${board}/bring-back`)).status).toBe(404)
 })
 
-/** The database as it was first released. */
-const firstSchema = `CREATE TABLE people (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, password TEXT NOT NULL, created TEXT NOT NULL) STRICT;
-   CREATE TABLE sessions (token TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, expires INTEGER NOT NULL) STRICT;
-   CREATE TABLE keys (id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, name TEXT NOT NULL, edits INTEGER NOT NULL, created TEXT NOT NULL, used TEXT) STRICT;
-   CREATE TABLE boards (id TEXT PRIMARY KEY, title TEXT NOT NULL, revision INTEGER NOT NULL, snapshot BLOB NOT NULL, snapshot_at INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, deleted TEXT) STRICT;
-   CREATE TABLE members (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, role TEXT NOT NULL, PRIMARY KEY (board, person)) STRICT;
-   CREATE INDEX members_person ON members (person);
-   CREATE TABLE invites (token TEXT PRIMARY KEY, email TEXT NOT NULL, board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, role TEXT NOT NULL, expires INTEGER NOT NULL, UNIQUE (email, board)) STRICT;
-   CREATE TABLE changes (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, revision INTEGER NOT NULL, id TEXT NOT NULL UNIQUE, change_id TEXT NOT NULL, by TEXT NOT NULL, content TEXT NOT NULL, PRIMARY KEY (board, revision), UNIQUE (board, by, change_id)) STRICT;`
-
-test('a database from before folders and versions opens with its boards', async () => {
+test('a database from before Agent Access is refused, and stays as it is', () => {
   const directory = mkdtempSync(join(tmpdir(), 'whiteboard-'))
   closing.push(() => rmSync(directory, { recursive: true }))
   const file = join(directory, 'old.db'),
-    recent = join(directory, 'recent.db')
-  const source = createWhiteboard({ database: recent, origin })
-  const { board } = await drawn(source.app)
-  source.close()
-  const old = new DatabaseSync(file)
-  old.exec(firstSchema)
-  old.prepare('ATTACH ? AS recent').run(recent)
-  for (const table of ['people', 'boards', 'members', 'changes']) {
-    const columns = old.prepare(`SELECT name FROM pragma_table_info('${table}', 'main')`).all()
-    const names = columns.map((column) => column['name']).join(', ')
-    old.exec(`INSERT INTO main.${table} (${names}) SELECT ${names} FROM recent.${table}`)
-  }
-  old.exec('PRAGMA user_version = 1')
+    old = new DatabaseSync(file)
+  old.exec('CREATE TABLE people (id TEXT PRIMARY KEY) STRICT; PRAGMA user_version = 6')
   old.close()
-
-  const app = start(file)
-  const response = await app.request('/api/sign-in', {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'ann@example.com', password: 'long enough 1' }),
-  })
-  const again = caller(app, { Cookie: response.headers.get('Set-Cookie')?.split(';')[0] ?? '' })
-  expect((await again('GET', '/api/boards')).body.boards).toMatchObject([{ id: board, starred: false, folder: null }])
-  const first = JSON.parse((await again('GET', `/api/boards/${board}/versions/1`)).body.snapshot)
-  expect(first.frames).toMatchObject([{ label: 'Basket' }])
-  expect((await again('POST', `/api/boards/${board}/restore`, { revision: 1, changeId: 'restore-1' })).status).toBe(200)
+  expect(() => start(file)).toThrow('from before version 0.3')
+  const same = new DatabaseSync(file)
+  expect(same.prepare('SELECT name FROM sqlite_schema WHERE type = ?').all('table')).toMatchObject([{ name: 'people' }])
+  same.close()
 })

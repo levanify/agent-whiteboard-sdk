@@ -94,8 +94,14 @@ export function save({ file, name }: Taken): void {
   setTimeout(() => URL.revokeObjectURL(address), 10_000)
 }
 
-export const openBoardFile = async (file: Blob): Promise<string> =>
-  made.parse(await (await send('/api/board-files', await file.text())).json()).id
+/** `where` is an organization, or the board that it is opened from. */
+export async function openBoardFile(
+  file: Blob,
+  where: { readonly organization?: string; readonly beside?: string },
+): Promise<string> {
+  const path = `/api/board-files?${new URLSearchParams({ ...where })}`
+  return made.parse(await (await send(path, await file.text())).json()).id
+}
 
 export const newId = (): string => crypto.randomUUID().replaceAll('-', '')
 function edit(board: LiveBoard, edits: readonly RawEdit[], says: string): void {

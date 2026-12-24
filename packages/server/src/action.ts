@@ -2,7 +2,7 @@ import { isRefusal, type Refusal, refuse } from '@agent-whiteboard/engine'
 import { z } from 'zod'
 import type { Parts } from './http.ts'
 import type { Picture } from './looks.ts'
-import type { Actor } from './people.ts'
+import { type Actor, mayOnlyRead } from './people.ts'
 
 type Result = object | Refusal
 /** What an action gives when it gives a picture. MCP and HTTP send it as an image, with a few words about it. */
@@ -42,9 +42,10 @@ export function action<Shape extends z.ZodRawShape>(
     ...about,
     input,
     run: async (parts, actor, given) => {
-      if (!about.reads && !actor.mayEdit) return refuse('not_allowed', 'This key is for reading only')
-      const asked = input.parse(given),
-        result = await run(parts, actor, asked)
+      if (!about.reads && !actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
+      const asked = input.parse(given)
+      if ('board' in asked && typeof asked.board === 'string') await parts.crowd.load(asked.board)
+      const result = await run(parts, actor, asked)
       if (about.unseen !== true && 'board' in asked && typeof asked.board === 'string' && !isRefusal(result))
         parts.rooms.agentAt(asked.board, actor.person.id, actor.shownAs)
       return result

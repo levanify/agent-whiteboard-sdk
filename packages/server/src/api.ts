@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { type Action, Drawn } from './action.ts'
 import { actions } from './actions.ts'
-import type { Parts } from './http.ts'
+import type { Env, Parts } from './http.ts'
 import { statusOf } from './refusals.ts'
 import { version } from './version.ts'
 
@@ -26,24 +26,14 @@ const textFields = ({ input }: Action): ReadonlySet<string> =>
 const inHeader = (about: object): string =>
   JSON.stringify(about).replace(/[^ -~]/g, (one) => `\\u${one.charCodeAt(0).toString(16).padStart(4, '0')}`)
 
-/** The same actions as the MCP tools, for programs. Every request brings a key and never a cookie. */
-export function apiFor(parts: Parts): Hono {
-  const api = new Hono()
-  api.get('/openapi.json', (c) => c.json(describeApi(parts.origin)))
+/** The same actions as the MCP tools, for programs. Every request brings the key of an agent and never a cookie. */
+export function apiFor(parts: Parts): Hono<Env> {
+  const api = new Hono<Env>()
   for (const action of actions) {
     const { method, path, input, run } = action,
       texts = textFields(action)
     api.on(method, path, async (c) => {
-      const key = /^Bearer (.+)$/.exec(c.req.header('Authorization') ?? '')?.[1],
-        who = () => (key === undefined ? undefined : parts.people.byKey(key))
-      // What is sent can take its time to arrive, and the key may be gone when it has.
-      if (who() !== undefined && method !== 'GET') await c.req.text()
-      const actor = who()
-      if (actor === undefined)
-        return c.json(
-          { refused: 'signed_out', message: 'Send a key from the Agents page: Authorization: Bearer awb_...' },
-          401,
-        )
+      const actor = c.get('actor')
       const query = Object.entries(c.req.query()).map(([name, text]) => [
         name,
         texts.has(name) ? text : valueIn(text ?? ''),

@@ -8,7 +8,7 @@ import {
   refuse,
 } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
-import type { Actor } from './people.ts'
+import { type Actor, mayOnlyRead } from './people.ts'
 import type { Store } from './store.ts'
 import { newId } from './tokens.ts'
 
@@ -37,7 +37,7 @@ export class SavedTemplates {
   save(actor: Actor, board: string, frames: readonly string[], title: string): string | Refusal {
     const may = this.#boards.access(actor, board)
     if (isRefusal(may)) return may
-    if (!actor.mayEdit) return refuse('not_allowed', 'This key is for reading only')
+    if (!actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
     const group = groupOf(this.#boards.read(board).reader, frames)
     if (group === undefined) return refuse('deleted', 'Choose frames that are on the board')
     if (group.frames.length + group.connectors.length === 0)
@@ -63,7 +63,7 @@ export class SavedTemplates {
     })
   }
   delete(actor: Actor, id: string): Refusal | undefined {
-    if (!actor.mayEdit) return refuse('not_allowed', 'This key is for reading only')
+    if (!actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
     const gone = this.#store.run('DELETE FROM templates WHERE id = ? AND person = ?', id, actor.person.id)
     return gone === 0 ? notThere() : undefined
   }

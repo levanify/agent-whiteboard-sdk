@@ -3,6 +3,7 @@ import { loadFonts } from '@agent-whiteboard/engine'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { afterEach, expect, test } from 'vitest'
 import { z } from 'zod'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 import { fontAt } from './picture.ts'
 
@@ -12,24 +13,21 @@ afterEach(() => {
   for (const close of closing.splice(0)) close()
 })
 type App = ReturnType<typeof createWhiteboard>['app']
-const session = (response: Response) => response.headers.get('Set-Cookie')?.split(';')[0] ?? ''
-async function person(app: App, name: string, invite?: string) {
-  const headers = { Origin: origin, 'Content-Type': 'application/json' }
-  const account = { name, email: `${name}@example.com`, password: 'long enough 1', invite }
-  const cookie = session(await app.request('/api/sign-up', { method: 'POST', headers, body: JSON.stringify(account) }))
-  return (method: string, path: string, body?: unknown) =>
+const staff = crew(origin)
+function person(app: App, name: string) {
+  const who = staff.join(name)
+  const send = (method: string, path: string, body?: unknown) =>
     app.request(path, {
       method,
-      headers: { ...headers, Cookie: cookie },
+      headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: who.cookie },
       ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
     })
+  return Object.assign(send, { who })
 }
-type Person = Awaited<ReturnType<typeof person>>
+type Person = ReturnType<typeof person>
 /** A program that acts as this person through a key. */
-async function program(app: App, by: Person, edits = true) {
-  const { key } = z
-    .object({ key: z.string() })
-    .parse(await (await by('POST', '/api/keys', { name: 'Script', edits })).json())
+function program(app: App, by: Person, edits = true) {
+  const key = staff.people.allow(by.who.id, { name: 'Script', scopes: edits ? ['read', 'write'] : ['read'] })
   return async (method: string, path: string, body?: unknown) => {
     const response = await app.request(`/v1${path}`, {
       method,
@@ -40,9 +38,9 @@ async function program(app: App, by: Person, edits = true) {
   }
 }
 async function start() {
-  const { app, close } = createWhiteboard({ database: ':memory:', origin })
+  const { app, close } = createWhiteboard({ database: ':memory:', origin, people: staff.people })
   closing.push(close)
-  const ann = await person(app, 'ann')
+  const ann = person(app, 'ann')
   const { id } = z
     .object({ id: z.string() })
     .parse(await (await ann('POST', '/api/boards', { title: 'Plan: ž' })).json())
@@ -52,7 +50,7 @@ const table = { kind: 'table', source: 'City,People\nEast,12', label: 'Cities' }
 
 test('a program brings a table in, takes files out, and opens a board file as a new board', async () => {
   const { app, ann, board } = await start(),
-    script = await program(app, ann)
+    script = program(app, ann)
   const made = await script('POST', `/boards/${board}/imports`, table)
   expect(made).toMatchObject({ status: 200, body: { revision: 1, leftOut: [] } })
   const again = await script('POST', `/boards/${board}/imports`, { kind: 'excalidraw', source: 'no' })
@@ -74,7 +72,7 @@ test('a program brings a table in, takes files out, and opens a board file as a 
 
 test('the background of the board is in the files, and a drawing can be had without it', async () => {
   const { app, ann, board } = await start(),
-    script = await program(app, ann)
+    script = program(app, ann)
   const edits = [
     { edit: 'addFrame', x: 0, y: 0, width: 100, height: 60, label: 'Plan', clip: false },
     { edit: 'setBackground', colour: '#102040', pattern: 'lines' },
@@ -101,7 +99,7 @@ test('the background of the board is in the files, and a drawing can be had with
 
 test('a program brings in slides as one change, and hears why a PDF or a broken file cannot come in', async () => {
   const { app, ann, board } = await start(),
-    script = await program(app, ann),
+    script = program(app, ann),
     bring = (source: string, more = {}) =>
       script('POST', `/boards/${board}/imports`, { kind: 'office', source, ...more })
   await script('POST', `/boards/${board}/imports`, table)
@@ -133,7 +131,7 @@ test('a program brings in slides as one change, and hears why a PDF or a broken 
 
 test('a browser gets the file itself, with its name and what is not in it', async () => {
   const { ann, board, app } = await start()
-  await (await program(app, ann))('POST', `/boards/${board}/imports`, table)
+  await program(app, ann)('POST', `/boards/${board}/imports`, table)
   const response = await ann('POST', `/api/boards/${board}/file`, { format: 'board' })
   expect(response.headers.get('Content-Disposition')).toBe("attachment; filename*=UTF-8''Plan%20%20%C5%BE.whiteboard")
   expect(JSON.parse(decodeURIComponent(response.headers.get('X-Left-Out') ?? ''))).toEqual([
@@ -148,15 +146,14 @@ test('a browser gets the file itself, with its name and what is not in it', asyn
 
 test('someone who may only look takes files but brings nothing in, and strangers learn nothing', async () => {
   const { app, ann, board } = await start()
-  await (await program(app, ann))('POST', `/boards/${board}/imports`, table)
-  const invited = await ann('POST', `/api/boards/${board}/members`, { email: 'bob@example.com', role: 'viewer' })
-  const { invite } = z.object({ invite: z.string() }).parse(await invited.json())
-  const bob = await person(app, 'bob', new URL(invite).searchParams.get('invite') ?? ''),
-    script = await program(app, bob)
+  await program(app, ann)('POST', `/boards/${board}/imports`, table)
+  const bob = person(app, 'bob'),
+    script = program(app, bob)
+  await staff.share(app, ann.who.cookie, board, bob.who, 'viewer')
   expect((await bob('POST', `/api/boards/${board}/file`, { format: 'pdf' })).status).toBe(200)
   expect(await script('POST', `/boards/${board}/imports`, table)).toMatchObject({ body: { refused: 'not_allowed' } })
 
-  const reads = await program(app, ann, false)
+  const reads = program(app, ann, false)
   expect((await reads('POST', `/boards/${board}/file`, { format: 'svg' })).status).toBe(200)
   const saved = await (await ann('POST', `/api/boards/${board}/file`, { format: 'board' })).text()
   expect((await reads('POST', '/board-files', { file: saved })).status).not.toBe(200)
@@ -171,7 +168,7 @@ test('someone who may only look takes files but brings nothing in, and strangers
 
 test('an agent takes the hidden part of a cropped picture off the board, and can undo it', async () => {
   const { app, ann, board } = await start(),
-    script = await program(app, ann)
+    script = program(app, ann)
   const paint = createCanvas(40, 20),
     pen = paint.getContext('2d')
   pen.fillStyle = '#c01010'
@@ -206,7 +203,7 @@ test('an agent takes the hidden part of a cropped picture off the board, and can
 
 test('a file has no private notes and says so, while a file of chosen things has nothing to say', async () => {
   const { app, ann, board } = await start(),
-    script = await program(app, ann)
+    script = program(app, ann)
   const made = await script('POST', `/boards/${board}/imports`, table),
     ids = z.array(z.string()).parse(made.body['made'])
   await script('POST', `/boards/${board}/private-notes`, {})
@@ -227,7 +224,7 @@ test('a file has no private notes and says so, while a file of chosen things has
 
 test('all texts come as a table with the section, the tags and the author, and a plan leaves the board alone', async () => {
   const { app, ann, board } = await start(),
-    script = await program(app, ann)
+    script = program(app, ann)
   const box = { edit: 'addFrame', x: 0, y: 0, width: 400, height: 300 },
     look = { preset: 'note', fill: '#ffe27a', colour: '#192738', size: 16, bold: false, italic: false }
   const added = await script('POST', `/boards/${board}/edits`, {
@@ -271,7 +268,7 @@ test('all texts come as a table with the section, the tags and the author, and a
 
 test('an SVG brings the letters it uses, so that it looks like the board where its fonts are missing', async () => {
   const { app, ann, board } = await start(),
-    script = await program(app, ann)
+    script = program(app, ann)
   const add = async (revision: number, id: string, label: string, style: object) =>
     expect(
       await script('POST', `/boards/${board}/edits`, {

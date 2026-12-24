@@ -145,9 +145,9 @@ export const sameEverywhere: Readonly<Record<string, readonly string[] | 'all'>>
   'editor/style-controls.tsx': ['Courier New', 'Arial', '{width} px'],
   'editor/writing-look.ts': ['Courier New', 'safe end', 'safe center'],
   'page/agent-keys.tsx': [
-    'Claude',
     'Claude Code',
-    'claude mcp add --transport http agent-whiteboard {address} --header "Authorization: Bearer {key}"',
+    'claude mcp add --transport http agent-whiteboard {address}',
+    '{command} --header "Authorization: Bearer {key}"',
   ],
   'page/main.tsx': ['The page has no place for the app'],
   'editor/board-actions.ts': ['add {preset}'],
@@ -159,6 +159,6 @@ export const sameEverywhere: Readonly<Record<string, readonly string[] | 'all'>>
   'page/board-page.tsx': ['Agent Whiteboard'],
   'page/home.tsx': ['Agent Whiteboard'],
   'page/kept-boards.tsx': ['Agent Whiteboard'],
-  'page/sign-in.tsx': ['Agent Whiteboard'],
+  'page/door.tsx': ['Agent Whiteboard'],
   'page/export-dialog.tsx': ['PowerPoint'],
 }

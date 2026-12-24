@@ -10,6 +10,7 @@ import {
   movedOn,
   type PersonHere,
   type Refusal,
+  type Role,
   refuse,
   routeEach,
   type SentReaction,
@@ -17,6 +18,7 @@ import {
 } from '@agent-whiteboard/engine'
 import type { z } from 'zod'
 import type { Boards } from './boards.ts'
+import type { Crowd } from './crowd.ts'
 import type { Area } from './looks.ts'
 import type { Meetings } from './meetings.ts'
 import type { Actor } from './people.ts'
@@ -24,8 +26,11 @@ import { newId } from './tokens.ts'
 
 interface Guest {
   readonly board: string
-  /** Who this is now, or nobody once their session has ended. */
-  readonly who: () => Actor | undefined
+  /** Who this is, as we last heard. */
+  actor: Actor
+  /** What their window was told that they may do. */
+  role: Role
+  readonly who: Who
   here: PersonHere
   readonly send: (event: LiveEvent) => void
 }
@@ -36,13 +41,19 @@ interface Agent {
   /** Until what it changed is no longer marked. */
   marked: ReturnType<typeof setTimeout>
 }
+/** Asks who sent the request that opened a line. Nobody, once they have signed out or their account has ended. */
+interface Who {
+  /** The same for all windows of one browser. */
+  readonly session: string
+  readonly now: () => Promise<Actor | undefined>
+}
 export interface Seat {
   readonly leave: () => void
-  /** Ends the line if its person may no longer have it. */
-  readonly check: () => void
 }
 type Why = Extract<LiveEvent, { kind: 'closed' }>['why']
 
+/** How often everybody on a line is asked for again. Who left an organization is out within this and a minute. */
+export const usualCheck = 10_000
 /** Places are gathered this long and sent together, so a full board stays quiet. */
 const gatherFor = 40
 /** Open boards of one person, in all windows together. Far more than anybody looks at, and few enough to serve. */
@@ -61,29 +72,38 @@ const leastShown = { width: 800, height: 500 }
 export class Rooms {
   readonly #boards: Boards
   readonly #meetings: Meetings
+  readonly #crowd: Crowd
+  readonly #checking: ReturnType<typeof setInterval>
+  /** The members that each board was last told of. */
+  readonly #told = new Map<string, string>()
   readonly #guests = new Map<string, Guest>()
   readonly #agents = new Map<string, Agent>()
   readonly #spent = new Map<string, { left: number; at: number }>()
   readonly #moved = new Map<string, { people: boolean; readonly places: Map<string, Here> }>()
   #sending: ReturnType<typeof setTimeout> | undefined
-  constructor(boards: Boards, meetings: Meetings) {
+  constructor(boards: Boards, meetings: Meetings, crowd: Crowd, checkEvery = usualCheck) {
     this.#boards = boards
     this.#meetings = meetings
-    boards.listen((board, event, only) => {
-      for (const guest of this.#on(board)) {
-        if (only !== undefined && guest.here.id !== only) continue
-        if (event.kind === 'closed') this.#end(guest, event.why)
-        else this.#deliver(guest, event)
+    this.#crowd = crowd
+    this.#checking = setInterval(() => void this.check(), checkEvery)
+    this.#checking.unref()
+    boards.listen((board, happened) => {
+      switch (happened.kind) {
+        case 'closed':
+          for (const guest of this.#on(board)) this.#end(guest, happened.why)
+          for (const [key, agent] of this.#agents) if (agent.board === board) this.#forgetAgent(key)
+          break
+        case 'changed':
+          for (const guest of this.#on(board)) this.#deliver(guest, happened)
+          if (happened.change.via === 'agent') this.#agentChanged(board, happened.change)
+          break
+        case 'renamed':
+          for (const guest of this.#on(board)) if (this.#may(guest)) this.#sendBoard(guest)
+          break
+        case 'shared':
+          for (const guest of this.#on(board)) this.#may(guest)
+          void this.#checkMembers(board).catch(report)
       }
-      if (event.kind === 'closed')
-        for (const [key, agent] of this.#agents)
-          if (agent.board === board && (only === undefined || agent.here.id === only)) this.#forgetAgent(key)
-      if (event.kind === 'changed' && event.change.via === 'agent') this.#agentChanged(board, event.change)
-      if (only === undefined) return
-      this.#tellMembers(board)
-      // The private notes of somebody who may no longer add notes go with them, and come back with them.
-      if (meetings.read(board).round !== null)
-        for (const guest of this.#on(board)) this.#deliver(guest, this.#meetingFor(guest))
     })
     meetings.listen((board, only) => {
       for (const guest of this.#on(board))
@@ -92,6 +112,7 @@ export class Rooms {
   }
   readonly close = (): void => {
     clearTimeout(this.#sending)
+    clearInterval(this.#checking)
     for (const { gone, marked } of this.#agents.values()) {
       clearTimeout(gone)
       clearTimeout(marked)
@@ -101,23 +122,22 @@ export class Rooms {
   }
 
   /** Sends how things are now, then everything that follows. The caller reads earlier changes from the board. */
-  join(who: Guest['who'], board: string, send: Guest['send']): Seat {
-    const actor = who(),
-      role = actor === undefined ? undefined : this.#boards.access(actor, board)
-    if (actor === undefined || role === undefined || isRefusal(role)) {
-      send({ kind: 'closed', why: actor === undefined ? 'signed_out' : 'no_access' })
-      return { leave: () => undefined, check: () => undefined }
+  join(who: Who, actor: Actor, board: string, send: Guest['send']): Seat {
+    const role = this.#boards.access(actor, board)
+    if (isRefusal(role)) {
+      send({ kind: 'closed', why: 'no_access' })
+      return { leave: () => undefined }
     }
     const { id, name } = actor.person
     if ([...this.#guests.values()].filter((guest) => guest.here.id === id).length >= mostWindows) {
       send({ kind: 'closed', why: 'too_many_windows' })
-      return { leave: () => undefined, check: () => undefined }
+      return { leave: () => undefined }
     }
     const connection = newId('c_'),
-      guest: Guest = { board, who, here: { id, name, via: 'web', connection, here: {} }, send }
+      guest: Guest = { board, who, actor, role, here: { id, name, via: 'web', connection, here: {} }, send }
     this.#guests.set(connection, guest)
     send({ kind: 'joined', connection })
-    send({ kind: 'board', title: this.#boards.title(board), role })
+    this.#sendBoard(guest)
     send(this.#meetingFor(guest))
     this.#tellMembers(board)
     this.#tellWho(board)
@@ -125,14 +145,37 @@ export class Rooms {
       leave: () => {
         if (this.#guests.delete(connection)) this.#tellWho(board)
       },
-      check: () => {
-        if (this.#guests.has(connection)) this.#may(guest)
-      },
     }
   }
-  /** Ends every line whose person has signed out or lost the board. */
-  sweep(): void {
-    for (const guest of [...this.#guests.values()]) this.#may(guest)
+  /** Asks again who everybody is, and ends the line of whoever has signed out or lost the board. */
+  async check(): Promise<void> {
+    await Promise.all(
+      [...this.#guests.values()].map(async (guest) => {
+        // Whoever cannot be asked for in time is treated as gone. Their page tries again by itself.
+        const actor = await guest.who.now().catch(() => undefined)
+        if (actor === undefined || actor.person.id !== guest.here.id) return this.#end(guest, 'signed_out')
+        guest.actor = actor
+        this.#may(guest)
+      }),
+    )
+    const boards = new Set([...this.#guests.values(), ...this.#agents.values()].map(({ board }) => board))
+    await Promise.all([...boards].map((board) => this.#checkMembers(board).catch(report)))
+  }
+  async #checkMembers(board: string): Promise<void> {
+    await this.#crowd.load(board)
+    const there = new Set(this.#boards.members(board).map(({ id }) => id))
+    for (const [key, agent] of this.#agents)
+      if (agent.board === board && !there.has(agent.here.id)) this.#forgetAgent(key)
+    const before = this.#told.get(board)
+    this.#tellMembers(board)
+    if (before === this.#told.get(board)) return
+    // The private notes of somebody who may no longer add notes go with them, and come back with them.
+    if (this.#meetings.read(board).round !== null)
+      for (const guest of this.#on(board)) this.#deliver(guest, this.#meetingFor(guest))
+  }
+  /** Ends all lines of a browser that signs out. */
+  signedOut(session: string): void {
+    for (const guest of [...this.#guests.values()]) if (guest.who.session === session) this.#end(guest, 'signed_out')
   }
 
   here(actor: Actor, board: string, connection: string, here: Here): Refusal | undefined {
@@ -280,10 +323,19 @@ export class Rooms {
   }
   /** Asked before anything is sent, so a line that should have ended carries nothing more. */
   #may(guest: Guest): boolean {
-    const actor = guest.who()
-    if (actor !== undefined && !isRefusal(this.#boards.access(actor, guest.board))) return true
-    this.#end(guest, actor === undefined ? 'signed_out' : 'no_access')
-    return false
+    const role = this.#boards.access(guest.actor, guest.board)
+    if (isRefusal(role)) {
+      this.#end(guest, 'no_access')
+      return false
+    }
+    if (role !== guest.role) {
+      guest.role = role
+      this.#sendBoard(guest)
+    }
+    return true
+  }
+  #sendBoard(guest: Guest): void {
+    guest.send({ kind: 'board', title: this.#boards.about(guest.board).title, role: guest.role })
   }
   #deliver(guest: Guest, event: LiveEvent): void {
     if (this.#may(guest)) guest.send(event)
@@ -291,6 +343,7 @@ export class Rooms {
   #end(guest: Guest, why: Why): void {
     if (!this.#guests.delete(guest.here.connection)) return
     guest.send({ kind: 'closed', why })
+    if (this.#on(guest.board).length === 0) this.#told.delete(guest.board)
     this.#tellWho(guest.board)
   }
 
@@ -300,7 +353,9 @@ export class Rooms {
   #tellMembers(board: string): void {
     const guests = this.#on(board)
     if (guests.length === 0) return
-    const members: readonly Member[] = this.#boards.members(board).map(({ id, name }) => ({ id, name }))
+    const all = this.#boards.members(board),
+      members: readonly Member[] = all.map(({ id, name }) => ({ id, name }))
+    this.#told.set(board, JSON.stringify(all))
     for (const guest of guests) this.#deliver(guest, { kind: 'members', members })
   }
   #waiting(board: string) {
@@ -329,6 +384,8 @@ export class Rooms {
     }
   }
 }
+
+const report = (error: unknown): void => console.error('Asking who can open a board failed:', error)
 
 /** Puts an event in line for a reader who may be slow. Newer places replace older ones, and the end leaves nothing. */
 export function queued(

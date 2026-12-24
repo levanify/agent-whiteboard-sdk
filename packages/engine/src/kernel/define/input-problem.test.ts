@@ -25,4 +25,23 @@ describe('what an agent reads when its edit has a wrong form', () => {
     expect(said({ rows: ['A', 3], cell: 'A1' })).toBe('rows[1] has to be string')
     expect(said({ rows: 'A', cell: 'A1', to: { kind: 'formula', formula: 5 } })).toBe('to.formula has to be string')
   })
+  it('T20 says which words are possible where only some are', () => {
+    const One = z.strictObject({
+      relation: z.discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('message') }),
+        z.strictObject({ kind: z.enum(['link', 'inheritance']) }),
+      ]),
+      plot: z.union([z.literal('table'), z.enum(['bar', 'line'])]),
+      theme: z.union([z.enum(['ocean', 'forest']), z.strictObject({ text: z.string() })]).nullable(),
+    })
+    const { error } = One.safeParse({ relation: { kind: 'has' }, plot: 'cake', theme: 'neon' })
+    expect(error && problemWith(error)).toBe(
+      'relation.kind has to be one of message, link, inheritance. plot has to be one of table, bar, line. theme has to be one of ocean, forest or object',
+    )
+  })
+  it('T20 counts one more problem as one', () => {
+    const Five = z.strictObject(Object.fromEntries([...'abcde'].map((name) => [name, z.string()])))
+    const { error } = Five.safeParse({})
+    expect(error && problemWith(error)).toMatch(/, and 1 more problem$/)
+  })
 })

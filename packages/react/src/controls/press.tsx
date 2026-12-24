@@ -3,19 +3,22 @@ import { Icon, type IconName } from './icon.tsx'
 
 interface Pressed {
   readonly says: string
+  /** The whole name, for a word that stands on several buttons, such as "Delete Plans" on one that says "Delete". */
+  readonly whole?: string
   readonly onPress: () => void
   readonly off?: boolean
   readonly icon?: IconName
   readonly on?: boolean
   readonly look?: 'quiet' | 'plain' | 'main' | 'danger'
 }
-export function Press({ says, onPress, off, icon, on, look }: Pressed): ReactNode {
+export function Press({ says, whole, onPress, off, icon, on, look }: Pressed): ReactNode {
   return (
     <button
       type="button"
       className="ao-press"
       data-look={look ?? 'quiet'}
       disabled={off}
+      aria-label={whole}
       aria-pressed={on}
       onClick={onPress}
     >

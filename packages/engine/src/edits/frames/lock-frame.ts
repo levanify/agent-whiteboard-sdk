@@ -10,7 +10,7 @@ export const lockFrame = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'lockFrame',
   role: 'editor',
-  says: 'Lock or unlock movement and edits',
+  says: 'Lock a frame, so that nobody can move or change it or what is in it, or unlock it',
   stored: lock,
   input: z.strictObject({ id: z.string(), locked: z.boolean() }),
   example: { id: 'b_1', locked: true },

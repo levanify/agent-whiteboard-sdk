@@ -1,3 +1,4 @@
+import { dated, phrase } from '@agent-whiteboard/react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { messageOf } from './resource.ts'
 
@@ -50,14 +51,14 @@ export function Dialog({
         <h2>{title}</h2>
         <span className="ao-spread" />
         <button type="button" className="ao-press" onClick={close}>
-          Close
+          {phrase('Close')}
         </button>
       </div>
       {children}
     </dialog>
   )
 }
-const openDialog = (dialog: HTMLDialogElement | null): void => {
+export const openDialog = (dialog: HTMLDialogElement | null): void => {
   if (dialog !== null && !dialog.open) dialog.showModal()
 }
 export const Wrong = ({ error }: { readonly error: string | undefined }): ReactNode =>
@@ -85,11 +86,12 @@ export function CopyField({ label, value }: { readonly label: string; readonly v
             )
           }
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? phrase('Copied') : phrase('Copy')}
         </button>
       </span>
     </label>
   )
 }
-export const when = (at: string): string =>
-  new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+export const when = (at: string): string => dated(at, { dateStyle: 'medium', timeStyle: 'short' })
+export const clock = (at: string): string => dated(at, { timeStyle: 'short' })
+export const day = (at: string): string => dated(at, { dateStyle: 'medium' })

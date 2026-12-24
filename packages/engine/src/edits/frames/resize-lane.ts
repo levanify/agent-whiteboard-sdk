@@ -10,7 +10,7 @@ export const resizeLane = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'resizeLane',
   role: 'editor',
-  says: 'Resize adjacent lanes without losing their members',
+  says: 'Move the border between two lanes that touch each other: the lane at index gets this size and the next one the rest. Give all lanes in order. What is in them stays in them',
   stored: divider,
   input: z.strictObject({
     lanes: z.array(z.string()).min(2).readonly(),

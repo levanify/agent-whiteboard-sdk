@@ -40,7 +40,6 @@ export class MemoryBoard implements FileHost<BoardReader> {
       title: this.#file.reader.title,
       role: 'owner',
       me: this.#me,
-      people: [],
       waiting: 0,
       connected: true,
       canUndo: this.#done.length > 0,
@@ -53,7 +52,8 @@ export class MemoryBoard implements FileHost<BoardReader> {
     for (const listener of this.#listeners) listener()
   }
   readonly edit = (edits: readonly RawEdit[]): Attempt | undefined => {
-    const now = new Date().toISOString()
+    const now = new Date().toISOString(),
+      used: string[] = []
     const done = this.#file.request(
       edits,
       {
@@ -62,11 +62,16 @@ export class MemoryBoard implements FileHost<BoardReader> {
         authorName: this.#me.name,
         isOwner: true,
         now,
-        upload: (id) => this.#pictures.get(id),
+        upload: (id) => {
+          used.push(id)
+          return this.#pictures.get(id)
+        },
       },
       { now, fresh: 'no' },
     )
     if ('refusal' in done) return done
+    // The edit holds them now.
+    for (const id of used) this.#pictures.delete(id)
     this.#done = [...this.#done, done]
     this.#undone = []
     this.#tell()
@@ -95,7 +100,6 @@ export class MemoryBoard implements FileHost<BoardReader> {
     }
     return Promise.resolve()
   }
-  readonly here = (): void => undefined
   readonly forget = (): void => undefined
   readonly sendFile = async (file: { readonly bytes: () => Promise<Uint8Array> }): Promise<string> => {
     const id = newId()

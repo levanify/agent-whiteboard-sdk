@@ -1,6 +1,6 @@
 FONTS IN THIS FOLDER
 
-Every file is unchanged. The owners and licences below come from the name table inside each font file.
+Every file is unchanged, apart from three of the Noto fonts, as said below. The owners and licences below come from the name table inside each font file.
 
 Files                        Version   Copyright                                                    Licence
 LiberationSans-*.ttf         2.1.5     (c) 2010 Google Corporation, (c) 2012 Red Hat, Inc.          SIL Open Font License 1.1
@@ -9,6 +9,16 @@ LiberationMono-*.ttf         2.1.5     (c) 2010 Google Corporation, (c) 2012 Red
 Carlito-*.ttf                1.103     (c) 2010-2013 tyPoland Lukasz Dziedzic                       SIL Open Font License 1.1, Reserved Font Name "Carlito"
 Caladea-*.ttf                1.002     (c) 2012 Huerta Tipografia                                   Apache License 2.0
 DejaVuSans*.ttf              2.37      (c) 2003 Bitstream, Inc., (c) 2006 Tavmjong Bah              Bitstream Vera and Arev licences. DejaVu's own changes are in the public domain
+NotoSansTamil-Regular.ttf    2.004     (c) 2022 The Noto Project Authors                            SIL Open Font License 1.1
+NotoSansSC-Common.otf        2.004     (c) 2014-2021 Adobe                                          SIL Open Font License 1.1
+NotoSansKR-Hangul.otf        2.004     (c) 2014-2021 Adobe                                          SIL Open Font License 1.1
+NotoEmoji-Regular.ttf        2.001     (c) 2013, 2022 Google Inc.                                   SIL Open Font License 1.1
+
+The Noto fonts are only for pictures and PDF files that the server draws. A page never loads them. Noto is a trademark of Google Inc. Three of them were made smaller with HarfBuzz, which removes glyphs, hints and layout rules. The emoji are the regular weight of a font with many weights:
+
+  hb-subset NotoSansSC-Regular.otf --unicodes=2E80-2FDF,3000-30FF,31F0-31FF,4E00-9FFF,FE30-FE4F,FF01-FFEF --layout-features='' --name-IDs='*' --no-hinting -o NotoSansSC-Common.otf
+  hb-subset NotoSansKR-Regular.otf --unicodes=1100-11FF,3130-318F,A960-A97F,AC00-D7FF --layout-features='ccmp,ljmo,vjmo,tjmo' --name-IDs='*' --no-hinting -o NotoSansKR-Hangul.otf
+  hb-subset 'NotoEmoji[wght].ttf' --unicodes='*' --variations=wght=400 --name-IDs='*' --no-hinting -o NotoEmoji-Regular.ttf
 
 Arial Narrow is drawn with Liberation Sans at 82 percent of its width. We do not ship Liberation Sans Narrow, because it is under the GNU General Public License.
 

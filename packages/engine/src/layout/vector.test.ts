@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { beforeAll, expect, test } from 'vitest'
 import { type FontBook, loadFonts } from '../drawing/fonts/font-book.ts'
-import { type BoardEdit, board, boards, interact, vector, viewport } from '../index.ts'
+import { type BoardEdit, board, boards, scene, vector } from '../index.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
+import { insideFace } from '../model/face.ts'
 import { everyElement, textOf } from '../xml/element.ts'
 import { textOfBytes } from '../xml/encoding.ts'
 import { readXml } from '../xml/read.ts'
@@ -69,10 +70,9 @@ test('centers a styled label through zoom and ignores empty diamond corners on h
   const session = setup()
   const before = session.save()
   value(session.edit([style]))
-  const camera = value(viewport({ width: 1600, height: 1200, zoom: 10, center: { x: 170, y: 100 } }))
-  const editor = interact(session, camera, 'local')
-  expect(editor.drag({ space: 'pixel', x: 102, y: 102 })).toMatchObject({ refused: 'deleted' })
-  expect(value(editor.drag({ space: 'pixel', x: 800, y: 600 })).id).toBe('b_1')
+  const at = (x: number, y: number) => scene(session.reader).findLast((item) => insideFace(item, { x, y }))?.id
+  expect(at(100.2, 50.2)).toBeUndefined()
+  expect(at(170, 100)).toBe('b_1')
   value(session.edit([{ edit: 'renameFrame', id: 'b_1', label: 'Next' }]))
   const root = readXml(textOfBytes(value(vector(session.reader, region, fonts)).bytes))
   const text = [...everyElement(root)].find((node) => node.name === 'text')
@@ -82,7 +82,7 @@ test('centers a styled label through zoom and ignores empty diamond corners on h
   value(session.undo())
   expect(session.save()).toEqual(before)
   value(session.redo())
-  expect(editor.drag({ space: 'pixel', x: 102, y: 102 })).toMatchObject({ refused: 'deleted' })
+  expect(at(100.2, 50.2)).toBeUndefined()
 })
 
 test('wraps notes at measured word boundaries and restores background on undo', () => {

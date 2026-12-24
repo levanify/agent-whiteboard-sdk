@@ -5,7 +5,7 @@ import { refuse } from '../../kernel/define/refusal.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { restyle, reviseNote } from '../../model/frame-change.ts'
 import { objectId } from '../../model/spatial-index.ts'
-import { preset, style } from '../../model/style.ts'
+import { style, styleProblem, written, writtenExtras } from '../../model/style.ts'
 import { frameChange } from '../undo/restore-frame.ts'
 
 const note = record({
@@ -21,16 +21,11 @@ export const styleFrame = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'styleFrame',
   role: 'editor',
-  says: 'Set the frame shape, fill and label style',
+  says: 'Set the whole style of a frame. What is left out goes back to its usual look. Use restyleFrames to change only a part of it',
   input: record({
     id: z.string(),
-    preset,
-    fill: z.string(),
-    colour: z.string(),
-    size: z.number(),
-    degrees: z.number().optional(),
-    bold: z.boolean(),
-    italic: z.boolean(),
+    ...written,
+    ...z.object(writtenExtras).partial().shape,
     note,
   }),
   stored: z.discriminatedUnion('kind', [restyle, reviseNote]),
@@ -38,9 +33,8 @@ export const styleFrame = defineEdit<BoardReader, Board>()({
   resolve: (state, { id, note, ...input }, context) => {
     const key = objectId.safeParse(id),
       result = style.safeParse(input)
-    if (!key.success || !result.success)
-      return refuse('invalid', 'Choose a valid ID, hex colors, positive size up to 1000 and a turn within 360 degrees')
-    const item = state.frames.get(key.data)
+    if (!result.success) return styleProblem(result.error)
+    const item = key.success ? state.frames.get(key.data) : undefined
     if (item === undefined) return refuse('deleted', 'Choose an existing frame')
     if (note !== undefined) {
       if (result.data.preset !== 'note') return refuse('invalid', 'Choose the note preset for sticky note dimensions')

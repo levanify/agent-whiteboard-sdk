@@ -7,7 +7,7 @@ export const moveBranch = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'moveBranch',
   role: 'editor',
-  says: 'Move an ordered subtree to a new parent or sibling position',
+  says: 'Move a branch of a mind map, with all that hangs on it, to another parent or another place among its siblings',
   input: movement,
   stored: replaceBranches,
   resolve: insertBranch,

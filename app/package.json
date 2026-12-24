@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/app",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A whiteboard that runs by itself: the page, and the server that serves it.",
   "type": "module",
   "private": true,
@@ -16,11 +16,13 @@
     "@agent-whiteboard/server": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "hono": "5.0.5",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@babel/core": "8.1.8",
     "@rolldown/plugin-babel": "0.3.2",
     "@vitejs/plugin-react": "6.3.1",
     "babel-plugin-react-compiler": "1.0.0",

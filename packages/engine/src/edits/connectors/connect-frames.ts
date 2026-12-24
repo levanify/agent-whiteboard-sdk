@@ -1,22 +1,53 @@
 import { z } from 'zod'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
-import { refuse } from '../../kernel/define/refusal.ts'
-import { connector, portInput } from '../../model/connector.ts'
-import type { Board, BoardReader } from '../../model/frame.ts'
+import { isRefusal } from '../../kernel/define/refusal.ts'
+import {
+  alongInput,
+  bendsInput,
+  connected,
+  connector,
+  endInput,
+  lookInput,
+  moreLabelsInput,
+} from '../../model/connector.ts'
+import { type Board, type BoardReader, frameInWorld } from '../../model/frame.ts'
+import { lineLook } from '../../model/theme-look.ts'
 import { edgeChange } from '../undo/restore-connector.ts'
 
 export const connectFrames = defineEdit<BoardReader, Board>()({
   ...edgeChange,
   name: 'connectFrames',
   role: 'editor',
-  says: 'Connect two frame ports with a labeled arrow',
-  input: record({ from: portInput, to: portInput, label: z.string().max(32767) }),
+  says: 'Draw an arrow or line between two frames. An end can also be a point on the board, x and y, so that a line stands alone. It can have several labels, such as 1 and n at its ends (moreLabels), and dots that move along it (flow)',
+  input: record({
+    id: z
+      .string()
+      .regex(/^e_[A-Za-z0-9]{1,60}$/)
+      .optional()
+      .describe('Your own ID for it, so that later edits in the same batch can use it'),
+    from: endInput,
+    to: endInput,
+    label: z.string().max(32767).optional(),
+    labelAt: alongInput,
+    moreLabels: moreLabelsInput.optional(),
+    bends: bendsInput.optional(),
+    ...lookInput,
+  }),
   stored: record({ before: z.null(), after: connector }),
-  example: { from: { id: 'b_1', side: 'right' }, to: { id: 'b_2', side: 'left' }, label: 'Next' },
-  resolve: (_state, input, context) => {
-    const id = 'e_' + context.ids.next().replace(/[^a-zA-Z0-9]/g, '')
-    const result = connector.safeParse({ id, ...input })
-    return result.success ? { before: null, after: result.data } : refuse('invalid', 'Supply valid endpoint IDs')
+  example: {
+    from: { id: 'b_1', side: 'auto' },
+    to: { id: 'b_2', side: 'auto' },
+    label: 'Next',
+    moreLabels: [{ text: 'n', at: 0.9 }],
+    dash: 'dashed',
+  },
+  resolve: (state, { moreLabels, ...input }, context) => {
+    const id = input.id ?? 'e_' + context.ids.next().replace(/[^a-zA-Z0-9]/g, '')
+    const after = connected(
+      { ...lineLook(state.theme), ...input, id, moreLabels: moreLabels?.map((is, at) => ({ id: `w_${at + 1}`, is })) },
+      (frame) => frameInWorld(state, frame),
+    )
+    return isRefusal(after) ? after : { before: null, after }
   },
 })

@@ -1,55 +1,363 @@
-import { isRefusal, type LiveEvent, type PersonHere } from '@agent-whiteboard/engine'
+import {
+  type Change,
+  type Here,
+  isRefusal,
+  joined,
+  type LiveEvent,
+  type Member,
+  meetingNeeds,
+  mostChosen,
+  movedOn,
+  type PersonHere,
+  type Refusal,
+  refuse,
+  routeEach,
+  type SentReaction,
+  scene,
+} from '@agent-whiteboard/engine'
+import type { z } from 'zod'
 import type { Boards } from './boards.ts'
+import type { Area } from './looks.ts'
+import type { Meetings } from './meetings.ts'
 import type { Actor } from './people.ts'
 import { newId } from './tokens.ts'
 
 interface Guest {
   readonly board: string
-  readonly person: string
+  /** Who this is now, or nobody once their session has ended. */
+  readonly who: () => Actor | undefined
   here: PersonHere
   readonly send: (event: LiveEvent) => void
 }
+interface Agent {
+  readonly board: string
+  here: PersonHere
+  gone: ReturnType<typeof setTimeout>
+  /** Until what it changed is no longer marked. */
+  marked: ReturnType<typeof setTimeout>
+}
+export interface Seat {
+  readonly leave: () => void
+  /** Ends the line if its person may no longer have it. */
+  readonly check: () => void
+}
+type Why = Extract<LiveEvent, { kind: 'closed' }>['why']
 
-/** Who has which board open, and what each of them is told. */
+/** Places are gathered this long and sent together, so a full board stays quiet. */
+const gatherFor = 40
+/** Open boards of one person, in all windows together. Far more than anybody looks at, and few enough to serve. */
+export const mostWindows = 50
+/** An agent has no line of its own. It is shown this long after the last thing it did. */
+const agentStays = 60_000
+/** What it changed is marked this long, so that people can then look at the result itself. */
+const marksStay = 4_000
+/** What one person can say on a board: so much at once, and so much a second. A place costs 1. */
+const budget = { most: 60, aSecond: 30 }
+const costs = { place: 1, reaction: 6, gather: 30 }
+/** Nobody is brought nearer than this many board units, however small what an agent shows. */
+const leastShown = { width: 800, height: 500 }
+
+/** Who has which board open, and what each of them is told. Nothing of it is stored. */
 export class Rooms {
   readonly #boards: Boards
+  readonly #meetings: Meetings
   readonly #guests = new Map<string, Guest>()
-  constructor(boards: Boards) {
+  readonly #agents = new Map<string, Agent>()
+  readonly #spent = new Map<string, { left: number; at: number }>()
+  readonly #moved = new Map<string, { people: boolean; readonly places: Map<string, Here> }>()
+  #sending: ReturnType<typeof setTimeout> | undefined
+  constructor(boards: Boards, meetings: Meetings) {
     this.#boards = boards
+    this.#meetings = meetings
     boards.listen((board, event, only) => {
-      for (const [connection, guest] of this.#guests) {
-        if (guest.board !== board || (only !== undefined && guest.person !== only)) continue
-        guest.send(event)
-        if (event.kind === 'closed') this.#guests.delete(connection)
+      for (const guest of this.#on(board)) {
+        if (only !== undefined && guest.here.id !== only) continue
+        if (event.kind === 'closed') this.#end(guest, event.why)
+        else this.#deliver(guest, event)
       }
-      if (event.kind === 'closed') this.#tellWho(board)
+      if (event.kind === 'closed')
+        for (const [key, agent] of this.#agents)
+          if (agent.board === board && (only === undefined || agent.here.id === only)) this.#forgetAgent(key)
+      if (event.kind === 'changed' && event.change.via === 'agent') this.#agentChanged(board, event.change)
+      if (only === undefined) return
+      this.#tellMembers(board)
+      // The private notes of somebody who may no longer add notes go with them, and come back with them.
+      if (meetings.read(board).round !== null)
+        for (const guest of this.#on(board)) this.#deliver(guest, this.#meetingFor(guest))
+    })
+    meetings.listen((board, only) => {
+      for (const guest of this.#on(board))
+        if (only === undefined || guest.here.id === only) this.#deliver(guest, this.#meetingFor(guest))
     })
   }
+  readonly close = (): void => {
+    clearTimeout(this.#sending)
+    for (const { gone, marked } of this.#agents.values()) {
+      clearTimeout(gone)
+      clearTimeout(marked)
+    }
+    this.#guests.clear()
+    this.#agents.clear()
+  }
+
   /** Sends how things are now, then everything that follows. The caller reads earlier changes from the board. */
-  join(actor: Actor, board: string, send: (event: LiveEvent) => void): () => void {
-    const role = this.#boards.access(actor, board)
-    if (isRefusal(role)) {
-      send({ kind: 'closed', why: 'no_access' })
-      return () => undefined
+  join(who: Guest['who'], board: string, send: Guest['send']): Seat {
+    const actor = who(),
+      role = actor === undefined ? undefined : this.#boards.access(actor, board)
+    if (actor === undefined || role === undefined || isRefusal(role)) {
+      send({ kind: 'closed', why: actor === undefined ? 'signed_out' : 'no_access' })
+      return { leave: () => undefined, check: () => undefined }
+    }
+    const { id, name } = actor.person
+    if ([...this.#guests.values()].filter((guest) => guest.here.id === id).length >= mostWindows) {
+      send({ kind: 'closed', why: 'too_many_windows' })
+      return { leave: () => undefined, check: () => undefined }
     }
     const connection = newId('c_'),
-      { id, name } = actor.person
-    this.#guests.set(connection, { board, person: id, here: { id, name, connection }, send })
+      guest: Guest = { board, who, here: { id, name, via: 'web', connection, here: {} }, send }
+    this.#guests.set(connection, guest)
+    send({ kind: 'joined', connection })
     send({ kind: 'board', title: this.#boards.title(board), role })
+    send(this.#meetingFor(guest))
+    this.#tellMembers(board)
     this.#tellWho(board)
-    return () => {
-      if (this.#guests.delete(connection)) this.#tellWho(board)
+    return {
+      leave: () => {
+        if (this.#guests.delete(connection)) this.#tellWho(board)
+      },
+      check: () => {
+        if (this.#guests.has(connection)) this.#may(guest)
+      },
     }
   }
-  /** All windows of one person on this board move together: a place is where the person is. */
-  here(actor: Actor, board: string, place: string): void {
-    for (const guest of this.#guests.values())
-      if (guest.board === board && guest.person === actor.person.id) guest.here = { ...guest.here, place }
+  /** Ends every line whose person has signed out or lost the board. */
+  sweep(): void {
+    for (const guest of [...this.#guests.values()]) this.#may(guest)
+  }
+
+  here(actor: Actor, board: string, connection: string, here: Here): Refusal | undefined {
+    const guest = this.#speaker(actor, board, connection, costs.place)
+    if (isRefusal(guest)) return guest
+    guest.here = { ...guest.here, here: movedOn(guest.here.here, here) }
+    const { places } = this.#waiting(board),
+      before = places.get(connection)
+    places.set(connection, before === undefined ? here : joined(before, here))
+    return undefined
+  }
+  react(actor: Actor, board: string, reacted: z.output<typeof SentReaction>): Refusal | undefined {
+    const guest = this.#speaker(actor, board, reacted.connection, costs.reaction)
+    if (isRefusal(guest)) return guest
+    for (const one of this.#on(board)) this.#deliver(one, { kind: 'reacted', reacted })
+    return undefined
+  }
+  /** Asks everybody else to look at what this window shows. Each of them decides. */
+  gather(actor: Actor, board: string, connection: string): Refusal | undefined {
+    const may = this.#boards.access(actor, board, meetingNeeds.run)
+    if (isRefusal(may)) return may
+    const guest = this.#speaker(actor, board, connection, costs.gather)
+    if (isRefusal(guest)) return guest
+    for (const one of this.#on(board))
+      if (one !== guest) this.#deliver(one, { kind: 'gathered', connection, name: guest.here.name })
+    return undefined
+  }
+  /** An agent has no window. Its name is shown at the place, so that people see whose reaction it is. Gives who saw it. */
+  agentReacts(
+    actor: Actor,
+    board: string,
+    { emoji, at }: Omit<z.output<typeof SentReaction>, 'connection'>,
+  ): readonly string[] | Refusal {
+    const may = this.#boards.access(actor, board)
+    if (isRefusal(may)) return may
+    const no = this.#spend(`${actor.person.id} ${actor.shownAs}`, costs.reaction)
+    if (no !== undefined) return no
+    const connection = this.agentAt(board, actor.person.id, actor.shownAs, { pointer: at })
+    return this.#fromAgent(board, { kind: 'reacted', reacted: { connection, emoji, at } })
+  }
+  /** Asks everybody, its own person too, to look at a part of the board. Gives who was asked. */
+  agentGathers(actor: Actor, board: string, { x, y, width, height }: Area): readonly string[] | Refusal {
+    const may = this.#boards.access(actor, board, meetingNeeds.run)
+    if (isRefusal(may)) return may
+    const no = this.#spend(`${actor.person.id} ${actor.shownAs}`, costs.gather)
+    if (no !== undefined) return no
+    const middle = { x: x + width / 2, y: y + height / 2 },
+      camera = {
+        ...middle,
+        zoom: 1,
+        width: Math.max(width, leastShown.width),
+        height: Math.max(height, leastShown.height),
+      },
+      connection = this.agentAt(board, actor.person.id, actor.shownAs, { camera, pointer: middle })
+    return this.#fromAgent(board, { kind: 'gathered', connection, name: actor.shownAs })
+  }
+  /** Tells everybody first who the agent is and where, so that no window hears of somebody it does not know. */
+  #fromAgent(board: string, event: LiveEvent): readonly string[] {
+    clearTimeout(this.#sending)
+    this.#send()
+    const guests = this.#on(board)
+    for (const one of guests) this.#deliver(one, event)
+    return [...new Map(guests.map(({ here }) => [here.id, here.name])).values()]
+  }
+  /** The IDs of the people who have the board open. Callers have checked access. */
+  peopleOn(board: string): ReadonlySet<string> {
+    return new Set(this.#on(board).map(({ here }) => here.id))
+  }
+  /** Shows an agent beside the people, under its own name, and gives the name of its place. */
+  agentAt(board: string, id: string, name: string, here: Here = {}): string {
+    const key = JSON.stringify([board, id, name]),
+      before = this.#agents.get(key)
+    clearTimeout(before?.gone)
+    clearTimeout(before?.marked)
+    const gone = setTimeout(() => this.#forgetAgent(key), agentStays),
+      marked = setTimeout(() => this.#unmark(key), marksStay)
+    gone.unref()
+    marked.unref()
+    const { connection, here: past } = before?.here ?? { connection: newId('c_'), here: {} },
+      { camera: _left, ...still } = past,
+      // What it showed to people is over when it goes to work somewhere else.
+      was = here.pointer === undefined ? past : still
+    this.#agents.set(key, {
+      board,
+      gone,
+      marked,
+      here: { id, name, via: 'agent', connection, here: movedOn(was, here) },
+    })
     this.#tellWho(board)
+    return connection
+  }
+  #agentChanged(board: string, { by, byName, recorded }: Change): void {
+    const touched = new Set(
+      recorded.touched.flatMap((touch) => ('writes' in touch ? [touch.writes.split('/')[0]] : [])),
+    )
+    const { reader } = this.#boards.read(board),
+      all = scene(reader),
+      frames = all.filter((frame) => touched.has(frame.id)),
+      edges = [...reader.edges.values()].filter((edge) => touched.has(edge.id)),
+      last = frames.at(-1),
+      line = routeEach(edges.slice(-1), all, reader.edges.values())[0]?.path
+    const at =
+      last !== undefined
+        ? { x: last.x + last.width / 2, y: last.y + last.height / 2 }
+        : line === undefined || isRefusal(line)
+          ? undefined
+          : { x: line.label.x, y: line.label.y }
+    this.agentAt(board, by, byName, {
+      chosen: [...edges, ...frames].slice(-mostChosen).map(({ id }) => id),
+      ...(at === undefined ? {} : { pointer: at }),
+    })
+  }
+  #unmark(key: string): void {
+    const agent = this.#agents.get(key)
+    if (agent === undefined) return
+    agent.here = { ...agent.here, here: movedOn(agent.here.here, { chosen: [] }) }
+    this.#tellWho(agent.board)
+  }
+  #forgetAgent(key: string): void {
+    const agent = this.#agents.get(key)
+    if (agent === undefined) return
+    clearTimeout(agent.gone)
+    clearTimeout(agent.marked)
+    this.#agents.delete(key)
+    this.#tellWho(agent.board)
+  }
+
+  #on(board: string): readonly Guest[] {
+    return [...this.#guests.values()].filter((guest) => guest.board === board)
+  }
+  /** The window that speaks, if it is one of this person and they have not said too much. */
+  #speaker(actor: Actor, board: string, connection: string, cost: number): Guest | Refusal {
+    const guest = this.#guests.get(connection)
+    if (guest === undefined || guest.board !== board || guest.here.id !== actor.person.id || !this.#may(guest))
+      return refuse('not_there', 'Open the board first')
+    return this.#spend(actor.person.id, cost) ?? guest
+  }
+  #spend(who: string, cost: number): Refusal | undefined {
+    const now = Date.now(),
+      before = this.#spent.get(who) ?? { left: budget.most, at: now },
+      left = Math.min(budget.most, before.left + ((now - before.at) / 1000) * budget.aSecond)
+    if (left < cost) return refuse('too_many', 'That is too much at once. Wait a moment')
+    this.#spent.set(who, { left: left - cost, at: now })
+    return undefined
+  }
+  /** Asked before anything is sent, so a line that should have ended carries nothing more. */
+  #may(guest: Guest): boolean {
+    const actor = guest.who()
+    if (actor !== undefined && !isRefusal(this.#boards.access(actor, guest.board))) return true
+    this.#end(guest, actor === undefined ? 'signed_out' : 'no_access')
+    return false
+  }
+  #deliver(guest: Guest, event: LiveEvent): void {
+    if (this.#may(guest)) guest.send(event)
+  }
+  #end(guest: Guest, why: Why): void {
+    if (!this.#guests.delete(guest.here.connection)) return
+    guest.send({ kind: 'closed', why })
+    this.#tellWho(guest.board)
+  }
+
+  #meetingFor(guest: Guest): LiveEvent {
+    return { kind: 'meeting', meeting: this.#meetings.read(guest.board, guest.here.id) }
+  }
+  #tellMembers(board: string): void {
+    const guests = this.#on(board)
+    if (guests.length === 0) return
+    const members: readonly Member[] = this.#boards.members(board).map(({ id, name }) => ({ id, name }))
+    for (const guest of guests) this.#deliver(guest, { kind: 'members', members })
+  }
+  #waiting(board: string) {
+    this.#sending ??= setTimeout(() => this.#send(), gatherFor)
+    const waiting = this.#moved.get(board) ?? { people: false, places: new Map<string, Here>() }
+    this.#moved.set(board, waiting)
+    return waiting
   }
   #tellWho(board: string): void {
-    const guests = [...this.#guests.values()].filter((guest) => guest.board === board),
-      people = [...new Map(guests.map((guest) => [guest.person, guest.here])).values()]
-    for (const guest of guests) guest.send({ kind: 'people', people })
+    this.#waiting(board).people = true
+  }
+  #send(): void {
+    this.#sending = undefined
+    const waiting = [...this.#moved]
+    this.#moved.clear()
+    for (const [board, { people, places }] of waiting) {
+      const guests = this.#on(board),
+        agents = [...this.#agents.values()].filter((agent) => agent.board === board),
+        everybody = [...guests, ...agents].map(({ here }) => here),
+        moved = [...places].map(([connection, here]): { connection: string; here: Here } => ({ connection, here }))
+      for (const guest of guests) {
+        if (people) this.#deliver(guest, { kind: 'people', people: everybody })
+        const others = moved.filter(({ connection }) => connection !== guest.here.connection)
+        if (others.length > 0) this.#deliver(guest, { kind: 'moved', moved: others })
+      }
+    }
+  }
+}
+
+/** Puts an event in line for a reader who may be slow. Newer places replace older ones, and the end leaves nothing. */
+export function queued(
+  queue: readonly LiveEvent[],
+  event: Exclude<LiveEvent, { kind: 'changed' }>,
+): readonly LiveEvent[] {
+  switch (event.kind) {
+    case 'closed':
+      return [event]
+    case 'board':
+    case 'people':
+    case 'members':
+    case 'meeting':
+    case 'gathered':
+      return [...queue.filter(({ kind }) => kind !== event.kind), event]
+    case 'reacted':
+      return queue.length > 200 ? queue : [...queue, event]
+    case 'moved': {
+      const places = new Map<string, Here>()
+      for (const { connection, here } of queue
+        .flatMap((one) => (one.kind === 'moved' ? one.moved : []))
+        .concat(event.moved)) {
+        const before = places.get(connection)
+        places.set(connection, before === undefined ? here : joined(before, here))
+      }
+      const moved = Array.from(places, ([connection, here]) => ({ connection, here }))
+      return [...queue.filter(({ kind }) => kind !== 'moved'), { kind: 'moved', moved }]
+    }
+    default:
+      return [...queue, event]
   }
 }

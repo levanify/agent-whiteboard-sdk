@@ -1,0 +1,51 @@
+import { z } from 'zod'
+import { defineEdit } from '../../kernel/define/edit.ts'
+import { record } from '../../kernel/define/ids.ts'
+import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
+import type { Board, BoardReader } from '../../model/frame.ts'
+import { create } from '../../model/frame-change.ts'
+import { linkSize, webAddress } from '../../model/link.ts'
+import { newFrameId, ownId } from '../../model/own-id.ts'
+import { frameChange } from '../undo/restore-frame.ts'
+
+export const noAddress = () =>
+  refuse('invalid', 'Give a web address that starts with http or https and has no user name in it')
+
+export const insertLink = defineEdit<BoardReader, Board>()({
+  ...frameChange,
+  name: 'insertLink',
+  role: 'editor',
+  says: 'Put a web link on the board as a card of its own, with a title and its address. To make a frame that is there already lead somewhere, use linkFrame. The page is not fetched, so give the title yourself. People can show YouTube, Vimeo, Figma, Loom and Google Docs, Sheets and Slides links live on the board',
+  stored: create,
+  input: record({
+    id: ownId,
+    address: z.string(),
+    title: z.string().max(32767),
+    x: z.number(),
+    y: z.number(),
+    width: z.number().positive().optional(),
+    height: z.number().positive().optional(),
+  }),
+  example: { address: 'https://example.com/plan', title: 'The plan', x: 0, y: 0 },
+  resolve: (state, { id: own, address, title, x, y, width, height }, context) => {
+    const url = webAddress(address)
+    if (url === undefined) return noAddress()
+    const size = linkSize(url.href),
+      id = newFrameId(state, own, context)
+    if (isRefusal(id)) return id
+    const item = {
+      id,
+      x,
+      y,
+      width: width ?? size.width,
+      height: height ?? size.height,
+      label: title,
+      artwork: { kind: 'link', address: url.href },
+      parent: null,
+      locked: false,
+      clip: true,
+    }
+    const result = create.safeParse({ kind: 'create', item })
+    return result.success ? result.data : refuse('invalid', 'Choose a valid place and size')
+  },
+})

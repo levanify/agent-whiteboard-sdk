@@ -8,6 +8,7 @@ interface Speaks<Names> {
   readonly removeEventListener: <Name extends keyof Names & string>(
     name: Name,
     go: (event: Names[Name]) => void,
+    how?: AddEventListenerOptions,
   ) => void
 }
 
@@ -81,7 +82,7 @@ export class Lifetime {
     if (!this.#open) return () => undefined
     to.addEventListener(name, go, how)
     return this.until(() => {
-      to.removeEventListener(name, go)
+      to.removeEventListener(name, go, how)
     })
   }
   readonly follow = (subscribe: (go: () => void) => Stop, go: () => void): Stop =>

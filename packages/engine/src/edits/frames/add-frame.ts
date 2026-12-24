@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { defineEdit } from '../../kernel/define/edit.ts'
-import { refuse } from '../../kernel/define/refusal.ts'
-import { type Board, type BoardReader, type Frame, frame } from '../../model/frame.ts'
+import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
+import { ancestry, type Board, type BoardReader, type Frame, frame, origin } from '../../model/frame.ts'
 import { create } from '../../model/frame-change.ts'
+import { objectId } from '../../model/spatial-index.ts'
+import { firstStyle, preset } from '../../model/style.ts'
 import { frameChange } from '../undo/restore-frame.ts'
 
 const ordinaryKeys: ReadonlySet<string> = new Set<keyof Frame>([
@@ -24,10 +26,13 @@ export const addFrame = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'addFrame',
   role: 'editor',
-  says: 'Create a root frame in world coordinates',
+  says: 'Add a box with a label. To use it in later edits of the same batch, give it an id of your own: b_ and then letters or digits. x, y is a point on the board, also with a parent, which it then moves with. Change more of its look with restyleFrames',
   stored: create
-    .describe('A new root frame with geometry, clipping and a label')
-    .refine(({ item }) => ordinaryFrame(item), 'Create a plain frame before adding content'),
+    .describe('A new frame with geometry, clipping, a shape and a label')
+    .refine(
+      ({ item: { style: _style, ...item } }) => ordinaryFrame(item),
+      'Create a plain frame before adding content',
+    ),
   input: z.strictObject({
     id: z
       .string()
@@ -39,14 +44,32 @@ export const addFrame = defineEdit<BoardReader, Board>()({
     width: z.number().positive(),
     height: z.number().positive(),
     label: z.string(),
-    clip: z.boolean(),
+    clip: z
+      .boolean()
+      .optional()
+      .describe('Whether it hides what reaches out of it. Usually true, and false for a section'),
+    preset: preset.optional().describe('Its shape, such as rounded, diamond, note or section. Usually rect'),
+    parent: z.string().optional().describe('The frame to put it in, such as a section or a swimlane'),
   }),
   example: { x: 0, y: 0, width: 320, height: 200, label: 'Plan', clip: true },
-  resolve: (_state, input, context) => {
+  resolve: (state, { preset, parent, ...input }, context) => {
     const id = input.id ?? 'b_' + context.ids.next().replace(/[^a-zA-Z0-9]/g, '')
-    const item = frame.safeParse({ ...input, id, parent: null, locked: false })
+    // Without a theme a new frame has no style, and then it looks like a box.
+    const look =
+      state.theme === undefined && preset === undefined ? {} : { style: firstStyle(preset ?? 'rect', state.theme) }
+    const holder = parent === undefined ? null : objectId.safeParse(parent).data
+    if (holder === undefined) return refuse('invalid', 'Supply the ID of the frame to put it in')
+    const chain = ancestry(state, holder)
+    if (isRefusal(chain)) return chain
+    if (chain.at(-1)?.kanban !== undefined)
+      return refuse('invalid', 'A kanban holds cards. Use addCard, or addKanbanColumn for another column')
+    const corner = origin(chain),
+      place = { parent: holder, x: input.x - corner.x, y: input.y - corner.y }
+    const item = frame.safeParse({ clip: preset !== 'section', ...input, id, ...place, locked: false, ...look })
+    if (item.success && state.frames.has(item.data.id))
+      return refuse('invalid', 'Use an ID that is not on the board yet')
     return item.success
       ? create.parse({ kind: 'create', item: item.data })
-      : refuse('invalid', 'Supply finite board bounds and a valid label')
+      : refuse('invalid', 'Use a smaller size, a place closer to the middle of the board and a shorter label')
   },
 })

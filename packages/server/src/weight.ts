@@ -1,4 +1,4 @@
-import type { BoardReader } from '@agent-whiteboard/engine'
+import { type BoardReader, workIn } from '@agent-whiteboard/engine'
 
 const known = new WeakMap<object, number>()
 function weigh(part: object): number {
@@ -8,9 +8,20 @@ function weigh(part: object): number {
   known.set(part, weight)
   return weight
 }
-/** About how many letters a board is saved in. Only what is new since the last time is counted again. */
-export function weightOf({ frames, edges, margin }: BoardReader): number {
-  let sum = 0
-  for (const parts of [frames.values(), edges.values(), margin.comments]) for (const part of parts) sum += weigh(part)
-  return sum
+export interface Weight {
+  /** About how many letters a board is saved in. */
+  readonly letters: number
+  /** What its formulas take to work out. */
+  readonly work: number
+}
+/** Whoever opens or searches a board works its formulas out. This much takes about a second. */
+export const mostWork = 5_000_000
+/** Only what is new since the last time is counted again. Beyond the most work, formulas are not even looked at. */
+export function weightOf({ frames, edges, margin }: BoardReader): Weight {
+  let letters = 0,
+    work = 0
+  for (const parts of [frames.values(), edges.values(), margin.comments])
+    for (const part of parts) letters += weigh(part)
+  for (const { matrix } of frames.values()) if (matrix !== undefined && work <= mostWork) work += workIn(matrix)
+  return { letters, work }
 }

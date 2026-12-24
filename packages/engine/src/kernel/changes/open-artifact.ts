@@ -61,6 +61,7 @@ export class OpenArtifact<Reader, Writer extends Reader> {
           : (): void => {
               if (results === 'behind' || this.behind) throw leave
             }
+    const follow = this.#type.follow
     return this.#together(
       edits,
       settle,
@@ -77,7 +78,10 @@ export class OpenArtifact<Reader, Writer extends Reader> {
           return refuse('invalid', `${raw.edit} needs results that are not calculated yet`)
         }
       },
-      { first, always: results === 'behind' },
+      {
+        ...{ first, always: results === 'behind' },
+        ...(follow && { follow: (touched: readonly Touch[]) => follow(this.#state, touched) }),
+      },
     )
   }
   accept(
@@ -151,11 +155,13 @@ export class OpenArtifact<Reader, Writer extends Reader> {
       first,
       always = false,
       authorizes = true,
+      follow,
     }: {
       readonly startsFrom?: readonly unknown[]
       readonly first?: (() => void) | undefined
       readonly always?: boolean
       readonly authorizes?: boolean
+      readonly follow?: (touched: readonly Touch[]) => Iterable<T>
     },
   ): Recorded | Attempt {
     const authorize = authorizes ? this.#type.authorize : undefined
@@ -176,30 +182,37 @@ export class OpenArtifact<Reader, Writer extends Reader> {
         : (): void => {
             if (this.behind) early.push({ ...this.settle({ ...settle, fresh: 'no' }), editsBefore: done.length })
           })
+    const run = (edit: T, index: number): Refusal | undefined => {
+      const settled =
+          settleNow !== undefined && (always || this.behind)
+            ? this.#type.midway?.settlingFirst(this.#state, settleNow)
+            : undefined,
+        prepared = prepare(edit, index, settled)
+      if (isRefusal(prepared)) return prepared
+      const refused =
+        guard.allow?.(prepared.touches, prepared.edit, index) ??
+        authorize?.(
+          this.#state,
+          { kind: 'edit', edit: prepared.edit, recorded: prepared.recorded, touches: prepared.touches },
+          guard.principal,
+        )
+      if (refused !== undefined) return refused
+      const result = prepared.run(this.#state)
+      if (isRefusal(result)) return result
+      done.push({ edit: prepared.edit, version: prepared.version, recorded: prepared.recorded })
+      undo.unshift(stored(result))
+      touched.push(...prepared.touches)
+      return undefined
+    }
     try {
       for (const [index, edit] of edits.entries()) {
-        const settled =
-            settleNow !== undefined && (always || this.behind)
-              ? this.#type.midway?.settlingFirst(this.#state, settleNow)
-              : undefined,
-          prepared = prepare(edit, index, settled)
-        const refused = isRefusal(prepared)
-          ? prepared
-          : (guard.allow?.(prepared.touches, prepared.edit, index) ??
-            authorize?.(
-              this.#state,
-              { kind: 'edit', edit: prepared.edit, recorded: prepared.recorded, touches: prepared.touches },
-              guard.principal,
-            ))
-        const result = isRefusal(prepared) || refused !== undefined ? refused : prepared.run(this.#state)
-        if (isRefusal(prepared) || result === undefined || isRefusal(result)) {
-          takenBack(early.length === 0 ? undefined : joined()?.before)
-          return { refusal: isRefusal(result) ? result : refuse('invalid', 'Nothing was done'), index }
-        }
-        done.push({ edit: prepared.edit, version: prepared.version, recorded: prepared.recorded })
-        undo.unshift(stored(result))
-        touched.push(...prepared.touches)
+        const refusal = run(edit, index)
+        if (refusal === undefined) continue
+        takenBack(early.length === 0 ? undefined : joined()?.before)
+        return { refusal, index }
       }
+      // Nobody asked for these, so one that cannot be done is left out.
+      for (const edit of follow?.(touched) ?? []) run(edit, edits.length - 1)
       if (settle !== undefined)
         for (const results of startsFrom) if (results !== undefined) this.#type.startFrom?.(this.#state, results)
       const last = settle === undefined ? { after: undefined, before: undefined, count: 0 } : this.settle(settle),

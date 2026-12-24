@@ -14,6 +14,8 @@ export interface Context {
   readonly author: string
   readonly authorName?: string
   readonly isOwner?: boolean
+  /** Who can open the file, and so who can be mentioned in it. */
+  readonly members?: readonly { readonly id: string; readonly name: string }[]
   readonly now: string
   readonly upload: (id: string) => Uint8Array | undefined
   readonly leaveToServer?: () => void

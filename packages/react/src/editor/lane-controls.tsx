@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react'
+import { phrase } from '../language/phrase.ts'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
+import { insideOf, nameOf } from './tree.ts'
 
 interface Lanes {
   readonly frame: WorldFrame
@@ -9,7 +11,8 @@ interface Lanes {
 }
 
 function adjacent(first: WorldFrame, other: WorldFrame) {
-  if (other.id === first.id || other.locked || first.parent !== other.parent) return undefined
+  if (other.id === first.id || other.locked || first.lane !== undefined || first.parent !== other.parent)
+    return undefined
   if (first.y === other.y && first.height === other.height && first.x + first.width === other.x)
     return { axis: 'x', size: first.width, other } as const
   if (first.x === other.x && first.width === other.width && first.y + first.height === other.y)
@@ -22,19 +25,22 @@ export function LaneControls({ frame, frames, revision, send }: Lanes): ReactNod
   const choices = frames.flatMap((other) => adjacent(frame, other) ?? [])
   const active = choices.find((choice) => choice.other.id === selected) ?? choices[0]
   if (!active) return null
+  const inside = insideOf(frames)
   return (
-    <div className="ao-board-fields" role="group" aria-label="Swimlanes">
+    <div className="ao-board-fields" role="group" aria-label={phrase('Swimlanes')}>
       <label>
-        Next lane
+        {phrase('Next lane')}
         <select
-          aria-label="Next lane"
+          aria-label={phrase('Next lane')}
           className="ao-input"
           value={active.other.id}
           onChange={(event) => setSelected(event.currentTarget.value)}
         >
           {choices.map(({ axis, other }) => (
             <option key={other.id} value={other.id}>
-              {(axis === 'x' ? 'Right · ' : 'Below · ') + (other.label === '' ? other.id : other.label)}
+              {axis === 'x'
+                ? phrase('Right · {other}', { other: nameOf(other, inside) })
+                : phrase('Below · {other}', { other: nameOf(other, inside) })}
             </option>
           ))}
         </select>
@@ -83,31 +89,31 @@ function Divider({
       }}
     >
       <label>
-        {next.axis === 'x' ? 'Width' : 'Height'}
+        {next.axis === 'x' ? phrase('Width') : phrase('Height')}
         <input
           className="ao-input"
           required
           type="number"
           step="any"
-          aria-label="First lane size"
+          aria-label={phrase('First lane size')}
           value={current.size}
           onChange={(event) => setDraft({ ...current, size: event.currentTarget.value })}
         />
       </label>
       <label>
-        Minimum
+        {phrase('Minimum')}
         <input
           className="ao-input"
           required
           type="number"
           step="any"
-          aria-label="Lane minimum"
+          aria-label={phrase('Lane minimum')}
           value={current.minimum}
           onChange={(event) => setDraft({ ...current, minimum: event.currentTarget.value })}
         />
       </label>
       <button className="ao-press" type="submit" disabled={Number(current.size) === next.size}>
-        Resize lanes
+        {phrase('Resize lanes')}
       </button>
     </form>
   )

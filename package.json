@@ -1,6 +1,6 @@
 {
   "name": "agent-whiteboard-sdk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -15,7 +15,8 @@
     "typecheck": "tsc -p .",
     "lint": "biome check .",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "texts": "node app/src/texts/main.ts",
+    "check": "pnpm lint && pnpm typecheck && pnpm texts --check && pnpm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

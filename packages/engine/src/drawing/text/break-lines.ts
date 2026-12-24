@@ -74,7 +74,7 @@ export function breakLines(
     : undefined
   const automatic = paragraph.hyphenation === undefined ? undefined : wordBreaks(shaped, paragraph.hyphenation)
   let last: LineRange | undefined
-  for (const at of openings(text)) {
+  for (const at of openings(shaped)) {
     if (soft !== undefined && text[at.position - 1] === '\u00ad' && at.position < text.length) continue
     for (;;) {
       const line = measure(at.position)
@@ -122,14 +122,22 @@ export function breakLines(
   if (/[\n\v\r]$/.test(text)) put(measure(text.length), true)
   return lines.length === 0 ? [{ ...measure(text.length), ended: true }] : lines
 }
-function* openings(text: string): Generator<{ readonly position: number; readonly required: boolean }> {
+/** Thai, Burmese and Khmer have no spaces between words, and a line may end after any syllable sign. */
+const unspaced = /[\u0e00-\u0e7f\u1000-\u109f\u1780-\u17ff]/
+function* openings({ text, widths }: ShapedText): Generator<{ readonly position: number; readonly required: boolean }> {
   const breaker = new LineBreaker(text)
   let from = 0
   for (let next = breaker.nextBreak(); next !== null; next = breaker.nextBreak()) {
     const { position } = next,
       required = next.required && /[\n\v\r]/.test(text.charAt(position - 1))
-    for (const found of text.slice(from, position).matchAll(/[\p{L}\p{N}]-(?=\d)/gu))
-      yield { position: from + found.index + found[0].length, required: false }
+    const more = Array.from(
+      text.slice(from, position).matchAll(/[\p{L}\p{N}]-(?=\d)/gu),
+      (found) => from + found.index + found[0].length,
+    )
+    if (unspaced.test(text.slice(from, position)))
+      for (let i = from + 1; i < position; i++)
+        if ((widths[i] ?? 0) > 0 && unspaced.test(text.charAt(i)) && unspaced.test(text.charAt(i - 1))) more.push(i)
+    for (const at of more.sort((a, b) => a - b)) yield { position: at, required: false }
     from = position
     if (!required && position < text.length && text.charAt(position - 1) === '/') continue
     yield { position, required }

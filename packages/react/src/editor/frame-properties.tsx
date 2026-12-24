@@ -1,6 +1,10 @@
-import type { BoardEdit, Frame, Region } from '@agent-whiteboard/engine'
+import type { BoardEdit, Frame, Member, Region } from '@agent-whiteboard/engine'
 import { type ReactNode, useState } from 'react'
+import { LongSelect } from '../controls/long-select.tsx'
 import { Press } from '../controls/press.tsx'
+import { phrase } from '../language/phrase.ts'
+import type { Box } from './chosen.ts'
+import { insideOf, nameOf } from './tree.ts'
 
 export type WorldFrame = Pick<
   Frame,
@@ -12,14 +16,37 @@ export type WorldFrame = Pick<
   | 'height'
   | 'style'
   | 'hidden'
+  | 'grows'
+  | 'mapStyle'
+  | 'group'
   | 'artwork'
   | 'noteOwner'
   | 'branches'
   | 'entity'
   | 'matrix'
   | 'calendar'
+  | 'chart'
+  | 'card'
+  | 'kanban'
+  | 'lane'
+  | 'slide'
+  | 'speakerNotes'
+  | 'staged'
+  | 'link'
+  | 'tags'
+  | 'reactions'
+  | 'runs'
+  | 'formula'
+  | 'alt'
+  | 'data'
 > & {
+  /** It cuts off what is in it at its sides. */
+  readonly clip?: boolean
+  /** What can be seen of it, or null if its parent hides it. */
+  readonly paint?: Region | null
   readonly mapClip?: Region | undefined
+  /** The table that a chart follows. */
+  readonly source?: NonNullable<Frame['matrix']>
   readonly x: number
   readonly y: number
 }
@@ -31,38 +58,37 @@ export interface Controls {
 
 interface Input extends Controls {
   readonly actor: string | undefined
+  readonly members?: readonly Member[] | undefined
   readonly frame: WorldFrame
   readonly frames: readonly WorldFrame[]
   readonly blocked: ReadonlySet<string>
 }
 
-export function FrameProperties({ frame, frames, blocked, send, can, actor }: Input): ReactNode {
+/** The board knows only the ID, as names change. Whoever left the board has none here any more. */
+const ownerOf = (id: string, me: string | undefined, members: readonly Member[] = []): string =>
+  id === me ? phrase('You') : (members.find((one) => one.id === id)?.name ?? phrase('Somebody who is no longer here'))
+
+export function FrameProperties({ frame, frames, blocked, send, can, actor, members }: Input): ReactNode {
   const { id, parent, locked } = frame
-  const [label, setLabel] = useState(String(frame.label)),
-    [x, setX] = useState(String(frame.x)),
-    [y, setY] = useState(String(frame.y))
+  const [label, setLabel] = useState(String(frame.label))
+  const inside = insideOf(frames)
   const fixed = blocked.has(id) || locked,
-    move = !fixed && can('moveFrame'),
     rename = !fixed && can('renameFrame')
-  const edits: Command[] = []
-  if (rename && label !== frame.label) edits.push({ edit: 'renameFrame', id, label })
-  if (move && (Number(x) !== frame.x || Number(y) !== frame.y))
-    edits.push({ edit: 'moveFrame', id, x: Number(x), y: Number(y) })
   return (
     <form
       className="ao-board-fields"
-      aria-label="Frame properties"
+      aria-label={phrase('Frame properties')}
       onSubmit={(event) => {
         event.preventDefault()
-        if (edits.length > 0) send(edits, 'Update frame')
+        if (label !== frame.label) send([{ edit: 'renameFrame', id, label }], 'Write on a frame')
       }}
     >
       <label>
-        Label
+        {phrase('Label')}
         <textarea
           rows={frame.style?.preset === 'note' ? 3 : 1}
           className="ao-input"
-          aria-label="Frame label"
+          aria-label={phrase('Frame label')}
           maxLength={32767}
           value={label}
           disabled={!rename}
@@ -70,78 +96,48 @@ export function FrameProperties({ frame, frames, blocked, send, can, actor }: In
         />
       </label>
       {frame.noteOwner === undefined ? null : (
-        <output aria-label="Note owner">Note owner · {frame.noteOwner === actor ? 'You' : frame.noteOwner}</output>
+        <output aria-label={phrase('Note owner')}>
+          {phrase('Note owner · {noteOwner}', { noteOwner: ownerOf(frame.noteOwner, actor, members) })}
+        </output>
       )}
-      <label>
-        X
-        <input
-          className="ao-input"
-          type="number"
-          required
-          step="any"
-          aria-label="Frame X"
-          value={x}
-          disabled={!move}
-          onChange={(event) => setX(event.currentTarget.value)}
-        />
-      </label>
-      <label>
-        Y
-        <input
-          className="ao-input"
-          type="number"
-          required
-          step="any"
-          aria-label="Frame Y"
-          value={y}
-          disabled={!move}
-          onChange={(event) => setY(event.currentTarget.value)}
-        />
-      </label>
-      {move || rename ? (
-        <button className="ao-press" data-look="main" type="submit" disabled={edits.length === 0}>
-          Apply frame
+      {rename ? (
+        <button className="ao-press" data-look="main" type="submit" disabled={label === frame.label}>
+          {phrase('Apply label')}
         </button>
       ) : null}
       <label>
-        Parent
-        <select
-          className="ao-input"
-          aria-label="Parent frame"
+        {phrase('Parent')}
+        <LongSelect
+          label={phrase('Parent frame')}
           disabled={fixed || !can('reparentFrame')}
           value={parent ?? ''}
-          onChange={(event) => {
-            const target = event.currentTarget.value
+          choices={frames.filter((item) => item.id !== id)}
+          none={phrase('Canvas')}
+          says={(item) => nameOf(item, inside)}
+          off={(item) => item.locked || blocked.has(item.id)}
+          change={(target) =>
             send([{ edit: 'reparentFrame', id, parent: target === '' ? null : target }], 'Change parent frame')
-          }}
-        >
-          <option value="">Canvas</option>
-          {frames
-            .filter((item) => item.id !== id)
-            .map((item) => (
-              <option key={item.id} value={item.id} disabled={item.locked || blocked.has(item.id)}>
-                {item.label === '' ? item.id : item.label}
-              </option>
-            ))}
-        </select>
+          }
+        />
       </label>
       {blocked.has(id) ? (
-        <span>Parent locked</span>
+        <span>{phrase('Parent locked')}</span>
       ) : can('lockFrame') ? (
         <Press
-          says={locked ? 'Unlock frame' : 'Lock frame'}
+          says={locked ? phrase('Unlock frame') : phrase('Lock frame')}
           look="plain"
           onPress={() => {
             send([{ edit: 'lockFrame', id, locked: !locked }], locked ? 'Unlock frame' : 'Lock frame')
           }}
         />
       ) : locked ? (
-        <span>Locked</span>
+        <span>{phrase('Locked')}</span>
       ) : null}
     </form>
   )
 }
 
-export function middle(frame: WorldFrame | undefined) {
+/** A frame in a list, by its label. */
+export function middle(frame: Box | undefined) {
   return frame === undefined ? { x: 0, y: 0 } : { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
 }

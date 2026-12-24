@@ -30,8 +30,6 @@ test('routes between nested cards through only their own lane boundaries', () =>
       origin: { x: 110, y: 40 },
       points: [
         { x: 110, y: 40 },
-        { x: 118, y: 40 },
-        { x: 202, y: 40 },
         { x: 210, y: 40 },
       ],
     },
@@ -43,8 +41,6 @@ test('routes between nested cards through only their own lane boundaries', () =>
     {
       points: [
         { x: 110, y: 40 },
-        { x: 118, y: 40 },
-        { x: 232, y: 40 },
         { x: 240, y: 40 },
       ],
     },
@@ -57,8 +53,6 @@ test('routes between nested cards through only their own lane boundaries', () =>
     {
       points: [
         { x: 110, y: 40 },
-        { x: 118, y: 40 },
-        { x: 232, y: 40 },
         { x: 240, y: 40 },
       ],
     },

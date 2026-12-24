@@ -11,7 +11,7 @@ export const hideFrame = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'hideFrame',
   role: 'editor',
-  says: 'Hide or show this frame during presentation',
+  says: 'Leave a frame out while people present the board, or show it again. It stays on the board',
   input: record({ id: z.string(), hidden: z.boolean() }),
   stored: visibility,
   example: { id: 'b_1', hidden: true },

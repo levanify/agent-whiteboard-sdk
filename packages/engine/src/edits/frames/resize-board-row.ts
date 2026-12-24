@@ -9,13 +9,22 @@ export const resizeBoardRow = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'resizeBoardRow',
   role: 'editor',
-  says: 'Resize one table row in world units',
+  says: 'Make one row of a table higher or lower. The frame grows if it has to',
   stored: replaceTable,
-  input: record({ id: z.string(), row: z.string(), height: z.number() }),
+  input: record({
+    id: z.string().describe('The frame that holds the table'),
+    row: z.string().describe('The ID of the row, r_...'),
+    height: z.number().describe('In board units. One line of text needs about 28'),
+  }),
   example: { id: 'b_1', row: 'r_1', height: 30 },
   resolve: (state, { id, row, height }) =>
-    tableChange(state, id, (table) => {
-      if (table === undefined || !table.rows.some((r) => r.id === row)) return undefined
-      return { ...table, rows: table.rows.map((r) => (r.id === row ? { ...r, height } : r)) }
-    }),
+    tableChange(
+      state,
+      id,
+      (table) => {
+        if (table === undefined || !table.rows.some((r) => r.id === row)) return undefined
+        return { ...table, rows: table.rows.map((r) => (r.id === row ? { ...r, height } : r)) }
+      },
+      { grows: true },
+    ),
 })

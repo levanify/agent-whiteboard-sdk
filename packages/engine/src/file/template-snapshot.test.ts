@@ -63,8 +63,5 @@ test('refuses malformed template tags, dangling parents and embedded source refe
     const bytes = new TextEncoder().encode(JSON.stringify(invalid))
     expect(boards.open(bytes, host())).toMatchObject({ refused: 'invalid' })
     expect(boards.duplicate(bytes, 'Copy', host(10))).toMatchObject({ refused: 'invalid' })
-    expect(boards.library().publish({ key: 'test', title: 'Bad', tags: [] }, bytes)).toMatchObject({
-      refused: 'invalid',
-    })
   }
 })

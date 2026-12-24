@@ -1,7 +1,18 @@
 import { z } from 'zod'
 import { CommentId, listOf, Moment, PersonId, record, UserText } from '../../kernel/define/ids.ts'
+import { reactionsOn } from '../../model/reaction.ts'
 
-const Reply = record({ id: CommentId, by: PersonId, byName: UserText, when: Moment, text: UserText })
+export const Mentions = listOf(record({ id: PersonId, name: UserText })).optional()
+export type Mentions = z.infer<typeof Mentions>
+const Reply = record({
+  id: CommentId,
+  by: PersonId,
+  byName: UserText,
+  when: Moment,
+  text: UserText,
+  mentions: Mentions,
+  reactions: reactionsOn.optional(),
+})
 export const Comment = record({
   id: CommentId,
   at: UserText,
@@ -11,6 +22,8 @@ export const Comment = record({
   text: UserText,
   open: z.boolean(),
   replies: listOf(Reply),
+  mentions: Mentions,
+  reactions: reactionsOn.optional(),
 })
 export type Comment = z.infer<typeof Comment>
 

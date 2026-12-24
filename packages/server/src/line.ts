@@ -1,4 +1,5 @@
 import type { Change, LiveEvent } from '@agent-whiteboard/engine'
+import { queued } from './live.ts'
 
 /**
  * What one window still has to hear. A reader can be slow or start far behind, so changes do not wait here: they
@@ -19,11 +20,8 @@ export class Line {
     if (event.kind === 'changed') {
       this.#newest = event.change
       this.#isBehind = true
-    } else if (event.kind === 'closed') {
-      this.#queue = [event]
-      this.#isBehind = false
-      // The newest of each kind says how things are now.
-    } else this.#queue = [...this.#queue.filter(({ kind }) => kind !== event.kind), event]
+    } else this.#queue = queued(this.#queue, event)
+    if (event.kind === 'closed') this.#isBehind = false
   }
   /** Changes and all else take turns, so that neither waits for the end of the other. */
   next(): LiveEvent | undefined {

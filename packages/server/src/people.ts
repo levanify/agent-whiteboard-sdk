@@ -188,6 +188,20 @@ export class People {
     )
     return token
   }
+  /** The invitations to a board that nobody has used yet. Callers have checked that an owner asks. */
+  invites(board: string) {
+    return this.#store
+      .all('SELECT email, role, expires FROM invites WHERE board = ? AND expires > ? ORDER BY email', board, Date.now())
+      .map((row) => ({
+        email: String(row['email']),
+        role: String(row['role']),
+        expires: new Date(Number(row['expires'])).toISOString(),
+      }))
+  }
+  /** Its link opens nothing any more. */
+  takeInviteBack(email: string, board: string): void {
+    this.#store.run('DELETE FROM invites WHERE board = ? AND email = ?', board, email.trim().toLowerCase())
+  }
 }
 const personOf = (row: Readonly<Record<string, unknown>>): Person => ({
   id: String(row['id']),

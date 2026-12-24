@@ -7,7 +7,7 @@ export const arrangeFrames = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'arrangeFrames',
   role: 'editor',
-  says: 'Align grouped frame bounds or distribute equal gaps',
+  says: 'Line frames up along x or y at their start, center or end, or spread them with equal gaps. To place a whole diagram use layoutFrames',
   input: selection,
   stored: arrangement,
   resolve: arrange,

@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from 'vitest'
 import { loadFonts } from '../drawing/fonts/font-book.ts'
-import { type BoardEdit, board, boards, interact, scene, vector, viewport } from '../index.ts'
+import { type BoardEdit, board, boards, scene, vector } from '../index.ts'
 import { OpenArtifact } from '../kernel/changes/open-artifact.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
+import { insideFace } from '../model/face.ts'
 import { textOfBytes } from '../xml/encoding.ts'
 
 function value<T>(result: T | Refusal): T {
@@ -107,10 +108,9 @@ test('tracks descendant geometry and refuses alignment after a child moved', () 
 
 test('exports the same rotated face that pointer selection targets', async () => {
   const session = example()
-  const camera = value(viewport({ center: { x: 50, y: 50 }, width: 100, height: 100, zoom: 1 }))
-  const view = interact(session, camera, 'local')
-  expect(view.drag({ space: 'pixel', x: 35, y: 25 })).toMatchObject({ id: 'b_2' })
-  expect(view.drag({ space: 'pixel', x: 15, y: 40 })).toMatchObject({ refused: 'deleted' })
+  const at = (x: number, y: number) => scene(session.reader).findLast((item) => insideFace(item, { x, y }))?.id
+  expect(at(35, 25)).toBe('b_2')
+  expect(at(15, 40)).toBeUndefined()
   const fonts = await loadFonts((file) => readFile(new URL('../../fonts/' + file, import.meta.url)))
   const svg = value(vector(session.reader, { x: 0, y: 0, width: 100, height: 100 }, fonts))
   expect(textOfBytes(svg.bytes)).toContain('rotate(90 5 25)')

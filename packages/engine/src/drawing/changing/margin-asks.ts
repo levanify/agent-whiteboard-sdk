@@ -8,7 +8,9 @@ export const At = z
   .string()
   .min(1)
   .max(2_000)
-  .describe('A place, as a reading of the board shows it: a frame ID, or b_1/0.25/0.5 for a point in it')
+  .describe(
+    'A place. On a frame: its ID, or b_1/0.25/0.5 for a point in it, as shares of its width and height. On a connector: its ID, or e_1/0.4 for a point along it, from 0 at its start to 1 at its end. On the board itself: board/120/-40 for x 120, y -40',
+  )
 export const CommentSaid = z.string().min(1).max(200).describe('The ID of the comment, as a reading shows it')
 export const Words = z.string().trim().min(1).max(10_000)
 export interface Signed {

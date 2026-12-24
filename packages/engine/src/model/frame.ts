@@ -1,23 +1,38 @@
 import { z } from 'zod'
 import { type Comment, type HasMargin, Margin } from '../drawing/model/margin.ts'
-import { lastingNumber, lastingText, record, UserText } from '../kernel/define/ids.ts'
+import { lastingId, lastingNumber, lastingText, record, UserText } from '../kernel/define/ids.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
-import { branches } from './branches.ts'
+import { altText, frameData } from './about.ts'
+import type { Background } from './background.ts'
+import { branches, mapStyle } from './branches.ts'
 import { calendar } from './calendar.ts'
-import type { Connector } from './connector.ts'
-import { faceBounds } from './face.ts'
-import { matrix } from './matrix.ts'
+import { card } from './card.ts'
+import { chart } from './chart.ts'
+import { commentSpot } from './comment-spot.ts'
+import { type Connector, frameOf, framesOf } from './connector.ts'
+import { distance } from './distance.ts'
+import { paintBounds } from './face.ts'
+import { formula } from './formula.ts'
+import { webLink } from './link.ts'
+import { type Matrix, matrix } from './matrix.ts'
 import { artwork, fits } from './media.ts'
+import { reactionsOn } from './reaction.ts'
+import { runs, wordsOf } from './run.ts'
 import { compatible, entity } from './semantic.ts'
+import { slideFields } from './slide.ts'
 import { objectId } from './spatial-index.ts'
 import { style } from './style.ts'
+import { tags } from './tag.ts'
+import type { Theme } from './theme.ts'
 import type { Region } from './viewport.ts'
 
-export const distance = lastingNumber('WorldDistance').refine((n) => Math.abs(n) <= 17_592_186_044_416)
+export { distance }
 export const extent = lastingNumber('WorldExtent').refine((n) => n > 0 && n <= 17_592_186_044_416)
 export const label = lastingText('FrameLabel', 32767)
 export const position = record({ parent: objectId.nullable(), x: distance, y: distance })
 export const noteOwner = lastingText('NoteOwner', 200, /\S/)
+/** Frames with the same one are selected and moved together. */
+export const groupId = lastingId('FrameGroup', 'g_')
 export const frame = record({
   id: objectId,
   parent: objectId.nullable(),
@@ -29,6 +44,8 @@ export const frame = record({
   clip: z.boolean(),
   locked: z.boolean(),
   hidden: z.literal(true).optional(),
+  /** It gets larger by itself when something in it comes near its sides. */
+  grows: z.literal(true).optional(),
   style: style.optional(),
   noteOwner: noteOwner.optional(),
   entity: entity.optional(),
@@ -36,18 +53,28 @@ export const frame = record({
   calendar: calendar.optional(),
   artwork: artwork.optional(),
   branches: branches.optional(),
-}).refine((f) => fits(f.artwork, f.width, f.height))
+  mapStyle: mapStyle.optional(),
+  chart: chart.optional(),
+  card: card.optional(),
+  kanban: z.enum(['board', 'column']).optional(),
+  /** A swimlane. The lanes of one frame touch each other, and it is as large as all of them. */
+  lane: z.enum(['across', 'down']).optional(),
+  formula: formula.optional(),
+  group: groupId.optional(),
+  ...slideFields,
+  link: webLink.optional(),
+  tags: tags.optional(),
+  reactions: reactionsOn.optional(),
+  /** The label again in parts, when they do not all look the same. */
+  runs: runs.optional(),
+  alt: altText.optional(),
+  data: frameData.optional(),
+})
+  .refine((f) => fits(f.artwork, f.width, f.height))
+  .refine((f) => f.alt === undefined || f.artwork?.kind !== 'picture', 'Describe a picture in its artwork')
+  .refine((f) => f.runs === undefined || wordsOf(f.runs) === f.label, 'The runs together are the label')
 export type Frame = z.output<typeof frame>
 export type FrameId = Frame['id']
-export function commentPoint(at: string) {
-  const [key, x, y, rest] = at.split('/')
-  const id = objectId.safeParse(key)
-  if (!id.success || rest !== undefined) return undefined
-  if (x === undefined) return { id: id.data, x: 0.5, y: 0.5 }
-  const ratio = /^(?:0(?:\.[0-9]+)?|1(?:\.0+)?)$/
-  if (y === undefined || !ratio.test(x) || !ratio.test(y)) return undefined
-  return { id: id.data, x: Number(x), y: Number(y) }
-}
 export const boardTemplate = record({ tags: z.array(z.string().trim().min(1).max(64)).max(32).readonly() })
 export type BoardTemplate = z.output<typeof boardTemplate>
 export interface BoardReader extends HasMargin {
@@ -56,13 +83,19 @@ export interface BoardReader extends HasMargin {
   readonly title: string
   readonly frames: ReadonlyMap<FrameId, Frame>
   readonly children: ReadonlyMap<FrameId, ReadonlySet<FrameId>>
+  /** What new things look like. Those that are there have their own look already. */
+  readonly theme?: Theme | undefined
+  readonly background: Background | undefined
 }
 export class Board implements BoardReader {
   readonly template: BoardTemplate | undefined
   readonly margin: Margin
   readonly anchorFor = (at: string) => {
-    const point = commentPoint(at)
-    return point !== undefined && this.frames.has(point.id) ? UserText.safeParse(at).data : undefined
+    const spot = commentSpot(at),
+      isThere =
+        spot !== undefined &&
+        (spot.on === 'board' || (spot.on === 'line' ? this.edges.has(spot.id) : this.frames.has(spot.id)))
+    return isThere ? UserText.safeParse(at).data : undefined
   }
   readonly addressOf = (at: UserText) => this.anchorFor(at)
   readonly title: string
@@ -70,8 +103,15 @@ export class Board implements BoardReader {
   get edges(): ReadonlyMap<Connector['id'], Connector> {
     return this.#edges
   }
-  connect(edge: Connector): void {
+  /** A new one is drawn over the others, or right below the one it is said to be under. */
+  connect(edge: Connector, under?: Connector['id']): void {
+    const edges = [...this.#edges.values()],
+      at = this.#edges.has(edge.id) ? -1 : edges.findIndex((one) => one.id === under)
     this.#edges.set(edge.id, edge)
+    for (const one of at < 0 ? [] : edges.slice(at)) {
+      this.#edges.delete(one.id)
+      this.#edges.set(one.id, one)
+    }
   }
   disconnect(id: Connector['id']): void {
     this.#edges.delete(id)
@@ -89,6 +129,20 @@ export class Board implements BoardReader {
   }
   get children(): ReadonlyMap<FrameId, ReadonlySet<FrameId>> {
     return this.#children
+  }
+  #theme: Theme | undefined
+  get theme(): Theme | undefined {
+    return this.#theme
+  }
+  dress(theme: Theme | undefined): void {
+    this.#theme = theme
+  }
+  #background: Background | undefined
+  get background(): Background | undefined {
+    return this.#background
+  }
+  paint(background: Background | undefined): void {
+    this.#background = background
   }
   put(item: Frame): void {
     if (this.#frames.get(item.id)?.parent !== item.parent) {
@@ -146,6 +200,17 @@ export function ancestry(
   return chain.reverse()
 }
 
+/** A frame as a refusal names it. */
+export const called = ({ id, label }: Pick<Frame, 'id' | 'label'>): string => {
+  const [first = ''] = label.trim().split('\n')
+  return first === '' ? id : `"${first.length > 40 ? `${first.slice(0, 40)}...` : first}" (${id})`
+}
+/** Why nothing in this chain of frames can change, if one of them is locked. */
+export function heldBy(chain: readonly Frame[]) {
+  const held = chain.find(({ locked }) => locked)
+  return held && refuse('locked', `${called(held)} is locked. Unlock it first`)
+}
+
 export function origin(chain: readonly Frame[]) {
   let x = 0,
     y = 0
@@ -194,39 +259,68 @@ interface Placed {
   readonly y: number
   readonly clip?: Region | undefined
 }
-interface FramePreview {
-  readonly id: FrameId
+/** Where a frame is shown before the board is changed, in world coordinates. */
+export type FramePreview = Partial<Pick<Frame, 'artwork'>> & {
   readonly x: number
   readonly y: number
+  readonly width: number
+  readonly height: number
 }
-export function scene(state: BoardReader | undefined, preview?: FramePreview) {
-  return locations(state === undefined ? [] : paintOrder(state), preview)
+export function scene(state: BoardReader | undefined, preview?: ReadonlyMap<string, FramePreview>) {
+  return locations(state, state === undefined ? [] : paintOrder(state), preview)
 }
 export function frameInWorld(board: BoardReader, key: string) {
   const id = objectId.safeParse(key)
   if (!id.success) return undefined
   const chain = ancestry(board, id.data)
-  return isRefusal(chain) ? undefined : locations(chain).at(-1)
+  return isRefusal(chain) ? undefined : locations(board, chain).at(-1)
 }
-function locations(frames: readonly Frame[], preview?: FramePreview) {
-  const placed = new Map<FrameId, Placed>()
-  return frames.map((item) => {
-    const parent = item.parent === null ? undefined : placed.get(item.parent)
-    const x = item.id === preview?.id ? preview.x : item.x + (parent?.x ?? 0)
-    const y = item.id === preview?.id ? preview.y : item.y + (parent?.y ?? 0)
-    const box = { left: x, top: y, right: x + item.width, bottom: y + item.height }
-    const face = faceBounds(item, x, y)
-    const paint = parent?.clip === undefined ? face : intersect(face, parent.clip)
-    const clip = parent?.clip === undefined ? box : intersect(box, parent.clip)
-    placed.set(item.id, { x, y, clip: item.clip ? clip : parent?.clip })
-    return {
-      ...item,
-      x,
-      y,
-      local: { x: item.x, y: item.y },
-      ...(item.branches !== undefined && parent?.clip !== undefined ? { mapClip: parent.clip } : {}),
-      paint: paint.left < paint.right && paint.top < paint.bottom ? paint : null,
+interface Seen {
+  readonly parent: Placed | undefined
+  readonly source: Matrix | undefined
+  readonly placed: Placed
+  readonly shown: ReturnType<typeof located>
+}
+/** A frame that stayed where it was comes out as the same object, so that thousands need not be drawn again for one. */
+const seen = new WeakMap<Frame, Seen>()
+function located(item: Frame, x: number, y: number, parent: Placed | undefined, source: Matrix | undefined) {
+  const face = paintBounds(item, x, y),
+    paint = parent?.clip === undefined ? face : intersect(face, parent.clip)
+  return {
+    ...item,
+    x,
+    y,
+    local: { x: item.x, y: item.y },
+    ...(source === undefined ? {} : { source }),
+    ...(item.branches !== undefined && parent?.clip !== undefined ? { mapClip: parent.clip } : {}),
+    paint: paint.left < paint.right && paint.top < paint.bottom ? paint : null,
+  }
+}
+function locations(
+  state: BoardReader | undefined,
+  frames: readonly Frame[],
+  preview?: ReadonlyMap<string, FramePreview>,
+) {
+  const places = new Map<FrameId, Placed>()
+  return frames.map((saved) => {
+    const change = preview?.get(saved.id),
+      parent = saved.parent === null ? undefined : places.get(saved.parent),
+      source: Matrix | undefined = saved.chart && state?.frames.get(saved.chart.table)?.matrix
+    const known = change === undefined ? seen.get(saved) : undefined
+    if (known !== undefined && known.parent === parent && known.source === source) {
+      places.set(saved.id, known.placed)
+      return known.shown
     }
+    const item = change === undefined ? saved : ({ ...saved, ...change, x: saved.x, y: saved.y } as Frame),
+      x = change?.x ?? item.x + (parent?.x ?? 0),
+      y = change?.y ?? item.y + (parent?.y ?? 0),
+      box = { left: x, top: y, right: x + item.width, bottom: y + item.height },
+      clip = parent?.clip === undefined ? box : intersect(box, parent.clip),
+      placed = { x, y, clip: item.clip ? clip : parent?.clip },
+      shown = located(item, x, y, parent, source)
+    places.set(saved.id, placed)
+    if (change === undefined) seen.set(saved, { parent, source, placed, shown })
+    return shown
   })
 }
 
@@ -245,11 +339,23 @@ export function subtreeSize(state: BoardReader, item: Frame, x: number, y: numbe
   return count
 }
 
-export function validTree(state: BoardReader): boolean {
-  for (const edge of state.edges.values()) {
-    if (!compatible(edge.semantic, state.frames.get(edge.from.id)?.entity, state.frames.get(edge.to.id)?.entity))
-      return false
+/** Why a connector cannot have the ends it has, if it cannot. */
+export function badEnds(state: Pick<BoardReader, 'frames'>, edge: Connector) {
+  const { from, to } = edge
+  if (framesOf(edge).some((id) => !state.frames.has(id))) return refuse('deleted', 'Choose existing endpoints')
+  const entityAt = (end: Connector['from']) => {
+    const id = frameOf(end)
+    return id === undefined ? undefined : state.frames.get(id)?.entity
   }
+  if (!compatible(edge.semantic, entityAt(from), entityAt(to)))
+    return refuse('invalid', 'This line belongs to a diagram. Both its ends have to be parts of a diagram of that kind')
+  if ('id' in from ? 'id' in to && from.id === to.id : !('id' in to) && from.x === to.x && from.y === to.y)
+    return refuse('invalid', 'Choose two different endpoints')
+  return undefined
+}
+
+export function validTree(state: BoardReader): boolean {
+  for (const edge of state.edges.values()) if (badEnds(state, edge) !== undefined) return false
   let reached = 0
   for (const root of state.frames.values()) {
     if (root.parent !== null) continue

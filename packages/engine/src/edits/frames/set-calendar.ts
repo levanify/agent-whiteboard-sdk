@@ -29,7 +29,7 @@ export const setCalendar = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'setCalendar',
   role: 'editor',
-  says: 'Attach, edit or remove an all-day schedule on a frame',
+  says: 'Show a schedule of whole days in a frame, replace it, or remove it with null',
   input,
   stored: replaceCalendar,
   example: {

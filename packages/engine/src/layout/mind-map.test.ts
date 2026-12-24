@@ -3,8 +3,12 @@ import { type BoardEdit, board, boards } from '../index.ts'
 import { OpenArtifact } from '../kernel/changes/open-artifact.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
+import { mapDiagram } from './mind-map.ts'
 
-function value<T>(result: T | Refusal): T {
+const everywhere = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }
+
+function value<T>(result: T | Refusal | undefined): T {
+  if (result === undefined) throw new Error('There is nothing here')
   if (isRefusal(result)) throw new Error(result.message)
   return result
 }
@@ -113,4 +117,50 @@ test('composes additions on separate roots but refuses a competing change on one
   expect(first.accept(b.edits, undefined)).toHaveProperty('edits')
   expect(second.accept(a.edits, undefined)).toHaveProperty('edits')
   expect(first.save()).toEqual(second.save())
+})
+
+test('a wide map keeps its branches beside it, so the screen and the exports show the same', () => {
+  const session = boards.create('Mind', host())
+  value(session.edit([{ ...frame, width: 420, height: 220 }, add(null, 0, 'A'), add('n_2', 0, 'First')]))
+  const map = mapDiagram({ ...value(value(session.reader).frames.get('b_1' as never)) }, everywhere)
+  expect(map.map(({ node, path }) => [node.x - 84, path?.split('H')[0]])).toEqual([
+    [460, 'M-124 0'],
+    [700, 'M-156 0'],
+  ])
+  expect(value(boards.mindMap(session, 'b_1').layout()).nodes).toMatchObject([{ x: 544 }, { x: 784 }])
+})
+
+test('a branch gets another label, or goes away with all under it, and undo brings both back', () => {
+  const session = sample(),
+    labels = () => value(value(session.reader).frames.get('b_1' as never)).branches?.map(({ label }) => label)
+  const start = session.save()
+  value(session.edit([{ edit: 'renameBranch', id: 'b_1', branch: 'n_3', label: 'Pricing' }]))
+  expect(labels()).toEqual(['A', 'Pricing', 'First'])
+  value(session.edit([{ edit: 'deleteBranch', id: 'b_1', branch: 'n_3' }]))
+  expect(labels()).toEqual(['A'])
+  value(session.edit([{ edit: 'deleteBranch', id: 'b_1', branch: 'n_2' }]))
+  expect(labels()).toBeUndefined()
+  for (const _ of [1, 2, 3]) value(session.undo())
+  expect(session.save()).toEqual(start)
+  for (const edit of [
+    { edit: 'renameBranch', id: 'b_1', branch: 'n_9', label: 'X' },
+    { edit: 'deleteBranch', id: 'b_1', branch: 'n_9' },
+  ] satisfies BoardEdit[])
+    expect(session.edit([edit])).toMatchObject({ refused: 'deleted' })
+})
+
+test('a whole map with IDs of its own is made in one change', () => {
+  const session = boards.create('Mind', host())
+  value(
+    session.edit([
+      { ...frame, id: 'b_1' },
+      { ...add(null, 0, 'Plan'), branch: 'n_plan' },
+      { ...add('n_plan', 0, 'Dates'), branch: 'n_dates' },
+    ]),
+  )
+  expect(value(boards.mindMap(session, 'b_1').layout()).nodes).toMatchObject([
+    { id: 'n_plan', parent: null },
+    { id: 'n_dates', parent: 'n_plan' },
+  ])
+  expect(session.edit([{ ...add(null, 0, 'Again'), branch: 'n_plan' }])).toMatchObject({ refused: 'invalid' })
 })

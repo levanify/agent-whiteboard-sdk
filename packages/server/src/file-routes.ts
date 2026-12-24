@@ -1,0 +1,35 @@
+import { isRefusal } from '@agent-whiteboard/engine'
+import type { Hono } from 'hono'
+import { z } from 'zod'
+import { formats, pages } from './exports.ts'
+import type { Env, Parts } from './http.ts'
+import { openBoardFile } from './imports.ts'
+import { statusOf } from './refusals.ts'
+import { takeFile } from './take-file.ts'
+
+const asked = z.object({
+  format: z.enum(formats),
+  pages: z.enum(pages).optional(),
+  clear: z.boolean().optional(),
+  ids: z.array(z.string()).min(1).max(5_000).optional(),
+})
+
+/** The files that a browser takes from here and brings back. A drawing or a table is an edit like any other. */
+export function addFileRoutes(app: Hono<Env>, parts: Parts): void {
+  app.post('/api/boards/:id/file', async (c) => {
+    const file = await takeFile(parts, c.get('actor'), c.req.param('id'), asked.parse(await c.req.json()))
+    if (isRefusal(file)) return c.json({ refused: file.refused, message: file.message }, statusOf(file))
+    return c.body(new Uint8Array(file.bytes), 200, {
+      'Content-Type': file.type,
+      'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      'X-Left-Out': encodeURIComponent(JSON.stringify(file.leftOut)),
+    })
+  })
+  app.post('/api/board-files', async (c) => {
+    const made = openBoardFile(parts.boards, c.get('actor'), await c.req.text())
+    return isRefusal(made)
+      ? c.json({ refused: made.refused, message: made.message }, statusOf(made))
+      : c.json({ id: made })
+  })
+}

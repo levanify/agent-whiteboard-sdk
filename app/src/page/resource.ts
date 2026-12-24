@@ -1,3 +1,4 @@
+import { phrase } from '@agent-whiteboard/react'
 import { useSyncExternalStore } from 'react'
 
 interface Answer<T> {
@@ -34,4 +35,5 @@ export class Resource<T> {
   }
 }
 export const useResource = <T>(resource: Resource<T>) => useSyncExternalStore(resource.subscribe, resource.read)
-export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : 'Something went wrong')
+export const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : phrase('Something went wrong')

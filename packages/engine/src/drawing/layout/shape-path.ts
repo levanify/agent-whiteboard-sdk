@@ -223,7 +223,7 @@ function outline(
     }
     if (letter === 'A') {
       const [wide = 0, high = 0, from = 0, sweep = 0] = at,
-        arc = arcFrom(x, y, wide * across, high * down, from / perDegree, sweep / perDegree)
+        arc = arcFrom(x, y, wide, high, from / perDegree, sweep / perDegree, across, down)
       path += arc.path
       x = arc.x
       y = arc.y
@@ -248,17 +248,22 @@ function onEllipse(angle: number, wide: number, high: number): number {
     found = degreesTo(high * cosine(base), wide * sine(base))
   return turns * 360 + (found - base > 180 ? found - 360 : base - found > 180 ? found + 360 : found)
 }
-export function arcFrom(
+/** The angles are those of the ellipse before it is stretched with the rest of its path. */
+function arcFrom(
   x: number,
   y: number,
-  wide: number,
-  high: number,
+  ownWide: number,
+  ownHigh: number,
   angle: number,
   sweep: number,
+  across: number,
+  down: number,
 ): { readonly path: string; readonly x: number; readonly y: number } {
+  const wide = ownWide * across,
+    high = ownHigh * down
   if (wide <= 0 || high <= 0 || sweep === 0) return { path: '', x, y }
-  const from = onEllipse(angle, wide, high),
-    full = Math.abs(sweep) >= 360 ? 360 * Math.sign(sweep) : onEllipse(angle + sweep, wide, high) - from,
+  const from = onEllipse(angle, ownWide, ownHigh),
+    full = Math.abs(sweep) >= 360 ? 360 * Math.sign(sweep) : onEllipse(angle + sweep, ownWide, ownHigh) - from,
     count = Math.max(1, Math.ceil(Math.abs(full) / 90 - 1e-9)),
     each = full / count,
     reach = (4 / 3) * tangent(each / 4)

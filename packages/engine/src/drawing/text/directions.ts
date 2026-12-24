@@ -1,6 +1,8 @@
 const rightward = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/
 const letter = /\p{L}/u,
   digit = /\p{Nd}/u
+/** Signs that belong to the number they stand beside, such as 50% or $5. */
+const amount = /[#$%¢£¤¥€°‰]+(?=[0-9])|(?<=[0-9])[#$%¢£¤¥€°‰]+/g
 
 export function levelsOf(text: string, rightToLeft: boolean): Uint8Array | undefined {
   if (!rightToLeft && !rightward.test(text)) return undefined
@@ -18,6 +20,12 @@ export function levelsOf(text: string, rightToLeft: boolean): Uint8Array | undef
       levels[i] = base === 1 ? 2 : 0
     }
   }
+  for (const { 0: signs, index } of text.matchAll(amount)) {
+    const end = index + signs.length
+    levels.fill((/[0-9]/.test(text.charAt(end)) ? levels[end] : levels[index - 1]) ?? base, index, end)
+  }
+  /** Beside other signs, a number among words that run to the left is like one of those words. */
+  const side = (level: number | undefined): number => (base === 0 && level === 2 ? 1 : (level ?? base))
   for (let i = 0; i < text.length; ) {
     if (levels[i] !== 255) {
       i++
@@ -25,9 +33,9 @@ export function levelsOf(text: string, rightToLeft: boolean): Uint8Array | undef
     }
     let end = i
     while (end < text.length && levels[end] === 255) end++
-    const before = i === 0 ? base : (levels[i - 1] ?? base),
-      after = end === text.length ? base : (levels[end] ?? base)
-    const numbers = before === 2 && after === 2 && end - i === 1 && /[.,:/]/.test(text.charAt(i))
+    const before = i === 0 ? base : side(levels[i - 1]),
+      after = end === text.length ? base : side(levels[end])
+    const numbers = levels[i - 1] === 2 && levels[end] === 2 && end - i === 1 && /[.,:/]/.test(text.charAt(i))
     levels.fill(
       numbers
         ? 2

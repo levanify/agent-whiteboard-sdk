@@ -1,46 +1,138 @@
-import { cardinality, counts, diagram } from '@agent-whiteboard/engine'
+import { cardinality, counts, diagram, mermaidFault, mermaidKinds, mermaidLeftOut } from '@agent-whiteboard/engine'
 import { type ReactNode, useState } from 'react'
-import { Press } from '../controls/press.tsx'
+import { phrase } from '../language/phrase.ts'
+import { type Aim, byPointer, readied } from './aiming.ts'
+import type { Box } from './chosen.ts'
 import type { Controls } from './frame-properties.tsx'
+import type { inFreeRoom } from './free-room.ts'
 
-interface Request extends Controls {
+interface Input extends Controls {
   readonly center: { readonly x: number; readonly y: number }
-  readonly revision: number
-}
-export function DiagramControls(props: Request): ReactNode {
-  const [since, open] = useState<number>()
-  if (!props.can('importFlow') && !props.can('importDiagram') && !props.can('insertDiagram')) return null
-  if (since === undefined) return <Press says="Diagram" onPress={() => open(props.revision)} />
-  return <Composer {...props} since={since} close={() => open(undefined)} refresh={() => open(props.revision)} />
-}
-interface Input extends Request {
-  readonly since: number
+  readonly frames: Parameters<typeof inFreeRoom>[2]
+  /** Moves the board so that a box is in the middle. */
+  readonly look: (box: Box) => void
+  /** Lets a person point to the place. */
+  readonly aim: Aim
   readonly close: () => void
-  readonly refresh: () => void
 }
 
 function link() {
   return { from: 'p1', to: 'p2', start: 'one', end: 'zeroOrMany', label: '', kind: 'association' }
 }
-function Composer({ center, revision, can, send, since, close, refresh }: Input): ReactNode {
-  const flow = can('importFlow'),
-    models = can('importDiagram'),
+interface Row {
+  readonly row: ReturnType<typeof link>
+  readonly index: number
+  readonly people: readonly string[]
+  readonly mode: string
+  /** Without a link it goes away. */
+  readonly change: (row: ReturnType<typeof link> | undefined) => void
+}
+function Ends({
+  says,
+  value,
+  pick,
+  children,
+}: {
+  readonly says: string
+  readonly value: string
+  readonly pick: (value: string) => void
+  readonly children: ReactNode
+}): ReactNode {
+  return (
+    <label>
+      {says}
+      <select aria-label={says} className="ao-input" value={value} onChange={(e) => pick(e.currentTarget.value)}>
+        {children}
+      </select>
+    </label>
+  )
+}
+function LinkRow({ row, index, people, mode, change }: Row): ReactNode {
+  const all = people.map((name, i) => (
+    <option key={i} value={'p' + String(i + 1)}>
+      {String(i + 1) + ' · ' + name}
+    </option>
+  ))
+  const counted = cardinality.options.map((value) => (
+    <option key={value} value={value}>
+      {counts[value]}
+    </option>
+  ))
+  const nth = String(index + 1)
+  return (
+    <div className="ao-board-diagram-row">
+      <Ends says={phrase('Link from {nth}', { nth })} value={row.from} pick={(from) => change({ ...row, from })}>
+        {all}
+      </Ends>
+      {mode === 'er' ? (
+        <Ends
+          says={phrase('Count at start {nth}', { nth })}
+          value={row.start}
+          pick={(start) => change({ ...row, start })}
+        >
+          {counted}
+        </Ends>
+      ) : null}
+      <Ends says={phrase('Link to {nth}', { nth })} value={row.to} pick={(to) => change({ ...row, to })}>
+        {all}
+      </Ends>
+      {mode === 'er' ? (
+        <Ends says={phrase('Count at end {nth}', { nth })} value={row.end} pick={(end) => change({ ...row, end })}>
+          {counted}
+        </Ends>
+      ) : null}
+      {mode === 'class' ? (
+        <Ends says={phrase('Relationship {nth}', { nth })} value={row.kind} pick={(kind) => change({ ...row, kind })}>
+          <option value="association">{phrase('Association')}</option>
+          <option value="inheritance">{phrase('Inheritance')}</option>
+          <option value="realization">{phrase('Realization')}</option>
+          <option value="composition">{phrase('Composition')}</option>
+          <option value="aggregation">{phrase('Aggregation')}</option>
+          <option value="dependency">{phrase('Dependency')}</option>
+          <option value="link">{phrase('Link')}</option>
+        </Ends>
+      ) : null}
+      <label>
+        {phrase('Link label {nth}', { nth })}
+        <input
+          className="ao-input"
+          maxLength={32767}
+          value={row.label}
+          onChange={(e) => change({ ...row, label: e.currentTarget.value })}
+        />
+      </label>
+      <button type="button" className="ao-press" onClick={() => change(undefined)}>
+        {phrase('Remove link {nth}', { nth })}
+      </button>
+    </div>
+  )
+}
+export function AddDiagram({ center, frames, look, can, send, aim, close }: Input): ReactNode {
+  const mermaid = can('importDiagram'),
     typed = can('insertDiagram')
-  const [mode, setMode] = useState(flow || models ? 'mermaid' : 'class')
-  const [x, setX] = useState(String(center.x)),
-    [y, setY] = useState(String(center.y))
+  const [mode, setMode] = useState(mermaid ? 'mermaid' : 'class')
   const [source, write] = useState('')
   const [people, change] = useState(['', ''])
   const [links, update] = useState([link()])
   const [error, report] = useState('')
-  const origin = { x: Number(x), y: Number(y) }
-  const submit = () => {
+  /** What of a Mermaid text that is on the board now could not be drawn. */
+  const [leftOut, tell] = useState<string>()
+  const submit = (isPointed: boolean) => {
+    const put = (step: Parameters<typeof readied>[2], says: string, missing?: string) => {
+      const ready = readied(phrase('Diagram'), says, step, { center, frames, send, look })
+      // The board says why it does not take one.
+      if (ready === undefined) return void send([step], says)
+      // Somebody who has something to read here cannot point at the board as well.
+      if (isPointed && missing === undefined) aim(ready)
+      else if (!ready.middle()) return
+      if (missing === undefined) close()
+      else tell(missing)
+    }
     report('')
     if (mode === 'mermaid') {
-      const edit = /^\s*(?:flowchart|graph)\b/.test(source) ? 'importFlow' : 'importDiagram'
-      if (!can(edit)) return report('Choose one of the available Mermaid formats.')
-      if (send([{ edit, ...origin, source }], 'Import diagram', since)) close()
-      return
+      const fault = mermaidFault(source)
+      if (fault !== undefined) return report(fault)
+      return put({ edit: 'importDiagram', x: 0, y: 0, source }, 'Import diagram', mermaidLeftOut(source))
     }
     const participants = people.map((label, index) => ({ label, key: 'p' + String(index + 1) }))
     const relations = links.map(({ from, to, label, start, end, kind }) => {
@@ -55,26 +147,36 @@ function Composer({ center, revision, can, send, since, close, refresh }: Input)
           r.from === r.to || !participants.some((p) => p.key === r.from) || !participants.some((p) => p.key === r.to),
       )
     )
-      return report('Each link needs two different participants.')
-    const validated = diagram.safeParse({ participants, relations, kind: mode, ...origin })
-    if (!validated.success) return report('Check participant names, links and coordinates.')
-    if (send([{ edit: 'insertDiagram', ...validated.data }], 'Insert diagram', since)) close()
+      return report(phrase('Each link needs two different participants.'))
+    const validated = diagram.safeParse({ participants, relations, kind: mode, x: 0, y: 0 })
+    if (!validated.success) return report(phrase('Check participant names, and links.'))
+    put({ edit: 'insertDiagram', ...validated.data }, 'Insert diagram')
   }
-  const formats = [...(flow ? ['flowchart LR, TB or TD'] : []), ...(models ? ['classDiagram', 'erDiagram'] : [])]
+  if (leftOut !== undefined)
+    return (
+      <div className="ao-board-diagrams">
+        <p role="status">{leftOut}</p>
+        <div className="ao-board-diagram-row">
+          <button type="button" className="ao-press" data-look="main" onClick={close}>
+            {phrase('Close')}
+          </button>
+        </div>
+      </div>
+    )
   return (
     <form
-      aria-label="Diagram"
+      aria-label={phrase('Diagram')}
       className="ao-board-diagrams"
       onSubmit={(event) => {
         event.preventDefault()
-        submit()
+        submit(false)
       }}
     >
       <div className="ao-board-diagram-row">
         <label>
-          Diagram type
+          {phrase('Diagram type')}
           <select
-            aria-label="Diagram type"
+            aria-label={phrase('Diagram type')}
             className="ao-input"
             value={mode}
             onChange={(e) => {
@@ -82,43 +184,21 @@ function Composer({ center, revision, can, send, since, close, refresh }: Input)
               report('')
             }}
           >
-            {flow || models ? <option value="mermaid">Mermaid</option> : null}
+            {mermaid ? <option value="mermaid">Mermaid</option> : null}
             {typed ? (
               <>
-                <option value="class">UML class</option>
-                <option value="er">Entity relationship</option>
-                <option value="sequence">Sequence</option>
+                <option value="class">{phrase('UML class')}</option>
+                <option value="er">{phrase('Entity relationship')}</option>
+                <option value="sequence">{phrase('Sequence')}</option>
               </>
             ) : null}
           </select>
-        </label>
-        <label>
-          Diagram X
-          <input
-            type="number"
-            className="ao-input"
-            value={x}
-            step="any"
-            required
-            onChange={(e) => setX(e.currentTarget.value)}
-          />
-        </label>
-        <label>
-          Diagram Y
-          <input
-            type="number"
-            className="ao-input"
-            value={y}
-            step="any"
-            required
-            onChange={(e) => setY(e.currentTarget.value)}
-          />
         </label>
       </div>
       {mode === 'mermaid' ? (
         <>
           <label>
-            Mermaid source
+            {phrase('Mermaid source')}
             <textarea
               className="ao-input"
               rows={5}
@@ -126,17 +206,17 @@ function Composer({ center, revision, can, send, since, close, refresh }: Input)
               maxLength={131072}
               value={source}
               onChange={(e) => write(e.currentTarget.value)}
-              placeholder={flow ? 'flowchart LR; A[Draft] --> B{Ready}' : 'classDiagram; Base <|-- Child'}
+              placeholder="flowchart LR; A[Draft] --> B{Ready}"
             />
           </label>
-          <span>Supported formats · {formats.join(' · ')}</span>
+          <span>{phrase('Supported formats · {formats}', { formats: mermaidKinds.join(' · ') })}</span>
         </>
       ) : (
         <>
           <div className="ao-board-diagram-row">
             {people.map((name, index) => (
               <label key={index}>
-                Participant {index + 1}
+                {phrase('Participant {index}', { index: index + 1 })}
                 <input
                   className="ao-input"
                   required
@@ -152,7 +232,7 @@ function Composer({ center, revision, can, send, since, close, refresh }: Input)
               disabled={people.length >= 1000}
               onClick={() => change([...people, ''])}
             >
-              Add participant
+              {phrase('Add participant')}
             </button>
             <button
               className="ao-press"
@@ -163,80 +243,19 @@ function Composer({ center, revision, can, send, since, close, refresh }: Input)
               }
               onClick={() => change(people.slice(0, -1))}
             >
-              Remove last participant
+              {phrase('Remove last participant')}
             </button>
           </div>
-          {links.map((row, index) => {
-            const patch = (fields: Partial<typeof row>) => update(links.with(index, { ...row, ...fields }))
-            const select = (end: 'from' | 'to') => (
-              <label>
-                Link {end} {index + 1}
-                <select
-                  aria-label={'Link ' + end + ' ' + String(index + 1)}
-                  className="ao-input"
-                  value={row[end]}
-                  onChange={(e) => patch({ [end]: e.currentTarget.value })}
-                >
-                  {people.map((name, i) => (
-                    <option key={i} value={'p' + String(i + 1)}>
-                      {String(i + 1) + ' · ' + name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )
-            const count = (end: 'start' | 'end') => (
-              <label>
-                Count at {end} {index + 1}
-                <select
-                  aria-label={'Count at ' + end + ' ' + String(index + 1)}
-                  className="ao-input"
-                  value={row[end]}
-                  onChange={(e) => patch({ [end]: e.currentTarget.value })}
-                >
-                  {cardinality.options.map((value) => (
-                    <option key={value} value={value}>
-                      {counts[value]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )
-            return (
-              <div key={index} className="ao-board-diagram-row">
-                {select('from')}
-                {mode === 'er' ? count('start') : null}
-                {select('to')}
-                {mode === 'er' ? count('end') : null}
-                {mode === 'class' ? (
-                  <label>
-                    Relationship {index + 1}
-                    <select
-                      aria-label={'Relationship ' + String(index + 1)}
-                      className="ao-input"
-                      value={row.kind}
-                      onChange={(e) => patch({ kind: e.currentTarget.value })}
-                    >
-                      <option value="association">Association</option>
-                      <option value="inheritance">Inheritance</option>
-                    </select>
-                  </label>
-                ) : null}
-                <label>
-                  Link label {index + 1}
-                  <input
-                    className="ao-input"
-                    maxLength={32767}
-                    value={row.label}
-                    onChange={(e) => patch({ label: e.currentTarget.value })}
-                  />
-                </label>
-                <button type="button" className="ao-press" onClick={() => update(links.toSpliced(index, 1))}>
-                  Remove link {index + 1}
-                </button>
-              </div>
-            )
-          })}
+          {links.map((row, index) => (
+            <LinkRow
+              key={index}
+              row={row}
+              index={index}
+              people={people}
+              mode={mode}
+              change={(next) => update(next === undefined ? links.toSpliced(index, 1) : links.with(index, next))}
+            />
+          ))}
           <div>
             <button
               type="button"
@@ -244,26 +263,31 @@ function Composer({ center, revision, can, send, since, close, refresh }: Input)
               disabled={people.length < 2 || links.length >= 1000}
               onClick={() => update([...links, link()])}
             >
-              Add link
+              {phrase('Add link')}
             </button>
           </div>
         </>
       )}
-      {error !== '' ? <span role="alert">{error}</span> : null}
+      {error !== '' ? (
+        <p role="alert" className="ao-wrong">
+          {error}
+        </p>
+      ) : null}
       <div className="ao-board-diagram-row">
-        {since !== revision ? (
-          <>
-            <span>The Board changed. Check your placement before inserting.</span>
-            <button type="button" className="ao-press" onClick={refresh}>
-              Use current revision
-            </button>
-          </>
-        ) : null}
-        <button type="submit" className="ao-press" data-look="main" disabled={since !== revision}>
-          Insert diagram
+        <button
+          type="submit"
+          className="ao-press"
+          data-look="main"
+          onClick={(event) => {
+            if (!byPointer(event)) return
+            event.preventDefault()
+            if (event.currentTarget.form?.reportValidity() === true) submit(true)
+          }}
+        >
+          {phrase('Insert diagram')}
         </button>
         <button type="button" className="ao-press" onClick={close}>
-          Cancel
+          {phrase('Cancel')}
         </button>
       </div>
     </form>

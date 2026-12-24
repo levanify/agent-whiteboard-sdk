@@ -15,16 +15,23 @@ const bounds = record({
     Number.isFinite(o.x + o.width) && o.x + o.width > o.x && Number.isFinite(o.y + o.height) && o.y + o.height > o.y,
 )
 export type Bounds = z.output<typeof bounds>
-interface Entry {
-  readonly item: Bounds
+type Sized = Pick<Bounds, 'id'> & Readonly<Record<'x' | 'y' | 'width' | 'height', number>>
+interface Entry<Item extends Sized = Bounds> {
+  readonly item: Item
   readonly order: number
 }
-type Tile = Region & ({ readonly entries: readonly Entry[] } | { readonly first: Tile; readonly second: Tile })
-export interface SpatialIndex {
-  readonly visible: (view: Viewport) => readonly Bounds[]
+type Tile<Item extends Sized> = Region &
+  ({ readonly entries: readonly Entry<Item>[] } | { readonly tiles: readonly Tile<Item>[] })
+export interface SpatialIndex<Item extends Sized = Bounds> {
+  readonly visible: (view: Viewport) => readonly Item[]
+  /** What touches this part of the board, in the order it was given. */
+  readonly within: (region: Region) => readonly Item[]
 }
 
-function split(entries: readonly Entry[]): Tile {
+const together = 8
+const inParts = <T>(all: readonly T[], size: number): readonly (readonly T[])[] =>
+  Array.from({ length: Math.ceil(all.length / size) }, (_, part) => all.slice(part * size, (part + 1) * size))
+function tileOf<Item extends Sized>(entries: readonly Entry<Item>[]): Tile<Item> {
   let left = Infinity,
     top = Infinity,
     right = -Infinity,
@@ -35,14 +42,37 @@ function split(entries: readonly Entry[]): Tile {
     right = Math.max(right, item.x + item.width)
     bottom = Math.max(bottom, item.y + item.height)
   }
-  if (entries.length <= 8) return { left, top, right, bottom, entries }
-  const axis = right - left >= bottom - top ? 'x' : 'y'
-  const sorted = entries.toSorted((a, b) => a.item[axis] - b.item[axis])
-  const middle = Math.floor(entries.length / 2)
-  return { left, top, right, bottom, first: split(sorted.slice(0, middle)), second: split(sorted.slice(middle)) }
+  return { left, top, right, bottom, entries }
+}
+const joined = <Item extends Sized>(tiles: readonly Tile<Item>[]): Tile<Item> => ({
+  left: Math.min(...tiles.map((tile) => tile.left)),
+  top: Math.min(...tiles.map((tile) => tile.top)),
+  right: Math.max(...tiles.map((tile) => tile.right)),
+  bottom: Math.max(...tiles.map((tile) => tile.bottom)),
+  tiles,
+})
+/**
+ * Puts what is near each other into one tile: upright strips first, then pieces of those. This is done for each change
+ * of the board, so everything is sorted only twice and not again in each half.
+ */
+export function split<Item extends Sized>(entries: readonly Entry<Item>[]): Tile<Item> {
+  const strip = together * Math.ceil(Math.sqrt(entries.length / together))
+  let tiles = inParts(
+    entries.toSorted((a, b) => a.item.x - b.item.x),
+    strip,
+  )
+    .flatMap((some) =>
+      inParts(
+        some.toSorted((a, b) => a.item.y - b.item.y),
+        together,
+      ),
+    )
+    .map(tileOf)
+  while (tiles.length > together) tiles = inParts(tiles, together).map(joined)
+  return joined(tiles)
 }
 
-function collect(tile: Tile, region: Region, add: (entry: Entry) => void): void {
+export function collect<Item extends Sized>(tile: Tile<Item>, region: Region, add: (entry: Entry<Item>) => void): void {
   if (tile.left > region.right || tile.right < region.left || tile.top > region.bottom || tile.bottom < region.top)
     return
   if ('entries' in tile) {
@@ -50,10 +80,7 @@ function collect(tile: Tile, region: Region, add: (entry: Entry) => void): void 
       const { x, y, width, height } = entry.item
       if (x <= region.right && x + width >= region.left && y <= region.bottom && y + height >= region.top) add(entry)
     }
-  } else {
-    collect(tile.first, region, add)
-    collect(tile.second, region, add)
-  }
+  } else for (const part of tile.tiles) collect(part, region, add)
 }
 
 export function spatialIndex(objects: readonly z.input<typeof bounds>[]): SpatialIndex | Refusal {
@@ -61,12 +88,15 @@ export function spatialIndex(objects: readonly z.input<typeof bounds>[]): Spatia
   if (!result.success || new Set(result.data.map((o) => o.id)).size !== result.data.length) {
     return refuse('invalid', 'Supply distinct board IDs and finite positive bounds')
   }
-  const root = split(result.data.map((item, order) => ({ item, order })))
-  return {
-    visible: (view) => {
-      const found: Entry[] = []
-      collect(root, view.region, (entry) => found.push(entry))
-      return found.sort((a, b) => a.order - b.order).map((entry) => entry.item)
-    },
+  return placeIndex(result.data)
+}
+/** The same for what is known to have good places, such as the frames of a board. */
+export function placeIndex<Item extends Sized>(items: readonly Item[]): SpatialIndex<Item> {
+  const root = split(items.map((item, order) => ({ item, order })))
+  const within = (region: Region) => {
+    const found: Entry<Item>[] = []
+    collect(root, region, (entry) => found.push(entry))
+    return found.sort((a, b) => a.order - b.order).map((entry) => entry.item)
   }
+  return { within, visible: (view) => within(view.region) }
 }

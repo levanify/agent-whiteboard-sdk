@@ -1,10 +1,29 @@
 import { z } from 'zod'
 import { lastingId, lastingText, record } from '../kernel/define/ids.ts'
+import { colour } from './style.ts'
 
 export const branchId = lastingId('Branch', 'n_')
 const title = lastingText('BranchLabel', 2048, /\S/).refine((text) => text.isWellFormed())
-const branch = record({ id: branchId, parent: branchId.nullable(), label: title })
+const branch = record({
+  id: branchId,
+  parent: branchId.nullable(),
+  label: title,
+  /** What hangs on it is not drawn. */
+  collapsed: z.literal(true).optional(),
+  /** Also for what hangs on it and has none of its own. */
+  colour: colour.optional(),
+  bold: z.literal(true).optional(),
+})
 export type Branch = z.output<typeof branch>
+
+export const mapLayouts = ['right', 'left', 'both', 'down'] as const
+export const mapLines = ['elbow', 'curved', 'straight'] as const
+/** Which way a mind map grows, and its lines. To the right and with elbows is the usual one, which is not kept. */
+export const mapStyle = record({
+  layout: z.enum(mapLayouts).exclude(['right']).optional(),
+  line: z.enum(mapLines).exclude(['elbow']).optional(),
+})
+export type MapStyle = z.output<typeof mapStyle>
 
 export function branchTree(items: readonly Branch[]) {
   const groups = new Map<Branch['parent'], Branch[]>()
@@ -22,6 +41,56 @@ export function branchTree(items: readonly Branch[]) {
     for (const item of (groups.get(entry.item.id) ?? []).reverse()) pending.push({ item, depth: entry.depth + 1 })
   }
   return order
+}
+
+/** Each branch that is not drawn, with the folded one in sight that it is in. */
+export function foldedInto(items: readonly Branch[]): ReadonlyMap<string, string> {
+  const into = new Map<string, string>()
+  if (items.every(({ collapsed }) => collapsed === undefined)) return into
+  const folded = new Set<string>(items.flatMap(({ id, collapsed }) => (collapsed ? [id] : [])))
+  for (const { item } of branchTree(items)) {
+    if (item.parent === null) continue
+    const at = into.get(item.parent) ?? (folded.has(item.parent) ? item.parent : undefined)
+    if (at !== undefined) into.set(item.id, at)
+  }
+  return into
+}
+/** The same frames with some folded branches open, each named by its frame and itself: `b_1/n_2`. */
+export function opened<F extends { readonly id: string; readonly branches?: readonly Branch[] | undefined }>(
+  frames: F[],
+  open: ReadonlySet<string> | undefined,
+): F[] {
+  if (open === undefined || open.size === 0) return frames
+  return frames.map((frame) => {
+    if (frame.branches?.some(({ id, collapsed }) => collapsed && open.has(`${frame.id}/${id}`)) !== true) return frame
+    const branches = frame.branches.map((one) => {
+      const { collapsed: _, ...rest } = one
+      return open.has(`${frame.id}/${one.id}`) ? rest : one
+    })
+    return { ...frame, branches }
+  })
+}
+/** Without folds that hide nothing: the next branch that is put there would not be seen. */
+export function settled<T extends Pick<Branch, 'id' | 'parent' | 'collapsed'>>(items: readonly T[]): readonly T[] {
+  const parents = new Set<string | null>(items.map(({ parent }) => parent))
+  return items.map((item) => {
+    if (item.collapsed === undefined || parents.has(item.id)) return item
+    const { collapsed: _, ...rest } = item
+    return rest as T
+  })
+}
+
+/** The list with this branch at a place among its siblings. */
+export function withBranch<T extends Pick<Branch, 'parent'>>(list: readonly T[], node: T, position: number): T[] {
+  const next = list.filter(({ parent }) => parent === node.parent)[position],
+    index = next === undefined ? list.length : list.indexOf(next)
+  return [...list.slice(0, index), node, ...list.slice(index)]
+}
+/** The list without a branch and all that hangs on it. */
+export function withoutBranch(list: readonly Branch[], id: string): readonly Branch[] {
+  const gone = new Set<string | null>([id])
+  for (const { item } of branchTree(list)) if (gone.has(item.parent)) gone.add(item.id)
+  return list.filter((branch) => !gone.has(branch.id))
 }
 
 export const branches = z

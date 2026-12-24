@@ -1,4 +1,4 @@
-import type { AnyStep, ListedEdit, ListedInverse } from './edit.ts'
+import type { AnyStep, ListedEdit, ListedInverse, RawEdit } from './edit.ts'
 import { fixed } from './fixed.ts'
 import type { PersonId } from './ids.ts'
 import { type InShape, inNewestShape } from './older-shape.ts'
@@ -67,6 +67,8 @@ export interface TypeDefinition<Name extends string, Reader, Writer extends Read
     readonly putEarlier: (state: Writer, results: unknown, editsBefore: number) => void
     readonly settlingFirst: (state: Reader, settle: () => void) => Reader
   }
+  /** What a file does by itself after the edits of a person, as edits of the same change. */
+  readonly follow?: (state: Reader, touched: readonly Touch[]) => Iterable<RawEdit>
   readonly checkpoint?: (state: Writer) => () => void
   readonly begin?: (state: Writer, edits: 'said' | 'stored') => void
   readonly close?: (state: Writer) => void

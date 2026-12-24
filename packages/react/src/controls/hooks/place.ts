@@ -29,3 +29,5 @@ export function scrollTo(element: Element, x: number, y: number): void {
   if (Math.abs(element.scrollTop - y) >= 0.5) element.scrollTop = y
 }
 export const isApple = (): boolean => /Mac|iPhone|iPad/.test(navigator.platform)
+/** Fingers first, as on a phone or a tablet. */
+export const isTouchFirst = (): boolean => matchMedia('(pointer: coarse)').matches

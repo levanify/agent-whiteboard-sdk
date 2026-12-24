@@ -1,13 +1,17 @@
 import { z } from 'zod'
 import { Comment } from '../drawing/model/margin.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
+import { background } from '../model/background.ts'
 import { connector } from '../model/connector.ts'
-import { Board, type BoardReader, boardTemplate, frame, validTree } from '../model/frame.ts'
+import { Board, type BoardReader, badEnds, boardTemplate, frame, validTree } from '../model/frame.ts'
+import { theme } from '../model/theme.ts'
 import { bytesOfText, strictUtf8 } from '../xml/encoding.ts'
 
 const snapshot = z.strictObject({
   version: z.literal(1),
   template: boardTemplate.optional(),
+  theme: theme.optional(),
+  background: background.optional(),
   comments: z.array(Comment).optional(),
   title: z.string(),
   frames: z.array(frame),
@@ -21,6 +25,8 @@ export function saveBoard(state: BoardReader): Uint8Array {
       version: 1,
       title: state.title,
       template: state.template,
+      theme: state.theme,
+      background: state.background,
       comments,
       frames: Array.from(state.frames.values()),
       edges,
@@ -28,32 +34,34 @@ export function saveBoard(state: BoardReader): Uint8Array {
   )
 }
 
+const invalid = () => refuse('invalid', 'Supply a version 1 board with unique frames and an acyclic parent tree')
 export function readBoard(bytes: Uint8Array): Board | Refusal {
-  const invalid = () => refuse('invalid', 'Supply a version 1 board with unique frames and an acyclic parent tree')
   const text = strictUtf8(bytes)
   if (text === undefined) return invalid()
-  let parsed: ReturnType<typeof snapshot.safeParse>
+  let value: unknown
   try {
-    parsed = snapshot.safeParse(JSON.parse(text))
+    value = JSON.parse(text)
   } catch (error) {
     if (error instanceof SyntaxError) return refuse('invalid', 'Supply valid JSON')
     throw error
   }
+  return boardIn(value)
+}
+/** Checks everything about a saved board, wherever it comes from. */
+export function boardIn(value: unknown): Board | Refusal {
+  const parsed = snapshot.safeParse(value)
   if (!parsed.success) return invalid()
   const state = new Board(parsed.data.title, parsed.data.frames, parsed.data.comments, parsed.data.template)
+  state.dress(parsed.data.theme)
+  state.paint(parsed.data.background)
   if (
     state.template !== undefined &&
-    (state.margin.comments.length > 0 || parsed.data.frames.some((f) => f.noteOwner !== undefined))
+    (state.margin.comments.length > 0 ||
+      parsed.data.frames.some((f) => f.noteOwner !== undefined || f.reactions !== undefined))
   )
     return invalid()
   for (const edge of parsed.data.edges ?? []) {
-    if (
-      state.edges.has(edge.id) ||
-      edge.from.id === edge.to.id ||
-      !state.frames.has(edge.from.id) ||
-      !state.frames.has(edge.to.id)
-    )
-      return invalid()
+    if (state.edges.has(edge.id) || badEnds(state, edge) !== undefined) return invalid()
     state.connect(edge)
   }
   const ids = new Set<string>()

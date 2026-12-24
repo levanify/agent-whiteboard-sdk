@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { phrase } from '../language/phrase.ts'
 import { askBeside } from './hooks/ask-beside.ts'
 
 export interface FileWish {
@@ -27,6 +28,15 @@ export function FileField({ says, accept, onFiles, off, many, camera }: FileWish
       }}
     />
   )
+}
+/** Asks for files without a field on the page. */
+export function askForFiles({ accept, many, onFiles }: Pick<FileWish, 'accept' | 'many' | 'onFiles'>): void {
+  const field = document.createElement('input')
+  field.type = 'file'
+  field.accept = accept
+  field.multiple = many === true
+  field.onchange = () => onFiles([...(field.files ?? [])])
+  field.click()
 }
 export function ChooseFiles({
   shown,
@@ -69,7 +79,7 @@ export function DropFiles(wish: FileWish): ReactNode {
         }}
       >
         <b>{wish.says}</b>
-        <span>or drop it here</span>
+        <span>{phrase('or drop it here')}</span>
       </button>
       <FileField {...wish} />
     </>

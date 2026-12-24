@@ -1,114 +1,122 @@
-import { z } from 'zod'
-import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
-import { type BoardReader, type FrameId, scene } from '../model/frame.ts'
-import { objectId } from '../model/spatial-index.ts'
-import { viewport } from '../model/viewport.ts'
+import type { Frame, FrameId } from '../model/frame.ts'
+import type { Region } from '../model/viewport.ts'
+import { labelRoom, labelsOf } from './line-labels.ts'
+import { branchBox, mapDiagram } from './mind-map.ts'
+import { type Route, reachOf } from './routes.ts'
 
-interface Control {
-  readonly advance: () => true | Refusal
-  readonly notes: (text: string) => true | Refusal
-  readonly privateNotes: () => string | Refusal
-  readonly handoff: () => Control | Refusal
-  readonly end: () => true | Refusal
-}
-interface Screen {
+export interface Box {
+  readonly x: number
+  readonly y: number
   readonly width: number
   readonly height: number
 }
+type Seen = Box & Pick<Frame, 'id' | 'parent' | 'hidden' | 'branches' | 'mapStyle' | 'slide' | 'staged' | 'style'>
 
-export function present(
-  session: { readonly reader: BoardReader | undefined },
-  frames: readonly string[],
-  screen: Screen,
-  staged: boolean,
-) {
-  const keys = z.array(objectId).min(1).safeParse(frames)
-  const size = z.strictObject({ width: z.number().positive(), height: z.number().positive() }).safeParse(screen)
-  if (
-    !keys.success ||
-    !size.success ||
-    typeof staged !== 'boolean' ||
-    new Set(keys.data).size !== keys.data.length ||
-    keys.data.some((id) => session.reader?.frames.get(id)?.parent !== null)
+/** Row by row from the top, and each row from the left. */
+export function inReadingOrder<Item extends Box>(items: readonly Item[]): readonly Item[] {
+  const rows: { readonly until: number; readonly items: Item[] }[] = []
+  for (const item of items.toSorted((a, b) => a.y - b.y || a.x - b.x)) {
+    const row = rows.at(-1)
+    if (row !== undefined && item.y < row.until) row.items.push(item)
+    else rows.push({ until: item.y + item.height / 2, items: [item] })
+  }
+  return rows.flatMap((row) => row.items.toSorted((a, b) => a.x - b.x))
+}
+export function around(boxes: readonly Box[]): Box | undefined {
+  let left = Infinity,
+    top = Infinity,
+    right = -Infinity,
+    bottom = -Infinity
+  for (const { x, y, width, height } of boxes) {
+    left = Math.min(left, x)
+    top = Math.min(top, y)
+    right = Math.max(right, x + width)
+    bottom = Math.max(bottom, y + height)
+  }
+  return left > right ? undefined : { x: left, y: top, width: right - left, height: bottom - top }
+}
+type Drawn = Box &
+  Pick<Frame, 'branches' | 'mapStyle'> & { readonly paint?: Region | null; readonly mapClip?: Region | undefined }
+const everywhere: Region = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }
+/** What shows of a frame, with its title and its turn, and the branches of a mind map, which reach far out of it. */
+function drawnBoxes(frame: Drawn): readonly Box[] {
+  const { x, y, width, height, paint } = frame
+  const own =
+    paint === undefined
+      ? { x, y, width, height }
+      : paint && { x: paint.left, y: paint.top, width: paint.right - paint.left, height: paint.bottom - paint.top }
+  const branches = frame.branches === undefined ? [] : mapDiagram(frame, everywhere).filter(({ visible }) => visible)
+  return [
+    ...(own === null ? [] : [own]),
+    ...branches.map(({ node }) => {
+      const { left, top, right, bottom } = branchBox(node)
+      return { x: left, y: top, width: right - left, height: bottom - top }
+    }),
+  ]
+}
+/** All that a frame draws. One that shows nowhere still has its place. */
+export function extentOf(frame: Drawn): Box {
+  const { x, y, width, height } = frame
+  return around(drawnBoxes(frame)) ?? { x, y, width, height }
+}
+/** The line itself, and its labels, which can stick out at its ends. */
+const roomOf = (line: Route): readonly Box[] => [
+  reachOf(line),
+  ...labelsOf(line).map((label) => labelRoom(label, line.look)),
+]
+/** All that these frames and lines draw together, for a view or a picture of the whole of them. */
+export const drawnExtent = (frames: readonly Drawn[], lines: readonly Route[] = []): Box | undefined =>
+  around([...frames.flatMap(drawnBoxes), ...lines.flatMap(roomOf)])
+const holds = (outer: Box, inner: Box): boolean =>
+  outer.x <= inner.x &&
+  outer.y <= inner.y &&
+  outer.x + outer.width >= inner.x + inner.width &&
+  outer.y + outer.height >= inner.y + inner.height &&
+  outer.width * outer.height > inner.width * inner.height
+
+/** Those that do not lie on another one. Goes from the left, and compares only with what reaches that far. */
+function onNoOther<Item extends Box>(items: readonly Item[]): readonly Item[] {
+  const lying = new Set<Item>()
+  let near: readonly Item[] = []
+  for (const item of items.toSorted((a, b) => a.x - b.x || b.width - a.width || b.height - a.height)) {
+    near = near.filter((other) => other.x + other.width >= item.x)
+    if (near.some((other) => holds(other, item))) lying.add(item)
+    near = [...near, item]
+  }
+  return items.filter((item) => !lying.has(item))
+}
+
+/**
+ * The frames to show one after another. Without a chosen order these are the sections as one reads them. A board
+ * without sections shows its top-level frames, leaving out what lies on another one.
+ */
+export function slidesOf<Item extends Seen>(frames: readonly Item[]): readonly Item[] {
+  const roots = frames.filter((frame) => frame.parent === null && frame.hidden !== true),
+    chosen = roots.filter((frame) => frame.slide !== undefined)
+  if (chosen.length > 0) return inReadingOrder(chosen).toSorted((a, b) => (a.slide ?? 0) - (b.slide ?? 0))
+  const sections = roots.filter((frame) => frame.style?.preset === 'section')
+  return inReadingOrder(onNoOther(sections.length > 0 ? sections : roots))
+}
+/** What appears step by step on a staged slide: each thing in it or on it, with all that it holds. */
+export function partsOf<Item extends Seen>(slide: Item, frames: readonly Item[]): readonly FrameId[] {
+  if (slide.staged !== true) return []
+  const parts = frames.filter(
+    (frame) => frame.hidden !== true && (frame.parent === slide.id || (frame.parent === null && holds(slide, frame))),
   )
-    return refuse('invalid', 'Choose distinct root frames and a positive screen size')
-  const order = keys.data
-  const { width, height } = size.data
-  let index = 0,
-    stage = 0,
-    generation = 0,
-    ended = false
-  const closed = () => refuse('deleted', 'Open a presentation with visible frames')
-  const denied = () => refuse('not_allowed', 'Use the current presenter controls')
-  function audience() {
-    const board = session.reader
-    if (ended || board === undefined) return closed()
-    const at = order.findIndex(
-      (id, i) => i >= index && board.frames.get(id)?.parent === null && !board.frames.get(id)?.hidden,
-    )
-    const id = order[at]
-    if (id === undefined) return closed()
-    const frame = board.frames.get(id)
-    if (frame === undefined) return closed()
-    const center = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
-    const camera = viewport({ center, width, height, zoom: Math.min(width / frame.width, height / frame.height) })
-    if (isRefusal(camera)) return camera
-    const visible = new Set<FrameId>([id])
-    const items: FrameId[] = []
-    for (const item of scene(board)) {
-      if (item.parent === null || !visible.has(item.parent) || item.hidden) continue
-      items.push(item.id)
-      visible.add(item.id)
-    }
-    const count = staged ? (at === index ? stage : 0) : items.length
-    return { frame: id, camera: camera.camera, items: items.slice(0, count), more: count < items.length, at }
-  }
-  function controller(): Control {
-    const active = ++generation
-    let notes = ''
-    const current = () => !ended && active === generation && session.reader !== undefined
-    const control: Control = {
-      advance: () => {
-        if (!current()) return denied()
-        const shown = audience()
-        if (isRefusal(shown)) return shown
-        if (shown.more) {
-          index = shown.at
-          stage = shown.items.length + 1
-          return true
-        }
-        const next = order.findIndex(
-          (id, i) =>
-            i > shown.at && session.reader?.frames.get(id)?.parent === null && !session.reader.frames.get(id)?.hidden,
-        )
-        if (next < 0) return refuse('invalid', 'Already at the last frame')
-        index = next
-        stage = 0
-        return true
-      },
-      notes: (text) => {
-        if (!current()) return denied()
-        if (typeof text !== 'string') return refuse('invalid', 'Supply plain text')
-        notes = text
-        return true
-      },
-      privateNotes: () => (current() ? notes : denied()),
-      handoff: () => {
-        if (!current()) return denied()
-        notes = ''
-        return controller()
-      },
-      end: () => {
-        if (!current()) return denied()
-        ended = true
-        notes = ''
-        return true
-      },
-    }
-    return Object.freeze(control)
-  }
-  const first = audience()
-  if (isRefusal(first)) return first
-  index = first.at
-  return Object.freeze({ control: controller(), audience })
+  return inReadingOrder(parts).map((frame) => frame.id)
+}
+
+/** The slide that is shown, and how many of its parts. */
+export interface Step {
+  readonly at: number
+  readonly shown: number
+}
+/** `parts` has the number of parts of each slide. There is no step past either end. */
+export function stepOn(parts: readonly number[], { at, shown }: Step): Step | undefined {
+  if (shown < (parts[at] ?? 0)) return { at, shown: shown + 1 }
+  return at + 1 < parts.length ? { at: at + 1, shown: 0 } : undefined
+}
+export function stepBack(parts: readonly number[], { at, shown }: Step): Step | undefined {
+  if (shown > 0) return { at, shown: shown - 1 }
+  return at > 0 ? { at: at - 1, shown: parts[at - 1] ?? 0 } : undefined
 }

@@ -1974,7 +1974,7 @@ export const shapes: ReadonlyMap<string, ShapeDefinition> = new Map<string, Shap
       adjust: 'adj1 val 0;adj2 val 16200000',
       guides:
         'stAng pin 0 adj1 21599999;enAng pin 0 adj2 21599999;sw1 +- enAng 0 stAng;sw2 +- sw1 21600000 0;swAng ?: sw1 sw1 sw2;wt1 sin wd2 stAng;ht1 cos hd2 stAng;dx1 cat2 wd2 ht1 wt1;dy1 sat2 hd2 ht1 wt1;x1 +- hc dx1 0;y1 +- vc dy1 0;wt2 sin wd2 enAng;ht2 cos hd2 enAng;dx2 cat2 wd2 ht2 wt2;dy2 sat2 hd2 ht2 wt2;x2 +- hc dx2 0;y2 +- vc dy2 0;idx cos wd2 2700000;idy sin hd2 2700000;il +- hc 0 idx;ir +- hc idx 0;it +- vc 0 idy;ib +- vc idy 0',
-      frame: 'il ir it ib',
+      frame: 'il it ir ib',
       connections: '0 r vc;cd4 hc b;cd2 l vc;3cd4 hc t',
       handles: 'polar - 0 0 adj1 0 21599999 x1 y1;polar - 0 0 adj2 0 21599999 x2 y2',
       paths: [{ steps: 'M x1 y1;A wd2 hd2 stAng swAng;L hc vc;Z' }],

@@ -3,12 +3,13 @@ import type { SessionHost } from '../kernel/changes/local-session.ts'
 import { listOf, record } from '../kernel/define/ids.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { branches, branchId } from '../model/branches.ts'
-import { connector, edgeId } from '../model/connector.ts'
+import { edgeId, relocated } from '../model/connector.ts'
+import { copiedContent } from '../model/copied-content.ts'
 import { Board, type BoardTemplate, boardTemplate, type Frame, type FrameId } from '../model/frame.ts'
 import { objectId } from '../model/spatial-index.ts'
 import { readBoard, saveBoard } from './snapshot.ts'
 
-function detached({ noteOwner: _owner, ...frame }: Frame): Frame {
+function detached({ noteOwner: _owner, reactions: _reactions, ...frame }: Frame): Frame {
   return frame
 }
 export function copyBoard(bytes: Uint8Array, title: string, next: () => string, template?: BoardTemplate) {
@@ -27,11 +28,18 @@ export function copyBoard(bytes: Uint8Array, title: string, next: () => string, 
     allocated.add(id.data)
   }
   const copy = new Board(title, [], [], publication.data)
+  copy.dress(original.theme)
+  copy.paint(original.background)
   for (const item of original.frames.values()) {
     const id = mapped.get(item.id),
       parent = item.parent === null ? null : mapped.get(item.parent)
     if (id === undefined || parent === undefined) return invalid()
-    const frame = { ...detached(item), id, parent }
+    const content = copiedContent(
+      item,
+      (frame) => mapped.get(frame),
+      item.chart && original.frames.get(item.chart.table)?.matrix,
+    )
+    const frame: Frame = { ...detached(content), id, parent }
     if (item.branches === undefined) {
       copy.put(frame)
       continue
@@ -45,9 +53,9 @@ export function copyBoard(bytes: Uint8Array, title: string, next: () => string, 
     }
     const changed = branches.safeParse(
       item.branches.map((branch) => ({
+        ...branch,
         id: mapping.get(branch.id),
         parent: branch.parent === null ? null : mapping.get(branch.parent),
-        label: branch.label,
       })),
     )
     if (!changed.success) return invalid()
@@ -56,9 +64,9 @@ export function copyBoard(bytes: Uint8Array, title: string, next: () => string, 
   for (const edge of original.edges.values()) {
     const id = edgeId.safeParse('e_' + next().replace(/[^a-zA-Z0-9]/g, ''))
     if (!id.success || original.edges.has(id.data) || copy.edges.has(id.data)) return invalid()
-    const from = { ...edge.from, id: mapped.get(edge.from.id) },
-      to = { ...edge.to, id: mapped.get(edge.to.id) }
-    copy.connect(connector.parse({ ...edge, id: id.data, from, to }))
+    const copied = relocated(edge, (frame) => mapped.get(frame), { x: 0, y: 0 })
+    if (copied === undefined) return invalid()
+    copy.connect({ ...copied, id: id.data })
   }
   return saveBoard(copy)
 }
@@ -77,6 +85,8 @@ export function templateLibrary<T>(duplicate: (bytes: Uint8Array, title: string,
       const board = readBoard(bytes)
       if (isRefusal(board)) return board
       const reusable = new Board(parsed.data.title, Array.from(board.frames.values(), detached))
+      reusable.dress(board.theme)
+      reusable.paint(board.background)
       for (const edge of board.edges.values()) reusable.connect(edge)
       const saved = saveBoard(reusable)
       const prior = templates.get(parsed.data.key)

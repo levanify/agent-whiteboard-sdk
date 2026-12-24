@@ -3,7 +3,20 @@ import { type NonEmpty, record } from '../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { faceBounds } from './face.ts'
-import { ancestry, type Board, type BoardReader, distance, extent, type FrameId, origin, subtreeSize } from './frame.ts'
+import {
+  ancestry,
+  type Board,
+  type BoardReader,
+  called,
+  distance,
+  extent,
+  type Frame,
+  type FrameId,
+  heldBy,
+  origin,
+  subtreeSize,
+} from './frame.ts'
+import { isSeated } from './kanban.ts'
 import { objectId } from './spatial-index.ts'
 import { degrees } from './style.ts'
 
@@ -26,8 +39,8 @@ export const arrangement = record({
   members: z.array(member).readonly(),
 })
 type Arrangement = z.output<typeof arrangement>
-const invalid = () =>
-  refuse('invalid', 'Choose distinct non-overlapping groups with representable positions and enough space')
+const twice = () => refuse('invalid', 'Choose each frame once, and leave out what is inside another one of them')
+const invalid = () => refuse('invalid', 'Arrange these frames closer to the middle of the board')
 const stale = () => refuse('changed_since', 'Refresh the selected groups before arranging')
 
 function collect(state: BoardReader, ids: readonly FrameId[]) {
@@ -37,10 +50,10 @@ function collect(state: BoardReader, ids: readonly FrameId[]) {
     groups = []
   for (const id of ids) {
     const root = state.frames.get(id)
-    if (root === undefined) return refuse('deleted', 'Choose existing groups')
+    if (root === undefined) return refuse('deleted', `There is no frame ${id}`)
     const parents = ancestry(state, root.parent)
     if (isRefusal(parents)) return parents
-    if (parents.some((parent) => roots.has(parent.id))) return invalid()
+    if (parents.some((parent) => roots.has(parent.id))) return twice()
     const at = origin(parents)
     const x = root.x + at.x,
       y = root.y + at.y
@@ -48,7 +61,7 @@ function collect(state: BoardReader, ids: readonly FrameId[]) {
     const pending = [{ item: root, x, y }]
     for (const current of pending) {
       const { item } = current
-      if (seen.has(item.id)) return invalid()
+      if (seen.has(item.id)) return twice()
       seen.add(item.id)
       const box = faceBounds(item, current.x, current.y)
       bounds.left = Math.min(bounds.left, box.left)
@@ -61,9 +74,11 @@ function collect(state: BoardReader, ids: readonly FrameId[]) {
         pending.push({ item: nested, x: current.x + nested.x, y: current.y + nested.y })
       }
     }
-    for (const item of [...parents, ...pending.map((node) => node.item)]) {
-      if (item.locked) return refuse('locked', 'Unlock the selected groups and their members')
-      if (item.hidden) return invalid()
+    const all = [...parents, ...pending.map((node) => node.item)],
+      held = heldBy(all)
+    if (held !== undefined) return held
+    for (const item of all) {
+      if (item.hidden) return refuse('invalid', `${called(item)} is hidden. Show it first, or leave it out`)
       members.set(
         item.id,
         member.parse({
@@ -81,27 +96,35 @@ function collect(state: BoardReader, ids: readonly FrameId[]) {
   return { groups, members: Array.from(members.values()) }
 }
 
+/** Frames of one group keep their places to each other, unless they are all that is arranged. */
+function together<T extends { readonly root: Frame }>(roots: readonly T[]): readonly (readonly T[])[] {
+  const units = Object.values(Object.groupBy(roots, ({ root }) => root.group ?? root.id)).map((unit) => unit ?? [])
+  return units.length === 1 ? roots.map((root) => [root]) : units
+}
 export function arrange(state: BoardReader, input: z.output<typeof selection>) {
   const keys = z.array(objectId).safeParse(input.ids)
-  if (!keys.success) return invalid()
+  if (!keys.success) return refuse('invalid', 'Use the IDs of frames, b_...')
   const selected = collect(state, keys.data)
   if (isRefusal(selected)) return selected
+  if (selected.groups.some(({ root }) => isSeated(state, root)))
+    return refuse('invalid', 'A kanban gives its columns and cards their places. Leave them out, or use moveCard')
   const { axis, mode } = input
-  const groups = selected.groups.map(({ root, bounds }) => {
-    const start = axis === 'x' ? bounds.left : bounds.top,
-      end = axis === 'x' ? bounds.right : bounds.bottom
-    return { root, start, end, size: end - start }
+  const groups = together(selected.groups).map((members) => {
+    const start = Math.min(...members.map(({ bounds }) => (axis === 'x' ? bounds.left : bounds.top))),
+      end = Math.max(...members.map(({ bounds }) => (axis === 'x' ? bounds.right : bounds.bottom)))
+    return { key: members[0]?.root.id ?? '', roots: members.map(({ root }) => root.id), start, end, size: end - start }
   })
   const first = Math.min(...groups.map((group) => group.start)),
     last = Math.max(...groups.map((group) => group.end))
   const gap = (last - first - groups.reduce((total, group) => total + group.size, 0)) / (groups.length - 1)
   if (mode === 'distribute') {
-    if (groups.length < 3 || gap < 0) return invalid()
-    groups.sort((a, b) => (a.start !== b.start ? a.start - b.start : a.root.id < b.root.id ? -1 : 1))
+    if (groups.length < 3 || gap < 0)
+      return refuse('invalid', 'To distribute, choose at least three frames or groups with room between them')
+    groups.sort((a, b) => (a.start !== b.start ? a.start - b.start : a.key < b.key ? -1 : 1))
   }
   const shifts = new Map<FrameId, number>()
   let cursor = first
-  for (const { root, start, end, size } of groups) {
+  for (const { roots, start, end, size } of groups) {
     const shift =
       mode === 'start'
         ? first - start
@@ -110,7 +133,7 @@ export function arrange(state: BoardReader, input: z.output<typeof selection>) {
           : mode === 'center'
             ? (first - start + (last - end)) / 2
             : cursor - start
-    shifts.set(root.id, shift)
+    for (const id of roots) shifts.set(id, shift)
     cursor += size + gap
   }
   const moves = []

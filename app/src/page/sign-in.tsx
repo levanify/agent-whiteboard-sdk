@@ -1,3 +1,4 @@
+import { phrase } from '@agent-whiteboard/react'
 import { type ReactNode, useState } from 'react'
 import { Form, useAction, Wrong } from './parts.tsx'
 import { ask, nothing } from './server.ts'
@@ -19,10 +20,10 @@ export function SignIn({
       <h1>Agent Whiteboard</h1>
       <p>
         {isNew
-          ? 'Create the first account. It is yours, on this server.'
+          ? phrase('Create the first account. It is yours, on this server.')
           : creates
-            ? 'You are invited. Create your account.'
-            : 'Sign in to your boards.'}
+            ? phrase('You are invited. Create your account.')
+            : phrase('Sign in to your boards.')}
       </p>
       <Form
         onSend={(fields) =>
@@ -37,16 +38,16 @@ export function SignIn({
       >
         {creates ? (
           <label className="ao-field">
-            Name
+            {phrase('Name')}
             <input name="name" className="ao-input" required maxLength={120} autoComplete="name" />
           </label>
         ) : null}
         <label className="ao-field">
-          Email
+          {phrase('Email')}
           <input name="email" type="email" className="ao-input" required autoComplete="email" />
         </label>
         <label className="ao-field">
-          {creates ? 'Password, at least 10 characters' : 'Password'}
+          {creates ? phrase('Password, at least 10 characters') : phrase('Password')}
           <input
             name="password"
             type="password"
@@ -58,12 +59,12 @@ export function SignIn({
         </label>
         <Wrong error={error} />
         <button type="submit" className="ao-press" data-look="main" disabled={busy}>
-          {creates ? 'Create account' : 'Sign in'}
+          {creates ? phrase('Create account') : phrase('Sign in')}
         </button>
       </Form>
       {invite !== null && !isNew ? (
         <button type="button" className="ao-press" onClick={() => join(!isJoining)}>
-          {isJoining ? 'I have an account' : 'I need an account'}
+          {isJoining ? phrase('I have an account') : phrase('I need an account')}
         </button>
       ) : null}
     </main>

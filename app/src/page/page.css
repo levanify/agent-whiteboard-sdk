@@ -5,7 +5,7 @@ body,
   margin: 0;
 }
 body {
-  background: #f3f4f7;
+  background: light-dark(#f3f4f7, #15171c);
 }
 .ao h1 {
   margin: 0;
@@ -136,7 +136,592 @@ body {
   height: 24px;
   border-radius: 50%;
   background: var(--good);
-  color: #fff;
+  color: light-dark(#fff, #10131a);
   font-size: 12px;
   font-weight: 600;
+}
+
+/* Light or dark, as the system has it or as somebody chose */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Faces of others: click one to follow them */
+button.aw-face {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.aw-face[data-via="agent"] {
+  border-radius: 6px;
+}
+.aw-face[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Export and import */
+.aw-home > .ao-choose-file > .ao-press,
+.ao-question > .ao-choose-file > .ao-press {
+  border: 1px solid var(--line-2);
+}
+.aw-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: auto;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+}
+.aw-choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 3px;
+}
+.aw-choices span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aw-left-out {
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  background: var(--hover);
+  overflow-wrap: anywhere;
+}
+.aw-left-out ul {
+  max-height: 160px;
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+  overflow: auto;
+}
+
+/* Phones and tablets */
+.aw-more {
+  display: none;
+}
+.aw-rest {
+  display: contents;
+}
+/* The board fills the window, so the page behind it has nowhere to go. */
+html:has(.aw-board) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.aw-board {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  touch-action: pan-x pan-y;
+}
+@media (max-width: 899px) {
+  .aw-bar {
+    position: relative;
+    z-index: 9;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 2px 4px;
+  }
+  .aw-name {
+    flex: 1 1 60px;
+    min-width: 60px;
+    max-width: none;
+    text-overflow: ellipsis;
+  }
+  .aw-bar > .aw-face ~ .aw-face ~ .aw-face ~ .aw-face {
+    display: none;
+  }
+  .aw-more {
+    display: inline-flex;
+  }
+  /* Hidden, but still there: what it opens belongs to it. */
+  .aw-rest {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 200px;
+    padding: 6px;
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--lift);
+    visibility: hidden;
+  }
+  .aw-rest[data-open] {
+    visibility: visible;
+  }
+  .aw-rest > dialog {
+    visibility: visible;
+  }
+  /* A press anywhere else closes it. */
+  .aw-rest[data-open]::before {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    content: "";
+  }
+  .aw-rest > .ao-press {
+    justify-content: start;
+    padding-inline: 8px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+@media (max-width: 719px) {
+  .aw-bar > .ao-spread {
+    display: none;
+  }
+  .aw-home {
+    width: calc(100vw - 24px);
+    padding-block: 12px;
+  }
+  .aw-home .aw-row,
+  .ao-question .aw-form > .aw-row {
+    flex-wrap: wrap;
+  }
+  .ao-question form input[type="email"] {
+    flex: 1 1 100%;
+  }
+  .aw-boards li {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+  }
+  .aw-boards li > :first-child {
+    flex: 1 1 140px;
+  }
+  .aw-door {
+    padding-top: 8vh;
+  }
+}
+@media (pointer: coarse) {
+  .ao :is(.ao-press, .ao-press[data-look]) {
+    min-width: 44px;
+    height: auto;
+    min-height: 44px;
+  }
+  .ao :is(.ao-input, .aw-name) {
+    height: auto;
+    min-height: 44px;
+    /* Safari would zoom the page into smaller letters. */
+    font-size: 16px;
+  }
+  .aw-bar .aw-face {
+    position: relative;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-inline: 4px;
+  }
+  .aw-face::after {
+    position: absolute;
+    inset: -7px;
+    content: "";
+  }
+  .aw-choices label {
+    min-height: 44px;
+  }
+}
+
+/* The board list, versions and history */
+.aw-home {
+  width: min(1080px, calc(100vw - 32px));
+}
+.aw-home > .aw-row,
+.aw-home > section {
+  margin-block: 12px;
+}
+.aw-news {
+  margin: 12px 0;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.aw-news p {
+  margin: 2px 0;
+}
+.aw-notices > .aw-news {
+  margin: 0;
+  border-radius: 0;
+}
+.aw-notices {
+  max-height: 25vh;
+  overflow: auto;
+}
+.aw-folders {
+  flex-wrap: wrap;
+}
+.aw-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.aw-cards > li {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.aw-cards > li:hover {
+  border-color: var(--line-2);
+}
+.aw-cards img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--desk);
+}
+.aw-cards li > .aw-row {
+  gap: 2px;
+  padding: 8px 6px 8px 12px;
+}
+.aw-card-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.aw-card-name > span {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.aw-card-name > a {
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aw-card-name > a:hover {
+  color: var(--accent);
+}
+.aw-cards .ao-press[aria-pressed="true"] {
+  background: transparent;
+  color: light-dark(#a66a10, #f0c069);
+}
+.aw-cards .ao-press[aria-pressed="true"] .ao-icon {
+  fill: currentColor;
+}
+.aw-found {
+  margin: 0;
+  padding: 0 12px 10px;
+  color: var(--ink-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.aw-menu {
+  position: relative;
+}
+.aw-menu > summary {
+  list-style: none;
+}
+.aw-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.aw-menu > div {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto auto;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.aw-menu .ao-press {
+  justify-content: start;
+}
+.aw-menu .ao-field {
+  padding: 6px;
+}
+.aw-history {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+}
+.aw-history[open] {
+  display: flex;
+  flex-direction: column;
+}
+.aw-past {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.aw-past .ao-board {
+  min-width: 0;
+}
+/* The panel of the editor would offer nothing on a version that cannot change. */
+.aw-past .ao-board .ao-panel,
+.aw-past .ao-board-tools [aria-label="Properties and comments"] {
+  display: none;
+}
+.aw-past > .ao-panel {
+  width: 320px;
+}
+.aw-past > .ao-panel > .ao-panel-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aw-found-list {
+  flex: none;
+  max-height: 34%;
+  padding: 8px 14px;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+}
+.aw-found-list ul,
+.aw-sitting ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aw-found-list li {
+  margin: 4px 0;
+  padding-inline-start: 8px;
+  border-inline-start: 3px solid #d9822b;
+}
+.aw-found-list li[data-kind="added"] {
+  border-color: var(--good);
+}
+.aw-found-list li[data-kind="removed"] {
+  border-color: var(--bad);
+}
+.aw-found-list button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.aw-found-list button:hover {
+  color: var(--accent);
+}
+.aw-timeline {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 12px;
+  overflow: auto;
+}
+.aw-sitting h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 6px 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.aw-sitting h3 > span {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.aw-sitting button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  text-align: start;
+}
+.aw-sitting button:hover {
+  background: var(--hover);
+}
+.aw-sitting button[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+.aw-sitting button[data-compared] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.aw-sitting button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aw-sitting button > b {
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.aw-sitting time {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.aw-news .ao-spread {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aw-kept {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aw-kept li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.aw-kept a {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ao-question > .aw-row:last-child {
+  flex-wrap: wrap;
+}
+.ao-question > .aw-row:last-child > .ao-press {
+  flex: none;
+}
+@media (max-width: 899px) {
+  .aw-past {
+    flex-direction: column;
+  }
+  .aw-past > :first-child {
+    flex: 1 1 50%;
+    min-height: 0;
+  }
+  .aw-past > .ao-panel {
+    flex: 1 1 50%;
+    width: auto;
+    min-height: 0;
+    overflow: auto;
+    border-top: 1px solid var(--line-2);
+    border-inline-start: 0;
+  }
+  .aw-past > .ao-panel > .ao-panel-part,
+  .aw-timeline,
+  .aw-found-list {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+  .aw-history > .aw-bar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 719px) {
+  .aw-home {
+    width: calc(100vw - 24px);
+  }
+  .aw-cards {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .aw-cards li > .aw-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .aw-card-name {
+    flex: 1 0 100%;
+  }
+  .aw-card-name > a {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .aw-menu > div {
+    width: 146px;
+    min-width: 0;
+  }
+}
+@media (pointer: coarse) {
+  .aw-sitting button,
+  .aw-found-list button {
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Printing: only the pages that were made for it, each picture as large as fits. */
+.aw-print {
+  display: none;
+}
+@page {
+  margin: 10mm;
+}
+@page wide {
+  size: landscape;
+}
+@media print {
+  /* Paper is white in the dark theme too. */
+  :root:has(.aw-print),
+  body:has(> .aw-print) {
+    background: #ffffff;
+    color-scheme: light;
+  }
+  body:has(> .aw-print) > :not(.aw-print) {
+    display: none !important;
+  }
+  .aw-print {
+    display: block;
+  }
+  .aw-print section {
+    display: grid;
+    place-items: center;
+    height: 100vh;
+    break-after: page;
+    break-inside: avoid;
+    overflow: hidden;
+  }
+  .aw-print section[data-wide] {
+    page: wide;
+  }
+  .aw-print section:last-child {
+    break-after: auto;
+  }
+  .aw-print img {
+    width: 100%;
+    height: 100vh;
+    object-fit: contain;
+    print-color-adjust: exact;
+  }
+}
+
+/* As wide as what is chosen, or a long word further down the list pushes what follows into another row. */
+.aw-home > header > select {
+  field-sizing: content;
+}
+@media (min-width: 900px) {
+  .aw-rest > select {
+    max-width: 170px;
+    field-sizing: content;
+  }
 }

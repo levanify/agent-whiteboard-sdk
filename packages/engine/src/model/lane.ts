@@ -10,6 +10,7 @@ import {
   extent,
   type Frame,
   frame,
+  heldBy,
   origin,
   subtreeSize,
 } from './frame.ts'
@@ -28,7 +29,10 @@ export const divider = record({
 })
 export type Divider = z.output<typeof divider>
 export const invalidLane = () =>
-  refuse('invalid', 'Choose adjacent sibling lanes and leave space for the minimum size and all members')
+  refuse(
+    'invalid',
+    'Give the lanes in their order. They have to touch each other, be in the same frame and be equally long, and each keeps room for the minimum and for all that is in it',
+  )
 
 function containsMembers(state: BoardReader, lane: Frame) {
   for (const id of state.children.get(lane.id) ?? []) {
@@ -64,8 +68,8 @@ export function checkLane(state: BoardReader, edit: Divider) {
   if (first.artwork !== undefined || second.artwork !== undefined) return invalidLane()
   const parents = ancestry(state, first.parent)
   if (isRefusal(parents)) return parents
-  if (first.locked || second.locked || parents.some((p) => p.locked))
-    return refuse('locked', 'Unlock the lanes and pool before resizing')
+  const held = heldBy([...parents, first, second])
+  if (held !== undefined) return held
   const { axis, minimum, before, after } = edit
   const size = axis === 'x' ? 'width' : 'height'
   const cross = axis === 'x' ? 'y' : 'x'

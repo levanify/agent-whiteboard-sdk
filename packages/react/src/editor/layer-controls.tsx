@@ -1,6 +1,9 @@
 import { type ReactNode, useState } from 'react'
+import { LongSelect } from '../controls/long-select.tsx'
 import { Press } from '../controls/press.tsx'
+import { phrase } from '../language/phrase.ts'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
+import { insideOf, nameOf } from './tree.ts'
 
 interface Input extends Controls {
   readonly frame: WorldFrame
@@ -13,49 +16,46 @@ export function LayerControls({ frame, frames, can, send, revision }: Input): Re
   const others = can('stackFrame')
     ? frames.filter((other) => other.id !== frame.id && other.parent === frame.parent && !other.locked)
     : []
-  const reference = others[0]
+  const reference = others[0],
+    inside = insideOf(frames)
   const hide = can('hideFrame')
   if (reference === undefined && !hide) return null
   const move = (position: 'above' | 'below') => {
     if (!selection) return
     send(
       [{ edit: 'stackFrame', id: frame.id, relativeTo: selection.relativeTo, position }],
-      'Move ' + position,
+      position === 'above' ? 'Move above' : 'Move below',
       selection.since,
     )
     setSelection(undefined)
   }
   return (
-    <div className="ao-board-fields" role="group" aria-label="Board layers">
+    <div className="ao-board-fields" role="group" aria-label={phrase('Board layers')}>
       <Press
-        says="Layers"
+        says={phrase('Layers')}
         onPress={() => setSelection(selection ? undefined : { relativeTo: reference?.id ?? '', since: revision })}
       />
-      {frame.hidden ? <span>Hidden in presentation</span> : null}
+      {frame.hidden ? <span>{phrase('Hidden in presentation')}</span> : null}
       {selection && reference ? (
         <>
           <label>
-            Relative to
-            <select
-              className="ao-input"
-              aria-label="Relative frame"
+            {phrase('Relative to')}
+            <LongSelect
+              label={phrase('Relative frame')}
+              disabled={false}
               value={selection.relativeTo}
-              onChange={(event) => setSelection({ ...selection, relativeTo: event.currentTarget.value })}
-            >
-              {others.map((other) => (
-                <option key={other.id} value={other.id}>
-                  {other.label === '' ? other.id : other.label}
-                </option>
-              ))}
-            </select>
+              choices={others}
+              says={(item) => nameOf(item, inside)}
+              change={(relativeTo) => setSelection({ ...selection, relativeTo })}
+            />
           </label>
-          <Press says="Move above" onPress={() => move('above')} />
-          <Press says="Move below" onPress={() => move('below')} />
+          <Press says={phrase('Move above')} onPress={() => move('above')} />
+          <Press says={phrase('Move below')} onPress={() => move('below')} />
         </>
       ) : null}
       {selection && hide ? (
         <Press
-          says={frame.hidden ? 'Show in presentation' : 'Hide in presentation'}
+          says={frame.hidden ? phrase('Show in presentation') : phrase('Hide in presentation')}
           onPress={() => {
             send(
               [{ edit: 'hideFrame', id: frame.id, hidden: !frame.hidden }],

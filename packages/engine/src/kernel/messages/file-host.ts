@@ -1,7 +1,7 @@
 import type { Attempt } from '../changes/open-artifact.ts'
 import type { RawEdit } from '../define/edit.ts'
 import type { Role } from '../define/role.ts'
-import type { PersonHere } from './live.ts'
+import type { Member } from './presence.ts'
 
 export interface FileView<Reader> {
   readonly id: string
@@ -11,12 +11,17 @@ export interface FileView<Reader> {
   readonly title: string
   readonly role: Role
   readonly me: { readonly id: string; readonly name: string } | undefined
-  readonly people: readonly PersonHere[]
+  /** Who can open this board, and so who can be mentioned on it. */
+  readonly members?: readonly Member[] | undefined
+  /** The comments and replies this person has seen, if the host keeps that. */
+  readonly seen?: ReadonlySet<string> | undefined
   /** Changes of this browser that the server has not saved yet. */
   readonly waiting: number
   readonly connected: boolean
-  /** Set once the board can no longer be used here. */
-  readonly closed?: 'no_access' | 'deleted' | 'signed_out' | undefined
+  /** Without a connection: when the server last said that this is the newest. */
+  readonly asOf?: string | undefined
+  /** Set once the board can no longer be used here. `newer`: it holds something that came after this page. */
+  readonly closed?: 'no_access' | 'deleted' | 'signed_out' | 'too_many_windows' | 'newer' | undefined
   readonly canUndo: boolean
   readonly canRedo: boolean
   readonly notices: readonly { readonly id: string; readonly message: string }[]
@@ -29,8 +34,9 @@ export interface FileHost<Reader> {
   readonly edit: (edits: readonly RawEdit[], says: string, since?: number) => Attempt | undefined
   readonly undo: () => Promise<void>
   readonly redo: () => Promise<void>
-  readonly here: (place: string) => void
   /** Keeps a picture for the insertPicture edit that follows, and gives its ID. */
   readonly sendFile: (file: { readonly bytes: () => Promise<Uint8Array> }) => Promise<string>
   readonly forget: (notice: string) => void
+  /** Says that this person has seen these comments and replies. */
+  readonly markSeen?: (comments: readonly string[]) => void
 }

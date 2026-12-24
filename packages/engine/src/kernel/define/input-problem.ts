@@ -21,19 +21,35 @@ function inside(issue: Issue, above: readonly PropertyKey[]): readonly string[] 
     const wanted = [
       ...new Set(branches.flatMap((b) => b.flatMap((i) => (i.code === 'invalid_type' ? [i.expected] : [])))),
     ]
+    // Words that are possible come from a field that tells branches apart, or from the branches themselves.
+    const words = [
+        ...('options' in issue && Array.isArray(issue.options) ? issue.options : []),
+        ...branches.flatMap((b) => b.flatMap((i) => (i.code === 'invalid_value' ? i.values : []))),
+      ],
+      possible = [...(words.length === 0 ? [] : [`one of ${[...new Set(words)].map(String).join(', ')}`]), ...wanted]
     return [
       issue.input === undefined && /received undefined/.test(JSON.stringify(branches))
         ? `${name} is missing`
-        : wanted.length === 0
-          ? `${name} is not right`
-          : `${name} has to be ${wanted.join(' or ')}`,
+        : possible.length > 0
+          ? `${name} has to be ${possible.join(' or ')}`
+          : `${name} is not right`,
     ]
   }
   if (issue.code === 'invalid_type')
     return [issue.message.endsWith('received undefined') ? `${name} is missing` : `${name} has to be ${issue.expected}`]
+  // A rule about the whole input says all of it in its own words.
+  if (issue.code === 'custom' && at === '') return [issue.message]
+  if (issue.code === 'invalid_format' && issue.format === 'regex' && issue.pattern === '/\\S/')
+    return [`${name} cannot be empty`]
+  if (issue.code === 'invalid_format' && issue.format === 'date') return [`${name} has to be a date such as 2026-07-03`]
+  if (issue.code === 'invalid_format' && issue.format === 'regex' && issue.pattern === '/^#[0-9a-fA-F]{6}$/')
+    return [`${name} has to be a colour such as #1f5eff`]
+  const [, prefix] = (issue.code === 'invalid_format' && issue.pattern?.match(/^\/\^([a-z]_)\[/)) || []
+  if (prefix !== undefined) return [`${name} has to be ${prefix} and then letters or digits`]
   return [`${name}: ${issue.message}`]
 }
 export function problemWith(error: z.ZodError): string {
   const all = [...new Set(error.issues.flatMap((i) => inside(i, [])))]
-  return `${all.slice(0, mostSaid).join('. ')}${all.length > mostSaid ? `, and ${all.length - mostSaid} more problems` : ''}`
+  const more = all.length - mostSaid
+  return `${all.slice(0, mostSaid).join('. ')}${more > 0 ? `, and ${more} more ${more === 1 ? 'problem' : 'problems'}` : ''}`
 }

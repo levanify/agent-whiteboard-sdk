@@ -4,16 +4,25 @@ import { CommentId, Moment, PersonId, record, UserText } from '../../../kernel/d
 import { isRefusal, refuse } from '../../../kernel/define/refusal.ts'
 import { CommentSaid, commentSaid, commentThere, newComment, signed, Words } from '../../changing/margin-asks.ts'
 import { commentPlace } from '../../changing/margin-changes.ts'
-import type { HasMargin, WritesMargin } from '../../model/margin.ts'
+import { mentioned } from '../../changing/mentions.ts'
+import { type HasMargin, Mentions, type WritesMargin } from '../../model/margin.ts'
 import { marginUndo } from './put-margin-back.ts'
 
 export const replyToComment = defineEdit<HasMargin, WritesMargin>()({
   name: 'replyToComment',
   version: 1,
   role: 'commenter',
-  says: 'Reply to a comment',
+  says: 'Reply to a comment. @ and the name of somebody who can open the board mentions them',
   input: z.strictObject({ comment: CommentSaid, text: Words }),
-  stored: record({ comment: CommentId, id: CommentId, by: PersonId, byName: UserText, when: Moment, text: UserText }),
+  stored: record({
+    comment: CommentId,
+    id: CommentId,
+    by: PersonId,
+    byName: UserText,
+    when: Moment,
+    text: UserText,
+    mentions: Mentions,
+  }),
   refuses: ['deleted', 'resolved'],
   resolve: (file, { comment, text }, context) => {
     const on = commentSaid(file, comment),
@@ -22,7 +31,13 @@ export const replyToComment = defineEdit<HasMargin, WritesMargin>()({
       ? on
       : isRefusal(who)
         ? who
-        : { comment: on.id, id: newComment(context.ids), ...who, text: UserText.parse(text) }
+        : {
+            comment: on.id,
+            id: newComment(context.ids),
+            ...who,
+            text: UserText.parse(text),
+            ...mentioned(text, context),
+          }
   },
   check: (file, { comment }) =>
     commentThere(file, comment) ??

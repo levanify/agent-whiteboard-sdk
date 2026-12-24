@@ -1,25 +1,27 @@
 .ao {
-  --ink: #14171f;
-  --ink-2: #4b5263;
-  --ink-3: #646b7d;
-  --line: #e3e5ea;
-  --line-2: #cfd3db;
-  --paper: #ffffff;
-  --desk: #f3f4f7;
-  --hover: #eceef3;
-  --press: #e0e4ec;
-  --accent: #1f5eff;
-  --accent-ink: #ffffff;
-  --accent-soft: #ebf1ff;
-  --bad: #b42318;
-  --bad-soft: #fdecea;
-  --good: #11734a;
-  --good-soft: #e3f4ec;
-  --warn: #8a5a00;
-  --warn-soft: #fdf3dc;
+  --ink: light-dark(#14171f, #e8eaf0);
+  --ink-2: light-dark(#4b5263, #b4bac8);
+  --ink-3: light-dark(#646b7d, #979eae);
+  --line: light-dark(#e3e5ea, #31353f);
+  --line-2: light-dark(#cfd3db, #474c59);
+  --paper: light-dark(#ffffff, #1e2128);
+  --desk: light-dark(#f3f4f7, #15171c);
+  --hover: light-dark(#eceef3, #2a2e37);
+  --press: light-dark(#e0e4ec, #363b47);
+  --accent: light-dark(#1f5eff, #7ba0ff);
+  --accent-ink: light-dark(#ffffff, #10131a);
+  --accent-soft: light-dark(#ebf1ff, #24304f);
+  --bad: light-dark(#b42318, #ff9a8d);
+  --bad-soft: light-dark(#fdecea, #43211e);
+  --good: light-dark(#11734a, #6fd3a6);
+  --good-soft: light-dark(#e3f4ec, #1b3a2d);
+  --warn: light-dark(#8a5a00, #f0c069);
+  --warn-soft: light-dark(#fdf3dc, #3d3016);
   --radius: 8px;
   --radius-s: 6px;
-  --lift: 0 1px 2px rgb(20 23 31 / 6%), 0 8px 28px rgb(20 23 31 / 14%);
+  --lift:
+    0 1px 2px light-dark(rgb(20 23 31 / 6%), rgb(0 0 0 / 40%)),
+    0 8px 28px light-dark(rgb(20 23 31 / 14%), rgb(0 0 0 / 50%));
   --text: 13px / 1.45 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
   --mono: 12.5px / 1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color: var(--ink);
@@ -86,11 +88,11 @@
 .ao-press[data-look="danger"] {
   padding: 0 14px;
   background: var(--bad);
-  color: #fff;
+  color: var(--accent-ink);
   height: 32px;
 }
 .ao-press[data-look="danger"]:hover:not(:disabled) {
-  background: #93190f;
+  background: color-mix(in srgb, var(--bad) 85%, var(--ink));
 }
 .ao-icon {
   width: 16px;
@@ -109,16 +111,11 @@
   background: var(--line);
   flex: none;
 }
-.ao-line {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--line);
-}
 .ao-colour {
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1px solid rgb(0 0 0 / 12%);
+  border: 1px solid light-dark(rgb(128 128 128 / 40%), rgb(255 255 255 / 40%));
   border-radius: 4px;
 }
 .ao-colour[aria-pressed="true"] {
@@ -254,6 +251,9 @@ textarea.ao-input {
 .ao-row > :first-child:not(button) {
   margin-inline-end: auto;
 }
+.ao-row > .ao-input ~ .ao-sides {
+  flex: none;
+}
 .ao-row > .ao-link-words {
   margin-inline-end: auto;
 }
@@ -270,6 +270,9 @@ textarea.ao-input {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.ao-sides > .ao-quiet {
+  align-self: center;
 }
 .ao-sides .ao-press {
   height: 28px;
@@ -289,7 +292,7 @@ textarea.ao-input {
   border-radius: var(--radius);
 }
 .ao-thread[data-open="no"] {
-  opacity: 0.7;
+  border-style: dashed;
 }
 .ao-link-words {
   padding: 0;
@@ -297,20 +300,32 @@ textarea.ao-input {
   background: transparent;
   color: var(--accent);
   font-weight: 550;
+  text-align: start;
+}
+/* What a comment is about can need two lines. */
+.ao-writing > textarea:placeholder-shown {
+  field-sizing: content;
 }
 .ao-said-by {
   position: relative;
 }
-.ao-said-by .ao-press {
+.ao-said-by time {
+  white-space: nowrap;
+}
+.ao-said-buttons {
   position: absolute;
   inset: -5px -4px auto auto;
+  display: flex;
+  background: var(--paper);
+  opacity: 0;
+}
+.ao-said-buttons .ao-press {
   height: 24px;
   min-width: 24px;
-  opacity: 0;
   color: var(--ink-3);
 }
-.ao-said-by:hover .ao-press,
-.ao-said-by:focus-within .ao-press {
+.ao-said-by:hover .ao-said-buttons,
+.ao-said-by:focus-within .ao-said-buttons {
   opacity: 1;
 }
 .ao-said-by p {
@@ -430,46 +445,21 @@ textarea.ao-input {
 .ao-board-canvas:active {
   cursor: grabbing;
 }
-.ao-board-frame {
-  display: flex;
-  align-items: flex-start;
-  position: absolute;
-  overflow: hidden;
-  text-align: left;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--paper);
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    0 2px 6px rgb(20 23 31 / 6%);
-}
-.ao-board-frame:hover {
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.ao-board-frame[aria-pressed="true"] {
-  color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
 .ao-board-empty {
+  position: absolute;
+  inset: var(--start, 24%) 0 auto;
+  margin: 0;
+  /* What an empty board offers begins there. */
+  transform: translateY(calc(-100% - 8px));
   color: var(--ink-2);
   text-align: center;
-  margin: 15% auto;
 }
 .ao-board > .ao-wrong {
+  /* Over a form that is still open, such as the one the words are about. */
+  position: relative;
+  z-index: 8;
   padding: 6px 12px;
   background: var(--bad-soft);
-}
-.ao-board-frame[data-art] {
-  border-radius: 0;
-  background: transparent;
-}
-.ao-board-frame[data-art][aria-pressed="false"] {
-  box-shadow: none;
-}
-.ao-board-frame[data-art][aria-pressed="true"] {
-  outline: 2px solid var(--accent);
 }
 .ao-board-ports {
   display: flex;
@@ -558,6 +548,8 @@ textarea.ao-input {
 }
 .ao-board-selection {
   position: absolute;
+  top: 0;
+  left: 0;
   z-index: 2;
   pointer-events: none;
 }
@@ -592,6 +584,30 @@ textarea.ao-input {
   right: -6px;
   bottom: -6px;
   cursor: nwse-resize;
+}
+/* Mostly outside the frame, so that a small one can still be held in its middle. */
+.ao-board-side {
+  position: absolute;
+  inset: -6px;
+  touch-action: none;
+}
+.ao-board-side:is([data-corner="n"], [data-corner="s"]) {
+  height: 9px;
+  cursor: ns-resize;
+}
+.ao-board-side:is([data-corner="e"], [data-corner="w"]) {
+  width: 9px;
+  cursor: ew-resize;
+}
+.ao-board-side[data-corner="s"] {
+  top: auto;
+}
+.ao-board-side[data-corner="e"] {
+  left: auto;
+}
+/* A finger that moves a small frame would hit them. */
+.ao-board[data-touch] .ao-board-side {
+  display: none;
 }
 .ao-board-dot {
   position: absolute;
@@ -629,12 +645,13 @@ textarea.ao-input {
   border-radius: var(--radius);
   outline: none;
   resize: none;
-  font-family: Arial, "Liberation Sans", sans-serif !important;
   line-height: 1.25;
   text-align: center;
 }
 .ao-board-pin {
   position: absolute;
+  top: 0;
+  left: 0;
   z-index: 2;
   min-width: 24px;
   height: 24px;
@@ -646,17 +663,33 @@ textarea.ao-input {
   color: var(--paper);
   font-size: 11px;
 }
-.ao-board-other {
-  position: absolute;
-  z-index: 2;
-  margin-top: -20px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--good);
-  color: #fff;
-  font-size: 11px;
-  line-height: 16px;
+.ao-board-pin[data-new] {
+  background: var(--accent);
+}
+.ao-board-pin[data-draft] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-align: center;
   pointer-events: none;
+}
+.ao-new {
+  margin-inline-start: 4px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ao-comment-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 4px;
+}
+.ao-comment-reactions .ao-press {
+  height: 26px;
+  padding: 0 6px;
 }
 .ao-board-cells {
   max-height: 320px;
@@ -688,12 +721,3091 @@ th .ao-board-cell {
 }
 .ao-board-task-row {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 2px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
 }
-.ao-board-task-row .ao-board-cell:first-child {
-  grid-column: 1 / -1;
+.ao-board-task-row > .ao-board-cell:first-child {
+  grid-column: 1;
   font-weight: 600;
+}
+
+/* Shapes and their style */
+.ao-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  /* What changes beside the board does not lay out its thousands of frames again. */
+  contain: layout size style;
+}
+.ao-board-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ao-board-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* One unit of the drawing is one unit of the board. */
+:is(.ao-world, .ao-board-face) > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.ao-outlines path {
+  fill: none;
+  stroke: var(--accent);
+}
+.ao-board-frame {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+.ao-board-frame:focus-visible {
+  outline: none;
+}
+.ao-board-link {
+  position: absolute;
+  transform-origin: 0 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+.ao-board-link:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ao-board-turning {
+  position: absolute;
+  inset: 0;
+  border: 1.5px dashed var(--accent);
+  pointer-events: none !important;
+}
+.ao-board-rotate {
+  position: absolute;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 12px;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+.ao-board-rotate:active {
+  cursor: grabbing;
+}
+.ao-shape-icon {
+  width: 20px;
+  height: 16px;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.ao-shapes {
+  position: relative;
+}
+.ao-shapes-all {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  gap: 8px;
+  width: 224px;
+  padding: 10px;
+  border-radius: var(--radius);
+  outline: none;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.ao-shapes-all > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+.ao-shapes-all .ao-panel-title {
+  grid-column: 1 / -1;
+}
+.ao-look {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+.ao-look .ao-shapes-all {
+  left: -48px;
+}
+.ao-look-row {
+  display: flex;
+  align-items: center;
+  /* Eleven colours fit next to the scrollbar. */
+  gap: 3px;
+}
+/* All colours and the dropper fit beside a scroll bar that takes room. */
+.ao-look-row:has(> .ao-dropper) {
+  gap: 3px;
+}
+.ao-look-row > span {
+  flex: none;
+  min-width: 44px;
+  color: var(--ink-2);
+}
+.ao-look-row > span:not(:first-child) {
+  min-width: 0;
+  margin-inline-start: 6px;
+}
+.ao-look-row .ao-input {
+  flex: 1 1 0;
+  width: 0;
+  height: 28px;
+  padding: 0 7px;
+}
+.ao-look-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.ao-look .ao-colour {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.ao-look .ao-colour[data-none] {
+  background: linear-gradient(to top right, transparent 46%, var(--bad) 46% 54%, transparent 54%) var(--paper);
+}
+.ao-look input[type="color"] {
+  overflow: hidden;
+  background: conic-gradient(#e0533d, #e8c33a, #4fae5b, #3c8be0, #9a55d6, #e0533d);
+}
+.ao-look input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.ao-look input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  opacity: 0;
+}
+.ao-look input[type="color"][data-own="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.ao-look input[type="color"][data-own="true"]::-webkit-color-swatch {
+  opacity: 1;
+}
+
+.ao-lines,
+.ao-lines > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.ao-line-glow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.ao-line:hover .ao-line-glow {
+  opacity: 0.16;
+}
+.ao-line:focus-visible {
+  outline: none;
+}
+.ao-line:focus-visible .ao-line-glow {
+  opacity: 0.75;
+}
+.ao-line[data-chosen="true"]:not(:focus-visible) .ao-line-glow {
+  opacity: 0.32;
+}
+.ao-line-hit {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.ao-line-label {
+  fill: transparent;
+  pointer-events: all;
+  cursor: grab;
+}
+.ao-line-handle {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 2;
+  pointer-events: all;
+  cursor: move;
+  touch-action: none;
+}
+.ao-line-handle[data-kind="leg"] {
+  fill: var(--accent);
+  stroke: var(--paper);
+}
+.ao-line-target {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.ao-line-target rect {
+  fill: none;
+  stroke: var(--accent);
+}
+.ao-line-pad {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: crosshair;
+  touch-action: none;
+}
+.ao-line-pad svg {
+  display: block;
+  pointer-events: none;
+}
+.ao-line-writing {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  field-sizing: content;
+  min-width: 80px;
+  max-width: 400px;
+  margin: 0;
+  padding: 2px 8px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-s);
+  outline: none;
+  resize: none;
+  background: var(--paper);
+  font-family: Arial, "Liberation Sans", sans-serif;
+  line-height: 1.25;
+  text-align: center;
+}
+.ao-line-samples {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+.ao-line-samples .ao-press {
+  justify-content: center;
+  padding: 0;
+}
+.ao-line-flow {
+  animation: ao-flow 1s linear infinite;
+}
+@keyframes ao-flow {
+  from {
+    stroke-dashoffset: calc(var(--ao-flow) * 0.5px);
+  }
+  to {
+    stroke-dashoffset: calc(var(--ao-flow) * -0.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ao-line-flow {
+    animation: none;
+  }
+}
+.ao-line-place {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+}
+.ao-board[data-touch] .ao-line-place {
+  min-height: 44px;
+}
+.ao-line-heads {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: end;
+}
+
+/* Drawing, pictures and links */
+.ao-board-tools {
+  position: relative;
+}
+.ao-board-float {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: max-content;
+  /* Beside the panel if there is room for that. */
+  max-width: max(min(340px, 100% - 24px), 100% - 324px);
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.ao-board-float .ao-input {
+  width: 220px;
+}
+.ao-pen-colour {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0 / 15%), rgb(255 255 255 / 50%));
+}
+.ao-pen-width {
+  border-radius: 50%;
+  background: currentColor;
+}
+.ao-pen-any {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ao-board-pad {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.ao-board-pad[data-erases] {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='8' fill='white' fill-opacity='.7' stroke='%2314171f'/%3E%3C/svg%3E")
+    10 10,
+    crosshair;
+}
+.ao-board-pad svg {
+  pointer-events: none;
+}
+.ao-board-pad path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ao-board-faded {
+  opacity: 0.8;
+}
+/* Only the line of a drawing can be pressed, not the empty space around it. */
+.ao-board-frame[data-art="ink"] {
+  pointer-events: none;
+}
+.ao-board-grab {
+  fill: none;
+  stroke: transparent;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+.ao-board-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.ao-board-card .ao-press,
+.ao-board-card iframe {
+  pointer-events: auto;
+}
+.ao-board-card-head {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+}
+.ao-board-card-head .ao-press {
+  background: var(--paper);
+  color: var(--accent);
+  text-decoration: none;
+}
+.ao-board-card-show {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ao-board-card iframe {
+  position: absolute;
+  left: 1px;
+  width: calc(100% - 2px);
+  border: 0;
+  border-radius: 0 0 8px 8px;
+  background: var(--desk);
+}
+.ao-crop {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+}
+.ao-crop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ao-crop-part {
+  position: absolute;
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgb(20 23 31 / 55%);
+  cursor: move;
+}
+.ao-crop-part .ao-board-corner {
+  margin: 6px;
+}
+
+/* Presenting, templates, finding, the map and the outline */
+.ao-over {
+  position: relative;
+  flex: none;
+  width: 0;
+}
+.ao-over-canvas {
+  position: absolute;
+  inset: 0 0 auto auto;
+  overflow: clip;
+  pointer-events: none;
+}
+.ao-over-canvas > :not(.ao-found) {
+  pointer-events: auto;
+}
+.ao-found {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid light-dark(#d98a00, #ffc04d);
+  border-radius: 4px;
+  background: rgb(255 193 77 / 8%);
+}
+.ao-found[data-current] {
+  outline: 4px solid rgb(255 193 77 / 45%);
+}
+.ao-find {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(420px, calc(100% - 24px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.ao-find .ao-input {
+  flex: 1;
+}
+.ao-find output {
+  min-width: 56px;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-align: end;
+}
+.ao-find p {
+  margin: 0 2px;
+  overflow-wrap: anywhere;
+}
+.ao-map {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: light-dark(#fbfbfd, #1b1e25);
+  box-shadow: var(--lift);
+}
+.ao-map canvas {
+  display: block;
+}
+.ao-map-look {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+.ao-map-look span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  cursor: grab;
+}
+.ao-map-look:active span {
+  cursor: grabbing;
+}
+.ao-map > [title] {
+  position: absolute;
+  inset: 2px 2px auto auto;
+  height: 22px;
+  min-width: 22px;
+  padding: 0;
+  opacity: 0;
+}
+.ao-map:hover > [title],
+.ao-map > [title]:focus-visible {
+  opacity: 1;
+  background: var(--paper);
+}
+.ao-start {
+  position: absolute;
+  inset: var(--start, 24%) 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+}
+.ao-start p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.ao-start > .ao-templates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ao-start .ao-template {
+  width: 164px;
+}
+.ao-start .ao-press {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.ao-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.ao-template {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  text-align: start;
+}
+.ao-template:hover {
+  border-color: var(--accent);
+}
+.ao-template img {
+  width: 100%;
+  height: 112px;
+  margin-bottom: 6px;
+  border-radius: 4px;
+  background: #f3f4f7;
+  object-fit: contain;
+}
+.ao-template-own {
+  position: relative;
+}
+.ao-template-own > .ao-press {
+  position: absolute;
+  inset: 12px 12px auto auto;
+}
+.ao-template-own > .ao-press[data-look="quiet"] {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.ao-gallery {
+  width: min(960px, calc(100vw - 32px));
+}
+.ao-gallery h2 {
+  margin: 0;
+}
+.ao-gallery h3 {
+  margin: 0 0 8px;
+}
+.ao-gallery form {
+  margin-bottom: 12px;
+}
+.ao-gallery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: min(640px, 70vh);
+  padding-inline-end: 8px;
+  margin-top: 12px;
+  overflow: auto;
+}
+.ao-outline {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+.ao-outline > .ao-sides {
+  padding: 8px 14px;
+}
+.ao-tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.ao-tree:focus-visible {
+  outline-offset: -2px;
+}
+.ao-tree > div,
+.ao-rows {
+  position: relative;
+}
+.ao-rows {
+  flex: 0 1 auto;
+  overflow: auto;
+}
+.ao-row-place {
+  position: absolute;
+  width: 0;
+  pointer-events: none;
+}
+.ao-tree-row {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-end: 8px;
+  cursor: default;
+}
+.ao-tree-row:hover {
+  background: var(--hover);
+}
+.ao-tree-row[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ao-tree-row[data-hidden] {
+  color: var(--ink-3);
+}
+.ao-tree-row .ao-input {
+  flex: 1;
+  height: 24px;
+}
+.ao-tree-fold {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ao-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ao-tree-name[data-own] {
+  color: var(--ink-3);
+  font-style: italic;
+}
+.ao-slides {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 14px 14px;
+  overflow: auto;
+}
+.ao-slides ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ao-slides li {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-s);
+}
+.ao-slides li:hover {
+  background: var(--hover);
+}
+.ao-slides li[aria-current="true"] {
+  background: var(--accent-soft);
+}
+.ao-slide-name {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 6px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ao-slide-name span {
+  display: inline-block;
+  min-width: 20px;
+  color: var(--ink-3);
+}
+.ao-stage {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: clip;
+  background: var(--desk);
+  outline: none;
+  user-select: none;
+}
+.ao-stage-screen,
+.ao-stage-layer {
+  position: absolute;
+  inset: 0;
+}
+.ao-stage-screen {
+  /* Keeps the cover under the notes and the bar. */
+  z-index: 0;
+}
+.ao-stage-cover {
+  position: absolute;
+  z-index: 3;
+  box-shadow: 0 0 0 400vmax var(--desk);
+}
+.ao-stage-empty {
+  margin: 40vh auto 0;
+  text-align: center;
+}
+.ao-stage-notes {
+  position: absolute;
+  inset: auto 0 64px;
+  width: min(720px, calc(100% - 32px));
+  max-height: 30vh;
+  margin: 0 auto;
+  padding: 12px 16px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--lift);
+  font-size: 16px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.ao-stage-bar {
+  position: absolute;
+  inset: auto 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--lift);
+  opacity: 0.75;
+}
+.ao-stage-bar:hover,
+.ao-stage-bar:focus-within {
+  opacity: 1;
+}
+.ao-stage-bar output {
+  min-width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ao-stage .ao-board-frame {
+    animation: ao-appear 250ms ease-out;
+  }
+  @keyframes ao-appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+/* Nothing on a slide can be pressed, so buttons on it would only be in the way. */
+.ao-stage-screen :is(.ao-board-card, .ao-board-link) {
+  display: none;
+}
+
+/* Other people on the board */
+@property --x {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --y {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.ao-board-middle {
+  position: relative;
+}
+.ao-others {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  overflow: clip;
+  pointer-events: none;
+}
+.ao-others[data-laser] {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+/* A pointer moves over the board, not over the screen, so panning does not make it swim. */
+.ao-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  transform: translate(
+    calc((var(--x) - var(--left)) * var(--zoom) * 1px),
+    calc((var(--y) - var(--top)) * var(--zoom) * 1px)
+  );
+  transition:
+    --x 110ms linear,
+    --y 110ms linear;
+}
+.ao-pointer[data-via="agent"] {
+  transition-duration: 500ms;
+}
+.ao-pointer svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: -2px;
+  fill: currentColor;
+  stroke: #fff;
+}
+.ao-pointer span,
+.ao-chosen-by b,
+.ao-board-chip {
+  height: 18px;
+  max-width: 200px;
+  padding: 0 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ao-pointer span {
+  margin-top: 14px;
+}
+.ao-chosen-by {
+  position: absolute;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+.ao-chosen-by[data-line] {
+  border: 0;
+}
+.ao-chosen-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linejoin: round;
+  opacity: 0.4;
+}
+.ao-chosen-by b {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+}
+.ao-lasers {
+  position: absolute;
+  inset: 0;
+}
+.ao-reaction {
+  position: absolute;
+  font-size: 34px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  animation: ao-float 2.5s ease-out forwards;
+}
+@keyframes ao-float {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.6;
+  }
+  12% {
+    opacity: 1;
+    scale: 1.15;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -140px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ao-pointer {
+    transition: none;
+  }
+  .ao-reaction {
+    animation-name: ao-fade;
+  }
+}
+@keyframes ao-fade {
+  to {
+    opacity: 0;
+  }
+}
+.ao-following {
+  position: absolute;
+  inset: 0;
+  border: 3px solid;
+}
+.ao-following .ao-board-chip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  max-width: none;
+  border-radius: 0 0 6px 6px;
+  transform: translateX(-50%);
+}
+.ao-board-top {
+  position: absolute;
+  top: 26px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+/* The bar of a tool, such as the pens, takes the top of the board however many lines it needs. */
+.ao-board[data-bar] .ao-board-top {
+  top: auto;
+  bottom: 76px;
+}
+.ao-together-card,
+.ao-others-bar,
+.ao-vote-mark {
+  pointer-events: auto;
+  cursor: default;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.ao-together-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: var(--radius);
+}
+.ao-together-card input[type="number"],
+.ao-others-more input {
+  width: 64px;
+}
+.ao-timer {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ao-timer[data-up] {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.ao-vote-totals {
+  align-items: start;
+}
+.ao-vote-totals ol {
+  min-width: 160px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.ao-board-tools.ao-others-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  border: 0;
+  border-radius: var(--radius);
+}
+.ao-others-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--line);
+}
+.ao-others-more .ao-press[aria-label^="React"] {
+  font-size: 18px;
+}
+.ao-vote-mark {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: 14px;
+  white-space: nowrap;
+  transform: translate(-70%, -50%);
+}
+.ao-vote-mark b {
+  padding: 0 4px;
+}
+.ao-vote-mark b[data-first] {
+  color: var(--good);
+}
+.ao-vote-mark input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.ao-mention-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+.ao-mention-list .ao-press {
+  justify-content: start;
+}
+.ao-mention-list .ao-panel [role="tablist"] {
+  flex-wrap: nowrap;
+}
+.ao-panel [role="tab"] {
+  padding: 0 7px;
+}
+.ao-press[aria-selected="true"] {
+  background: var(--accent-soft);
+}
+.ao-said-by mark {
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ao-said-by mark[data-me] {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* Selection and canvas input */
+.ao-board-canvas,
+.ao-board-canvas:active {
+  cursor: default;
+}
+/* A cursor is handed down. Here that ends, or thousands of frames are looked at again whenever it changes. */
+.ao-world {
+  cursor: default;
+}
+/* What has a cursor of its own is named one by one for the same reason. */
+.ao-board-canvas[data-pans="yes"],
+.ao-board-canvas[data-pans="yes"]
+  :is(
+    .ao-board-frame,
+    .ao-board-grab,
+    .ao-board-link,
+    .ao-board-part,
+    .ao-line-hit,
+    .ao-line-label,
+    .ao-line-handle,
+    .ao-board-corner,
+    .ao-board-side,
+    .ao-board-dot,
+    .ao-board-rotate,
+    .ao-crop-part,
+    .ao-table-cells,
+    .ao-table-edge,
+    .ao-table-grip,
+    .ao-table-move,
+    .ao-task-middle,
+    .ao-task-end,
+    .ao-task-dot
+  ) {
+  cursor: grab;
+}
+.ao-board-canvas[data-pans="yes"]:active,
+.ao-board-canvas[data-pans="yes"]:active :is(.ao-board-frame, .ao-board-grab, .ao-line-hit, .ao-line-label) {
+  cursor: grabbing;
+}
+.ao-board-selection > .ao-board-around {
+  position: absolute;
+  inset: 0;
+  outline: 1px solid var(--accent);
+  pointer-events: none;
+}
+.ao-board-around > * {
+  pointer-events: auto;
+}
+.ao-board-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: #d6336c;
+}
+.ao-board-guides rect {
+  fill: rgb(31 94 255 / 8%);
+  stroke: var(--accent);
+}
+.ao-board-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  min-width: 210px;
+  max-height: calc(100vh - 8px);
+  overflow: auto;
+}
+.ao-board-menu > * + * {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+}
+.ao-board-menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  text-align: start;
+}
+.ao-board-menu button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--hover);
+  outline: 0;
+}
+.ao-board-menu button:disabled {
+  opacity: 0.38;
+}
+.ao-board-insert.ao-board-insert > * {
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0;
+  border: 0;
+  padding-top: 5px;
+}
+.ao kbd {
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+}
+.ao-board-shortcuts {
+  width: min(760px, calc(100vw - 32px));
+}
+.ao-board-shortcut-parts {
+  columns: 2 280px;
+  column-gap: 32px;
+}
+.ao-board-shortcut-parts section {
+  break-inside: avoid;
+  margin-bottom: 14px;
+}
+.ao-board-shortcut-parts h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.ao-board-shortcut-parts dl {
+  margin: 0;
+}
+.ao-board-shortcut-parts dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.ao-board-shortcut-parts dd {
+  display: flex;
+  flex: none;
+  align-self: start;
+  gap: 6px;
+  margin: 0;
+}
+.ao-board-shortcut-parts dd kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+}
+.ao-board-loop {
+  fill: rgb(31 94 255 / 8%);
+  stroke: var(--accent);
+  stroke-dasharray: 5 4;
+}
+.ao-place label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+}
+.ao-board-palette {
+  width: min(520px, calc(100vw - 32px));
+  margin-top: 12vh;
+  padding: 0;
+  overflow: hidden;
+}
+.ao-board-palette .ao-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  outline: 0;
+  font-size: 15px;
+}
+.ao-board-palette [role="listbox"] {
+  max-height: min(420px, 60vh);
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+}
+.ao-board-palette [role="option"] {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-s);
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+}
+.ao-board-palette [aria-selected="true"] {
+  background: var(--hover);
+}
+.ao-board-palette p {
+  margin: 0;
+  padding: 0 16px 16px;
+}
+
+/* Tables, charts, cards and schedules on the board */
+.ao-table,
+.ao-tasks {
+  position: absolute;
+  pointer-events: none;
+}
+.ao-table > *,
+.ao-task > * {
+  pointer-events: auto;
+}
+.ao-table-cells {
+  cursor: move;
+  touch-action: none;
+}
+.ao-table-cells[data-in] {
+  cursor: cell;
+}
+.ao-table > .ao-table-range {
+  position: absolute;
+  border: 2px solid var(--accent);
+  background: rgb(31 94 255 / 8%);
+  pointer-events: none;
+}
+.ao-table > .ao-table-field {
+  position: absolute;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  line-height: 1.34;
+  pointer-events: none;
+}
+.ao-table > .ao-table-field[data-writing] {
+  /* A table is light on a dark page as well. */
+  background: #ffffff;
+  color: #192738;
+  caret-color: auto;
+  box-shadow: 0 0 0 2px var(--accent);
+  pointer-events: auto;
+}
+.ao-table-edge,
+.ao-table-grip,
+.ao-table-line {
+  position: absolute;
+  touch-action: none;
+}
+.ao-table-edge[data-way="x"] {
+  top: 0;
+  width: 6px;
+  cursor: col-resize;
+}
+.ao-table-edge[data-way="y"] {
+  left: 0;
+  height: 6px;
+  cursor: row-resize;
+}
+.ao-table-edge:hover {
+  background: rgb(31 94 255 / 25%);
+}
+.ao-table-grip {
+  border-radius: 4px;
+  background: var(--line-2);
+  cursor: grab;
+}
+.ao-table-grip[data-way="x"] {
+  top: -10px;
+  height: 7px;
+}
+.ao-table-grip[data-way="y"] {
+  left: -10px;
+  width: 7px;
+}
+.ao-table-grip:hover,
+.ao-table-grip[data-on="true"] {
+  background: var(--accent);
+}
+.ao-table > .ao-table-line {
+  left: 0;
+  top: 0;
+  background: var(--accent);
+  pointer-events: none;
+}
+.ao-table-tools {
+  position: absolute;
+  top: calc(var(--away) * 1px);
+  left: 0;
+  /* As far to the left as it takes to be seen whole. Here 100% is its own width. */
+  transform: translateX(min(0px, max((8 - var(--left)) * 1px, (var(--room) - 8) * 1px - 100%)));
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: calc((var(--left) + var(--room) - 16) * 1px);
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--lift);
+  cursor: default;
+}
+.ao-table-tools[data-above] {
+  top: auto;
+  bottom: calc(var(--away) * 1px);
+}
+.ao-table-move {
+  padding: 0 6px;
+  color: var(--ink-3);
+  cursor: grab;
+  touch-action: none;
+}
+.ao-task {
+  position: absolute;
+}
+.ao-task > * {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  touch-action: none;
+}
+.ao-task-middle {
+  left: 0;
+  right: 0;
+  border-radius: 4px;
+  cursor: grab;
+}
+.ao-task-middle:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.ao-task-end {
+  width: 7px;
+  cursor: ew-resize;
+}
+.ao-task-end[data-side="start"] {
+  left: -2px;
+}
+.ao-task-end[data-side="end"] {
+  right: -2px;
+}
+.ao-task > .ao-task-dot {
+  left: calc(100% + 4px);
+  top: calc(50% - 6px);
+  bottom: auto;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.45;
+  cursor: crosshair;
+}
+.ao-task > .ao-task-dot:hover {
+  opacity: 1;
+}
+.ao-task-next {
+  position: absolute;
+  border: 2px dashed var(--accent);
+  border-radius: 4px;
+  background: rgb(31 94 255 / 12%);
+}
+.ao-task-next span,
+.ao-chart-tip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding: 3px 8px;
+  border-radius: var(--radius-s);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.ao-chart-tip {
+  bottom: auto;
+  z-index: 4;
+  transform: translate(-50%, -100%);
+}
+.ao-task-name {
+  position: absolute;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--accent);
+  pointer-events: auto;
+}
+.ao-board-wait {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-3);
+}
+.ao-board-wait .ao-board-cell {
+  flex: 0 0 48px;
+  min-width: 0;
+}
+.ao-board-task-lane {
+  display: flex;
+  grid-column: 2 / -1;
+  align-items: center;
+  justify-content: end;
+  color: var(--ink-3);
+}
+.ao-board-task-lane .ao-board-cell {
+  flex: 0 0 48px;
+  min-width: 0;
+}
+.ao-kanban-add {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  font-size: 12px;
+  white-space: nowrap;
+  transform-origin: right top;
+}
+.ao-kanban-add:hover {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+}
+.ao-drop-line {
+  position: absolute;
+  z-index: 2;
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.ao-board-series {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ao-field > .ao-board-cell {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+}
+
+/* Text, tags and reactions */
+.ao-board-write {
+  display: contents;
+}
+div.ao-board-writing {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* As the drawing sets its lines. */
+  line-height: normal;
+  tab-size: 4;
+  cursor: text;
+}
+.ao-board-writing a {
+  color: #1f5eff;
+  text-decoration: underline;
+}
+.ao-board-write-bar {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  width: 344px;
+  height: 38px;
+}
+.ao-board-write-bar .ao-colour {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.ao-board-write-bar .ao-input {
+  width: 220px;
+}
+.ao-board-part {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+.ao-board-pill {
+  border-radius: 999px;
+}
+.ao-board-pill:is([aria-pressed="true"], :hover:not(:disabled)) {
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1px;
+}
+.ao-board-notes {
+  align-items: end;
+}
+.ao-board-notes textarea {
+  width: 300px;
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.ao-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ao-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+}
+button.ao-tag:hover {
+  background: var(--hover);
+}
+.ao-tag > span:not(.ao-colour, .ao-quiet) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ao-tag > .ao-colour {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.ao-tag > input.ao-colour::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.ao-tag > input.ao-colour::-webkit-color-swatch {
+  border: 0;
+  border-radius: 3px;
+}
+.ao-tag > button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+.ao-tag > button:hover {
+  background: var(--press);
+}
+.ao-reactions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.ao-reactions .ao-press {
+  font-size: 16px;
+}
+
+/* What lies over the canvas makes room (told by attributes, since `:has` looks through the whole board at every change): finding for the bar of a tool, the timer for finding, and all for the map. */
+.ao-board[data-bar] .ao-find {
+  top: 68px;
+}
+.ao-board[data-finds] .ao-board-top {
+  top: auto;
+  bottom: 76px;
+}
+.ao-board[data-map]:is([data-finds], [data-bar]) .ao-board-top {
+  right: 208px;
+}
+.ao-board[data-map] .ao-others-bar {
+  max-width: calc(100% - 220px);
+}
+/* On a slide the bar is as quiet as the one of the slides, and above it where both do not fit side by side. */
+.ao-stage .ao-others-bar:not(:hover, :focus-within, :has([aria-pressed="true"])) {
+  opacity: 0.75;
+}
+@media (max-width: 1100px) {
+  .ao-stage .ao-others-bar {
+    bottom: 64px;
+  }
+}
+/* The colours of people are dark enough for white words. The white rim shows them on the dark canvas as well. */
+.ao-chosen-by:not([data-line]) {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 75%);
+}
+.ao-chosen-lines {
+  filter: drop-shadow(0 0 1px #fff);
+}
+.ao-following {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 75%);
+}
+.ao-board-offer {
+  position: absolute;
+  z-index: 4;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: auto;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.ao-board-offer:hover {
+  background: var(--hover);
+}
+
+/* For a screen reader, for the keyboard, and for people who set stronger colours. */
+.ao-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ao-board:focus {
+  outline: none;
+}
+.ao-panel > [role="tabpanel"] {
+  display: contents;
+}
+.ao-press[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ao-board-menu button:focus-visible:not(:disabled) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* Where the keys are while several rows are chosen. */
+.ao-tree:focus-visible .ao-tree-row[data-on] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-contrast: more) {
+  .ao {
+    --ink-2: var(--ink);
+    --ink-3: var(--ink);
+    --line: light-dark(#646b7d, #979eae);
+    --line-2: light-dark(#4b5263, #b4bac8);
+  }
+  .ao-press:disabled {
+    opacity: 0.6;
+  }
+}
+@media (forced-colors: active) {
+  /* The board is a drawing in its own colours, which are the content. */
+  .ao-board-canvas,
+  .ao-stage,
+  .ao-map,
+  .ao-colour {
+    forced-color-adjust: none;
+  }
+  .ao-board-canvas,
+  .ao-stage {
+    background-color: var(--desk);
+  }
+  /* What is on or chosen shows only by its background, and that is gone here. */
+  .ao
+    :is(.ao-press, .ao-tree-row, [role="option"], .ao-slides li, .aw-face):is(
+      [aria-pressed="true"],
+      [aria-checked="true"],
+      [aria-selected="true"],
+      [aria-current="true"]
+    ) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .ao :focus-visible {
+    outline-color: CanvasText;
+  }
+  /* A shadow is gone here as well, so what lies over the board needs a line around it. */
+  .ao-question,
+  .ao-shapes-all,
+  .ao-board-float,
+  .ao-find,
+  .ao-map,
+  .ao-board-menu,
+  .ao-table-tools,
+  .ao-board-write-bar,
+  .ao-board-offer,
+  .ao-chosen-bar,
+  .ao-together-card,
+  .ao-board-tools.ao-others-bar,
+  .ao-press[data-look="plain"] {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Phones, tablets and fingers. `data-room` says how much fits on the screen, `data-touch` that fingers are used. */
+.ao-board {
+  --covered: 0px;
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.ao-board :is(.ao-board-canvas, .ao-board-tools, .ao-chosen-bar, .ao-stage-bar) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* A finger that is still down when a menu opens under it would choose words in it. */
+.ao-board :is(button, summary, .ao-board-menu, .ao-board-float, .ao-find) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ao-board :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.ao-stage {
+  touch-action: none;
+}
+.ao-board-canvas {
+  min-width: 0;
+}
+.ao-chosen-place {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  container: chosen / inline-size;
+  pointer-events: none;
+}
+.ao-chosen-bar {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 8px);
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+.ao-touch-name {
+  position: fixed;
+  z-index: 60;
+  max-width: calc(100vw - 16px);
+  padding: 5px 10px;
+  border-radius: var(--radius-s);
+  background: var(--ink);
+  color: var(--paper);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+/* The bars of a phone are at its lower end, where the thumb is. */
+.ao-board[data-room="phone"] > .ao-board-tools {
+  z-index: 6;
+  order: 1;
+  flex-wrap: nowrap;
+  gap: 0;
+  justify-content: space-between;
+  padding: 3px 4px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--paper);
+}
+.ao-board[data-room="phone"] > .ao-board-tools > .ao-press {
+  flex: 0 1 44px;
+}
+.ao-board[data-room="phone"] > .ao-board-tools > .ao-spread {
+  display: none;
+}
+.ao-board[data-room="tablet"] > .ao-board-tools {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 4px 8px;
+}
+.ao-board[data-room="phone"] :is(.ao-board-float, .ao-board-diagrams) {
+  position: absolute;
+  top: auto;
+  right: 4px;
+  bottom: calc(100% + 4px + max(0px, var(--covered) - 52px));
+  left: 4px;
+  z-index: 7;
+  width: auto;
+  max-width: none;
+  max-height: min(60dvh, 100dvh - var(--covered) - 60px);
+  overflow: auto;
+  box-shadow: var(--lift);
+}
+.ao-board[data-room="tablet"] .ao-board-float:not(form) {
+  max-width: calc(100% - 24px);
+}
+.ao-board[data-room="tablet"]:has(.ao-panel) .ao-board-float {
+  max-width: calc(100% - 344px);
+}
+.ao-board[data-room="tablet"]:has(.ao-panel):has(.ao-board-float) .ao-find {
+  top: 124px;
+}
+.ao-board:not([data-room="wide"]) .ao-board-float:not(form) {
+  gap: 0;
+  padding: 3px;
+}
+.ao-board[data-room="tablet"] .ao-board-diagrams {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 8px;
+  left: 8px;
+  z-index: 7;
+  max-height: min(60dvh, 100dvh - var(--covered) - 120px);
+  box-shadow: var(--lift);
+}
+.ao-board[data-room="phone"] .ao-board-float .ao-input {
+  flex: 1 1 160px;
+  width: auto;
+}
+.ao-board-insert > .ao-shapes-all {
+  position: static;
+  width: auto;
+  padding: 8px 4px;
+  box-shadow: none;
+}
+.ao-board-insert > .ao-shapes-all .ao-press {
+  justify-content: center;
+  width: auto;
+  padding: 0;
+}
+.ao-board[data-room="phone"] .ao-board-insert:popover-open {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  width: auto;
+  height: auto;
+}
+.ao-board[data-room="phone"] .ao-board-insert > .ao-shapes-all {
+  grid-column: 1 / -1;
+}
+.ao-board-insert > [aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* The panel of a phone is a sheet under the board, and beside it on a tablet. */
+.ao-board[data-room="phone"] .ao-board-middle {
+  flex-direction: column;
+}
+.ao-board[data-room="phone"] .ao-over {
+  position: static;
+}
+.ao-board[data-room="phone"] .ao-panel {
+  z-index: 5;
+  flex: 0 1 auto;
+  width: auto;
+  max-height: min(56%, 100dvh - var(--covered) - 60px);
+  margin-bottom: max(0px, var(--covered) - 52px);
+  border-top: 1px solid var(--line-2);
+  border-radius: 14px 14px 0 0;
+  border-inline-start: 0;
+  box-shadow: var(--lift);
+}
+.ao-board[data-room="phone"] .ao-panel:has(.ao-outline) {
+  flex-basis: 56%;
+}
+.ao-board[data-room="tablet"] .ao-panel {
+  width: 320px;
+}
+.ao-board[data-room="tablet"] .ao-panel-head {
+  padding-inline: 4px;
+}
+.ao-board[data-room="tablet"] .ao-panel-head > .ao-sides {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.ao-board[data-room="tablet"] .ao-panel-head .ao-sides .ao-press {
+  padding-inline: 7px;
+}
+.ao-panel {
+  overscroll-behavior: contain;
+}
+
+/* What lies over the canvas gives way to what is used now. */
+.ao-board[data-room="phone"] :is(.ao-find, .ao-map) {
+  right: 8px;
+}
+.ao-board[data-room="phone"] .ao-find {
+  top: 8px;
+  width: calc(100% - 16px);
+}
+.ao-board[data-room="phone"] .ao-find .ao-row {
+  gap: 2px;
+}
+.ao-board[data-room="phone"] .ao-find output {
+  min-width: 44px;
+}
+.ao-board[data-room="phone"] .ao-find output:empty {
+  display: none;
+}
+.ao-board[data-room="phone"] .ao-board-tools.ao-others-bar {
+  bottom: 8px;
+  left: 8px;
+  flex-wrap: wrap;
+  max-width: calc(100% - 16px);
+  gap: 0;
+  padding: 2px;
+}
+.ao-board[data-room="phone"]:has(.ao-map) .ao-board-tools.ao-others-bar {
+  max-width: calc(100% - 208px);
+}
+.ao-others-more {
+  flex-wrap: wrap;
+}
+.ao-board[data-room="phone"] .ao-others-more {
+  padding: 2px;
+  border: 0;
+}
+.ao-board:not([data-room="wide"]):has(.ao-chosen-bar) .ao-others-bar,
+.ao-board[data-room="phone"]:has(> .ao-board-tools .ao-board-float, .ao-panel, .ao-board-write-bar)
+  :is(.ao-others-bar, .ao-map) {
+  display: none;
+}
+.ao-board[data-room="phone"] .ao-stage .ao-others-bar {
+  bottom: 72px;
+}
+/* Where it does not fit beside the map, it stands above it. */
+@container chosen (max-width: 700px) {
+  .ao-board:not([data-room="wide"]):has(.ao-map):not(:has(.ao-table-tools)) .ao-chosen-bar {
+    margin-bottom: 148px;
+  }
+}
+/* The bars of a table and of what is written need the lower end of the board. */
+.ao-board[data-touch]:not([data-room="wide"]):has(.ao-table-tools, .ao-board-write-bar) :is(.ao-map, .ao-others-bar) {
+  display: none;
+}
+.ao-board[data-room="phone"] .ao-board-top {
+  top: 26px;
+  bottom: auto;
+}
+.ao-board[data-room="phone"]:has(.ao-find) .ao-board-top {
+  top: 150px;
+}
+.ao-board:not([data-room="wide"]):has(.ao-map):has(.ao-find, .ao-board-float) .ao-board-top {
+  right: 12px;
+}
+.ao-board[data-room="phone"] .ao-following .ao-board-chip {
+  max-width: 100%;
+}
+
+/* Dialogs keep clear of the keyboard. */
+@media (max-width: 719px) {
+  .ao-question {
+    width: calc(100vw - 16px);
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    margin-top: 8px;
+    padding: 14px;
+  }
+  .ao-question.ao-board-palette {
+    margin-top: 8px;
+    padding: 0;
+  }
+  .ao-board-palette [role="listbox"] {
+    max-height: calc(100dvh - var(--covered, 0px) - 90px);
+  }
+  .ao-gallery-list {
+    height: calc(100dvh - var(--covered, 0px) - 190px);
+  }
+  .ao-templates {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+/* A finger needs 44 pixels. What looks smaller has a larger place around it that can be pressed. */
+.ao-board[data-touch] :is(.ao-press, .ao-press[data-look], .ao-sides .ao-press, .ao-board-menu button) {
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+}
+.ao-board[data-touch] .ao-board-palette [role="option"] {
+  min-height: 44px;
+}
+/* With keys, Escape closes the list of actions. */
+.ao-palette-top {
+  display: flex;
+}
+.ao-board:not([data-touch]) .ao-palette-top > .ao-press {
+  display: none;
+}
+.ao-board[data-touch] :is(.ao-board-menu, .ao-board-palette, .ao-board-write-bar) kbd {
+  display: none;
+}
+.ao-board[data-touch] :is(.ao-input, .ao-look-row .ao-input, .ao-board-cell, .ao-tree-row .ao-input) {
+  height: auto;
+  min-height: 44px;
+  font-size: 16px;
+}
+.ao-board[data-touch] .ao-board-menu {
+  max-height: calc(100dvh - 8px);
+  overscroll-behavior: contain;
+}
+.ao-board[data-touch] .ao-board-menu button {
+  align-items: center;
+}
+.ao-board[data-touch] :is(.ao-colour, .ao-pen-any, .ao-look .ao-colour, .ao-board-write-bar .ao-colour) {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: 7px;
+}
+.ao-board[data-touch] :is(input.ao-colour, .ao-look input.ao-colour, .ao-pen-any) {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 7px;
+  border: 0;
+  background-clip: content-box;
+}
+.ao-board[data-touch] input[type="range"] {
+  min-height: 44px;
+}
+.ao-board[data-touch] :is(.ao-look-row, .ao-board-float, .ao-pair > .ao-sides) {
+  flex-wrap: wrap;
+}
+.ao-board[data-touch] .ao-tag > button {
+  width: 32px;
+  height: 44px;
+}
+.ao-board[data-touch] .ao-tree-fold {
+  width: 44px;
+  height: 100%;
+}
+.ao-board[data-touch] :is(input[type="checkbox"], input[type="radio"]) {
+  width: 22px;
+  height: 22px;
+}
+.ao-board[data-touch] :is(label:has(> [type="checkbox"], > [type="radio"]), summary) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.ao-board[data-touch] .ao-said-buttons,
+.ao-board[data-touch] .ao-map > [title] {
+  opacity: 1;
+}
+.ao-board[data-touch]
+  :is(
+    .ao-colour,
+    .ao-board-corner,
+    .ao-board-dot,
+    .ao-board-rotate,
+    .ao-board-pin,
+    .ao-board-link,
+    .ao-board-pill,
+    .ao-table-edge,
+    .ao-table-grip,
+    .ao-task-end,
+    .ao-task-dot,
+    .ao-kanban-add
+  )::after {
+  position: absolute;
+  inset: -8px;
+  content: "";
+}
+/* Most of the place of a corner is outside, so that a small frame can still be taken by its middle. */
+.ao-board[data-touch] .ao-board-corner[data-corner="nw"]::after {
+  inset: -30px -6px -6px -30px;
+}
+.ao-board[data-touch] .ao-board-corner[data-corner="ne"]::after {
+  inset: -30px -30px -6px -6px;
+}
+.ao-board[data-touch] .ao-board-corner[data-corner="sw"]::after {
+  inset: -6px -6px -30px -30px;
+}
+.ao-board[data-touch] .ao-board-corner[data-corner="se"]::after {
+  inset: -6px -30px -30px -6px;
+}
+.ao-board[data-touch] :is(.ao-board-dot, .ao-task > .ao-task-dot) {
+  opacity: 0.8;
+}
+.ao-board[data-touch] :is(.ao-board-dot, .ao-task-dot)::after {
+  inset: -17px;
+}
+.ao-board[data-touch] .ao-board-rotate::after {
+  inset: -16px;
+}
+.ao-board[data-touch] .ao-board-pin::after {
+  inset: -12px;
+}
+.ao-board[data-touch] :is(.ao-board-link, .ao-board-pill, .ao-kanban-add)::after {
+  inset: -11px;
+}
+/* The edges and grips of a table are pressed above it and on its left, and not over the words in its cells. */
+.ao-board[data-touch] .ao-table > .ao-table-edge {
+  pointer-events: none;
+}
+.ao-board[data-touch] .ao-table > .ao-table-edge::after {
+  pointer-events: auto;
+}
+.ao-board[data-touch] .ao-table-edge[data-way="x"]::after {
+  inset: -44px -10px auto;
+  height: 44px;
+}
+.ao-board[data-touch] .ao-table-edge[data-way="y"]::after {
+  inset: -10px auto -10px -44px;
+  width: 44px;
+}
+.ao-board[data-touch] .ao-table-grip[data-way="x"]::after {
+  inset: -34px 0 0;
+}
+.ao-board[data-touch] .ao-table-grip[data-way="y"]::after {
+  inset: 0 0 0 -34px;
+}
+.ao-board[data-touch] .ao-task-end[data-side="start"]::after {
+  inset: -2px 0 -2px -37px;
+}
+.ao-board[data-touch] .ao-task-end[data-side="end"]::after {
+  inset: -2px -8px -2px 0;
+}
+.ao-board[data-touch] .ao-task > .ao-task-dot {
+  left: calc(100% + 22px);
+}
+
+/* The bars of what is written lie right above the keyboard, or above the bar of the board. */
+.ao-board[data-touch] :is(.ao-board-write-bar, .ao-table-tools) {
+  position: fixed;
+  z-index: 8;
+  top: auto;
+  right: 0;
+  bottom: var(--covered);
+  left: 0;
+  transform: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  height: auto;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.ao-board[data-touch] .ao-table-tools {
+  bottom: max(var(--covered), 74px);
+}
+.ao-board[data-room="phone"][data-touch] .ao-table-tools {
+  bottom: max(var(--covered), 122px);
+}
+.ao-board[data-touch] .ao-table-move {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.ao-board[data-short] :is(.ao-board-writing, .ao-line-writing, .ao-table > .ao-table-field, .ao-task-name) {
+  position: fixed;
+  z-index: 60;
+  inset: var(--seen-top) 0 auto 0 !important;
+  width: auto !important;
+  max-width: none;
+  height: max(var(--seen), 26px) !important;
+  padding: 0 10px !important;
+  border-width: 1px;
+  overflow: auto;
+  font-size: 16px !important;
+  line-height: 24px !important;
+  text-align: start;
+  transform: none !important;
+  /* Safari paints its own bars in the colour of what is fixed at the top. */
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+.ao-board[data-short] :is(.ao-board-write-bar, .ao-table-tools) {
+  display: none;
+}
+/* Safari keeps its own low lists whatever their height should be. */
+@media (pointer: coarse) {
+  .ao select {
+    padding-inline-end: 28px;
+    appearance: none;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-position:
+      right 16px center,
+      right 11px center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+  }
+}
+/* What an empty board offers needs the place of the bar for people together, which nobody misses there. */
+.ao-board[data-room="phone"] {
+  --start: 18%;
+}
+.ao-board:not([data-room="wide"]):has(.ao-start) .ao-others-bar {
+  display: none;
+}
+@media (max-height: 560px) {
+  .ao-start > :is(p, .ao-templates) {
+    display: none;
+  }
+}
+/* A phone zooms the whole page to a field with smaller letters. */
+.ao-board[data-touch] :is(.ao-line-writing, .ao-task-name) {
+  font-size: 16px !important;
+}
+.ao-board[data-touch] .ao-link-words {
+  min-height: 44px;
+}
+.ao-board[data-touch] .ao-board-write-bar {
+  gap: 0;
+}
+.ao-board[data-touch] .ao-board-write-bar .ao-input {
+  flex: 1;
+}
+
+/* Formulas and merged cells. The bars beside a table name its columns and rows while its cells are chosen. */
+.ao-table[data-in] .ao-table-grip {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1;
+  user-select: none;
+}
+.ao-table[data-in] .ao-table-grip[data-way="x"] {
+  top: -19px;
+  height: 16px;
+}
+.ao-table[data-in] .ao-table-grip[data-way="y"] {
+  left: -29px;
+  width: 26px;
+}
+.ao-table[data-in] .ao-table-grip:is(:hover, [data-on="true"]) {
+  color: #ffffff;
+}
+.ao-table > .ao-formula-hint {
+  position: absolute;
+  z-index: 4;
+  max-width: 320px;
+  width: max-content;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  font-size: 12px;
+  pointer-events: none;
+}
+.ao-table > .ao-lost-words {
+  position: absolute;
+  z-index: 5;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  gap: 8px;
+  width: 280px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  font-size: 13px;
+}
+.ao-lost-words p {
+  margin: 0;
+}
+
+/* Private notes lie on the board where they will be, and nothing of what others wrote is on this page. */
+.ao-private {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid #cbd2db;
+  border-radius: 2px;
+  line-height: 1.25;
+}
+.ao-private[data-whose="theirs"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px dashed var(--ink-3);
+  background: repeating-linear-gradient(45deg, var(--paper) 0 8px, var(--hover) 8px 16px);
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+}
+.ao-private[data-whose="mine"] {
+  background: #ffe27a;
+  color: #192738;
+}
+.ao-private > button[data-private] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  touch-action: none;
+}
+.ao-private > button[data-private]:is(:hover, :focus-visible) {
+  outline: 2px solid var(--accent);
+}
+.ao-private-mark {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.ao-private-mark[data-wrong] {
+  max-width: 260px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  white-space: normal;
+}
+.ao-private > .ao-press {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  opacity: 0;
+}
+.ao-private:is(:hover, :focus-within) > .ao-press,
+.ao-board[data-touch] .ao-private > .ao-press {
+  opacity: 1;
+}
+.ao-board[data-touch] .ao-private > .ao-press {
+  top: -22px;
+  right: -22px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.ao-private-field {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  padding: 8px;
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  outline: none;
+  background: #ffe27a;
+  color: #192738;
+  font-family: inherit;
+  line-height: 1.25;
+  text-align: center;
+  resize: none;
+}
+.ao-private-field::placeholder {
+  color: #4b5263;
+}
+/* A board with private notes on it is not empty any more. */
+.ao-board:has(.ao-private, .ao-private-field) :is(.ao-board-empty, .ao-start) {
+  display: none;
+}
+
+/* What differs from another version */
+.ao-board-mark {
+  position: absolute;
+  z-index: 1;
+  border: 2px solid #d9822b;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.ao-board-mark[data-kind="added"] {
+  border-color: var(--good);
+}
+.ao-board-mark[data-kind="removed"] {
+  border: 2px dashed var(--bad);
+  background: rgb(180 35 24 / 6%);
+  overflow: hidden;
+}
+.ao-board-mark > span {
+  display: block;
+  padding: 2px 6px;
+  color: var(--bad);
+  font-size: 11.5px;
+}
+.ao-board-mark[data-connector] {
+  border-color: transparent;
+  background: rgb(217 130 43 / 10%);
+}
+.ao-board-mark[data-connector][data-kind="added"] {
+  background: rgb(46 125 80 / 10%);
+}
+.ao-board-mark[data-connector][data-kind="removed"] {
+  background: rgb(180 35 24 / 10%);
+}
+
+/* Formulas, themes and flipping. */
+.ao-formula {
+  width: 340px;
+  max-width: calc(100% - 24px);
+}
+.ao-formula-view {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 100%;
+  min-height: 72px;
+  max-height: 160px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--canvas, transparent);
+}
+.ao-formula-view svg {
+  max-width: 100%;
+}
+.ao-formula-view span {
+  opacity: 0.7;
+}
+.ao-formula-view p {
+  margin: 0;
+}
+.ao-board-float.ao-formula textarea {
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  font-family: ui-monospace, monospace;
+  resize: vertical;
+}
+.ao-formula-parts {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.ao-formula-parts .ao-press {
+  justify-content: center;
+  min-width: 32px;
+  padding: 0 4px;
+}
+
+.ao-themes > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0;
+}
+.ao-themes .ao-press {
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  height: auto;
+  padding: 6px 8px;
+  text-align: start;
+  white-space: normal;
+  border: 1px solid light-dark(rgb(128 128 128 / 40%), rgb(255 255 255 / 25%));
+}
+.ao-themes .ao-press[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+.ao-themes p {
+  margin: 0;
+}
+.ao-theme-colours {
+  display: flex;
+  flex: none;
+}
+.ao-theme-colours i {
+  width: 9px;
+  height: 20px;
+  forced-color-adjust: none;
+}
+
+/* Placing something new */
+.ao-place-shown {
+  fill: rgb(31 94 255 / 6%);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.ao-place-shown * {
+  vector-effect: non-scaling-stroke;
+}
+.ao-place-bar {
+  gap: 4px;
+}
+.ao-place-bar p {
+  margin: 0;
+  padding: 0 8px;
+}
+.ao-place-bar span {
+  color: var(--ink-2);
+}
+.ao-board:has(.ao-line-pad) :is(.ao-start, .ao-board-empty) {
+  display: none;
+}
+.ao-board-writing[data-empty]::before {
+  content: attr(data-hint);
+  /* The cursor stands in the same line. */
+  display: block;
+  height: 0;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.ao-board-series > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ao-board-series > div > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.ao-own-theme {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ao-own-theme label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ao-own-theme .ao-input {
+  flex: none;
+  width: 60%;
+}
+.ao-own-theme-sample {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: #ffffff;
+  border-radius: var(--radius-s);
+  forced-color-adjust: none;
+}
+.ao-own-theme-sample span {
+  flex: 1;
+  padding: 6px 0;
+  text-align: center;
+  border: 1px solid;
+  border-radius: 6px;
+}
+.ao-own-theme p:empty {
+  display: none;
+}
+
+.ao-branches {
+  display: contents;
+}
+.ao-branch {
+  position: absolute;
+  z-index: 1;
+}
+.ao-branch[data-pulled] {
+  z-index: 3;
+  opacity: 0.7;
+  border-radius: 10px;
+  background: var(--accent-soft, rgb(31 94 255 / 14%));
+  pointer-events: none;
+}
+.ao-branch > button:first-child {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.ao-branch > button:first-child:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ao-branch-tools {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.ao-branch[data-way="left"] > .ao-branch-tools {
+  right: 100%;
+  left: auto;
+  flex-direction: row-reverse;
+}
+.ao-branch[data-way="down"] > .ao-branch-tools {
+  top: 100%;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  justify-content: center;
+}
+.ao-branch-fold,
+.ao-branch-more {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 16px;
+  line-height: 20px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ao-branch-fold {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+.ao-branch:focus-within .ao-branch-tools > button,
+.ao-branch:hover .ao-branch-tools > button {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ao-branch[data-pulled] .ao-branch-tools > button {
+  opacity: 0;
+}
+.ao-branch .ao-branch-tools > .ao-branch-fold[data-folded] {
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  opacity: 1;
+  pointer-events: auto;
+}
+.ao-branch-fold[data-folded]::after {
+  position: absolute;
+  inset: -5px;
+  content: "";
+}
+.ao-branch-name {
+  position: absolute;
+  z-index: 4;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.ao-branch-to {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.ao-branch-to[data-line] {
+  border: 0;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.ao-branch-first {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* The speaker notes stand above the small bar where that stands above the bar of the slides. */
+@media (max-width: 1100px) {
+  .ao-stage-notes {
+    bottom: 116px;
+  }
+}
+.ao-board[data-room="phone"] .ao-stage-notes {
+  bottom: 128px;
+}
+
+/* A crop on the board itself */
+.ao-cropping {
+  position: absolute;
+  z-index: 3;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.ao-cropping img {
+  position: absolute;
+  max-width: none;
+}
+.ao-cropping > img {
+  opacity: 0.35;
+}
+.ao-cropping-part {
+  position: absolute;
+  outline: 2px solid var(--accent);
+}
+.ao-cropping-part > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ao-cropping-side {
+  position: absolute;
+  padding: 0;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--paper);
+  touch-action: none;
+}
+.ao-cropping-side:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ao-cropping-side[data-side="n"],
+.ao-cropping-side[data-side="s"] {
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 10px;
+  cursor: ns-resize;
+}
+.ao-cropping-side[data-side="e"],
+.ao-cropping-side[data-side="w"] {
+  top: calc(50% - 14px);
+  width: 10px;
+  height: 28px;
+  cursor: ew-resize;
+}
+.ao-cropping-side[data-side="n"] {
+  top: -5px;
+}
+.ao-cropping-side[data-side="s"] {
+  bottom: -5px;
+}
+.ao-cropping-side[data-side="e"] {
+  right: -5px;
+}
+.ao-cropping-side[data-side="w"] {
+  left: -5px;
+}
+.ao-board[data-touch] .ao-cropping-side::after {
+  position: absolute;
+  inset: -16px;
+  content: "";
+}
+
+.ao-board-series > div > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A form hangs under the toolbar and would cover what went wrong with it. */
+.ao-board:has(.ao-board-float, .ao-board-diagrams) > .ao-wrong {
+  order: -1;
+}
+
+/* While something gets another size, how large it is. */
+.ao-board-selection > .ao-board-size {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* The outline can lock and hide. What is locked or hidden always shows it. */
+.ao-tree-name + .ao-tree-mark,
+.ao-tree-row > .ao-input + .ao-tree-mark {
+  margin-inline-start: auto;
+}
+.ao-tree-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-3);
+  opacity: 0;
+}
+.ao-tree-row:hover .ao-tree-mark,
+.ao-tree-row[data-on] .ao-tree-mark,
+.ao-board[data-touch] .ao-tree-mark,
+.ao-tree-mark[data-on] {
+  opacity: 1;
+}
+.ao-tree-mark[data-on] {
+  color: var(--ink);
+}
+.ao-tree-mark:hover {
+  background: var(--press);
+}
+.ao-board[data-touch] .ao-tree-mark {
+  width: 44px;
+  height: 100%;
+}
+.ao-dropper {
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--ink-2);
+}
+.ao-board:fullscreen {
+  background: var(--desk);
+}
+/* The list of shapes is long, so it scrolls under its search. */
+.ao-shapes-all {
+  width: 236px;
+  max-height: min(440px, 62vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ao-shapes-all > .ao-input {
+  position: sticky;
+  z-index: 1;
+  top: -10px;
+  width: 100%;
+}
+.ao-shapes-all > .ao-quiet {
+  margin: 0;
+}
+.ao-shapes-all > .ao-quiet:empty {
+  display: none;
+}
+
+.ao-board-insert > .ao-shapes-all {
+  width: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/* A board with a colour of its own. What is drawn on it keeps its colours in the dark, as in every export. */
+[data-ground="deep"] > svg,
+[data-ground="deep"] :is(.ao-world, .ao-stage-layer, .ao-line-writing, .ao-board-pad, .ao-board-faded) {
+  color-scheme: light;
+}
+.ao-stage-screen[data-ground] {
+  background-color: var(--desk);
+}
+.ao-ground {
+  display: grid;
+  gap: 8px;
+}
+.ao-ground p {
+  margin: 0;
+}
+.ao-ground [aria-label="Usual background"] {
+  background: radial-gradient(var(--line-2) 1px, transparent 1px) 0 0 / 5px 5px var(--desk);
+}
+
+/* What opens from the bar of a table: its looks and its filter. */
+.ao-cell-looks {
+  position: fixed;
+  inset: auto;
+  width: 264px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+.ao-cell-looks:not(:popover-open) {
+  display: none;
+}
+.ao-cell-looks .ao-look-row {
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 30px;
+}
+.ao-cell-looks .ao-look-row > span {
+  flex: none;
+  width: 56px;
+}
+.ao-cell-looks .ao-input {
+  width: 64px;
+  height: 28px;
+}
+.ao-cell-looks .ao-press {
+  padding: 0 6px;
+}
+.ao-look-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.ao-cell-looks .ao-field .ao-input,
+.ao-filter-test .ao-input {
+  width: 100%;
+}
+.ao-filter-test {
+  display: grid;
+  gap: 6px;
+}
+.ao-table-hidden {
+  opacity: 0.55;
+}
+
+/* The names of the tabs are longer in other languages, and the button that closes the panel stays in sight. */
+.ao-panel-head > .ao-sides {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.ao-board:not([data-room="phone"]) .ao-panel-head .ao-press[role="tab"] {
+  padding-inline: 4px;
+}
+
+/* The bar of a table is wider than a narrow window, also without fingers. */
+.ao-board[data-room="phone"]:not([data-touch]) .ao-table-tools {
+  position: fixed;
+  z-index: 8;
+  inset: auto 0 60px;
+  transform: none;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+}
+.ao-board[data-room="phone"]:has(.ao-table-tools) :is(.ao-map, .ao-others-bar) {
+  display: none;
+}
+
+/* Names are longer in some languages than in English. */
+.ao-cell-looks {
+  width: 288px;
+  max-width: calc(100vw - 16px);
+}
+.ao-cell-looks .ao-look-row > span {
+  width: auto;
+  min-width: 56px;
+}
+.ao-panel .ao-look-row:has(.ao-colour) {
+  flex-wrap: wrap;
+}
+.ao-board[data-room="phone"] .ao-panel .ao-board-fields label:not(:has(textarea, input[type="checkbox"])) {
+  flex-basis: 140px;
 }

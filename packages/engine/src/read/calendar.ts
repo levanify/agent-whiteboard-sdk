@@ -3,7 +3,7 @@ import type { SessionEvent } from '../kernel/changes/local-session.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { atLeast, type Role, roles } from '../kernel/define/role.ts'
 import { type CalendarInput, invalidCalendar, ordinal, resizePlan, validRange } from '../model/calendar.ts'
-import { ancestry, type BoardReader } from '../model/frame.ts'
+import { ancestry, type BoardReader, heldBy } from '../model/frame.ts'
 import { objectId } from '../model/spatial-index.ts'
 
 interface Session {
@@ -31,8 +31,8 @@ export function schedule(session: Session, id: string, role: () => Role | undefi
       return denied()
     const chain = ancestry(session.reader, frame.data)
     if (isRefusal(chain) || chain.some((item) => item.hidden)) return denied()
-    if (edit && chain.some((item) => item.locked))
-      return refuse('locked', 'Unlock the calendar frame and its ancestors')
+    const held = edit ? heldBy(chain) : undefined
+    if (held !== undefined) return held
     return chain.at(-1)?.calendar ?? denied()
   }
   function visible(first: string, last: string) {

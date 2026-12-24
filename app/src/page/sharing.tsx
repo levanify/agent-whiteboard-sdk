@@ -1,11 +1,16 @@
 import { roles } from '@agent-whiteboard/engine'
-import { Press } from '@agent-whiteboard/react'
+import { Press, perLanguage, phrase } from '@agent-whiteboard/react'
 import { type ReactNode, useState } from 'react'
-import { CopyField, Dialog, Form, useAction, Wrong } from './parts.tsx'
+import { CopyField, Dialog, day, Form, useAction, Wrong } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
 import { ask, invited, members, nothing } from './server.ts'
 
-const may = { viewer: 'can look', commenter: 'can comment', editor: 'can edit', owner: 'owns it' } as const
+const may = perLanguage(() => ({
+  viewer: phrase('can look'),
+  commenter: phrase('can comment'),
+  editor: phrase('can edit'),
+  owner: phrase('owns it'),
+}))
 export function Sharing({
   board,
   me,
@@ -28,7 +33,7 @@ export function Sharing({
       await people.refresh()
     })
   return (
-    <Dialog title="Share" close={close}>
+    <Dialog title={phrase('Share')} close={close}>
       {isOwner ? (
         <Form
           onSend={(fields, form) => {
@@ -41,10 +46,10 @@ export function Sharing({
               type="email"
               className="ao-input aw-title"
               required
-              aria-label="Email address"
-              placeholder="Email address"
+              aria-label={phrase('Email address')}
+              placeholder={phrase('Email address')}
             />
-            <select name="role" className="ao-input" aria-label="Access" defaultValue="editor">
+            <select name="role" className="ao-input" aria-label={phrase('Access')} defaultValue="editor">
               {roles.map((role) => (
                 <option key={role} value={role}>
                   {may[role]}
@@ -52,29 +57,29 @@ export function Sharing({
               ))}
             </select>
             <button type="submit" className="ao-press" data-look="main" disabled={action.busy}>
-              Share
+              {phrase('Share')}
             </button>
           </span>
         </Form>
       ) : null}
       {invite === undefined ? null : (
-        <CopyField label="They have no account yet. Send them this link, which works for 14 days" value={invite} />
+        <CopyField
+          label={phrase('They have no account yet. Send them this link, which works for 14 days')}
+          value={invite}
+        />
       )}
       <Wrong error={action.error ?? error} />
       <ul className="aw-boards">
         {value?.members.map(({ id, name, email, role }) => (
           <li key={id}>
             <span>
-              <b>
-                {name}
-                {id === me ? ' (you)' : ''}
-              </b>
+              <b>{id === me ? phrase('{name} (you)', { name }) : name}</b>
               <span>{email}</span>
             </span>
             {isOwner && id !== me ? (
               <select
                 className="ao-input"
-                aria-label={`Access of ${name}`}
+                aria-label={phrase('Access of {name}', { name })}
                 value={role}
                 onChange={(event) => void give(email, event.currentTarget.value)}
               >
@@ -89,7 +94,8 @@ export function Sharing({
             )}
             {isOwner && id !== me ? (
               <Press
-                says="Remove"
+                says={phrase('Remove')}
+                whole={phrase('Remove {name}', { name })}
                 onPress={() =>
                   void action.run(async () => {
                     await ask('DELETE', `${path}/${id}`, nothing)
@@ -98,6 +104,26 @@ export function Sharing({
                 }
               />
             ) : null}
+          </li>
+        ))}
+        {value?.invites.map(({ email, role, expires }) => (
+          <li key={email}>
+            <span>
+              <b>{email}</b>
+              <span>{phrase('Invited. The link works until {expires}', { expires: day(expires) })}</span>
+            </span>
+            <span className="ao-quiet">{may[role]}</span>
+            <Press
+              says={phrase('Take back')}
+              whole={phrase('Take back the invitation of {email}', { email })}
+              onPress={() =>
+                void action.run(async () => {
+                  await ask('DELETE', `/api/boards/${board}/invites`, nothing, { email })
+                  setInvite(undefined)
+                  await people.refresh()
+                })
+              }
+            />
           </li>
         ))}
       </ul>

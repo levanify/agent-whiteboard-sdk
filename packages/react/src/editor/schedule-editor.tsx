@@ -1,93 +1,118 @@
 import type { CalendarInput } from '@agent-whiteboard/engine'
 import type { ReactNode } from 'react'
 import { IconPress, Press } from '../controls/press.tsx'
-import type { Controls, WorldFrame } from './frame-properties.tsx'
-import { CellField } from './table-editor.tsx'
+import { phrase } from '../language/phrase.ts'
+import { CellField } from './cell-field.tsx'
+import type { Command, Controls, WorldFrame } from './frame-properties.tsx'
+import { oneMore } from './work-actions.ts'
+
+/** A whole number that somebody typed, from 0. */
+const whole = (typed: string): number => Math.max(0, Math.round(Number(typed)) || 0)
 
 interface Input extends Controls {
   readonly frame: WorldFrame
   readonly plan: CalendarInput
-  readonly revision: number
 }
-export function ScheduleEditor({ frame, plan, revision, send }: Input): ReactNode {
+export function ScheduleEditor({ frame, plan, send }: Input): ReactNode {
   const { id } = frame,
     { tasks, links } = plan
-  const save = (next: Partial<CalendarInput>, says: string) =>
-    send([{ edit: 'setCalendar', id, calendar: { ...plan, ...next } }], says, revision)
+  const one = (edit: Command, says: string) => send([edit], says)
   const nameOf = (task: string) => tasks.find((one) => one.id === task)?.label ?? task
   return (
-    <section className="ao-panel-part" aria-label="Schedule">
-      <h3 className="ao-panel-title">Schedule</h3>
-      {tasks.map((task, at) => {
-        const change = (next: Partial<typeof task>) =>
-          save({ tasks: tasks.with(at, { ...task, ...next }) }, 'Change task')
-        // Moving a day also moves the tasks that wait for this one.
-        const move = (start: string, end: string) =>
-          send(
-            [{ edit: 'setCalendar', id, calendar: { kind: 'resize', id: task.id, start, end } }],
-            'Move task',
-            revision,
-          )
-        return (
-          <div key={task.id} className="ao-board-task-row">
+    <section className="ao-panel-part" aria-label={phrase('Schedule')}>
+      <h3 className="ao-panel-title">{phrase('Schedule')}</h3>
+      {tasks.map(({ id: task, label, start, end, lane }, at) => (
+        <div key={task} className="ao-board-task-row">
+          <CellField
+            key={label}
+            says={phrase('Task {at}', { at: at + 1 })}
+            value={label}
+            save={(label) => one({ edit: 'setTask', id, task, label }, 'Rename task')}
+          />
+          <span className="ao-board-task-lane">
+            {phrase('Row')}
             <CellField
-              key={task.label}
-              says={`Task ${at + 1}`}
-              value={task.label}
-              save={(label) => change({ label })}
-            />
-            <CellField
-              key={`s${task.start}`}
-              type="date"
-              says={`Start of ${task.label}`}
-              value={task.start}
-              save={(start) => move(start, task.end < start ? start : task.end)}
-            />
-            <CellField
-              key={`e${task.end}`}
-              type="date"
-              says={`End of ${task.label}`}
-              value={task.end}
-              save={(end) => move(task.start > end ? end : task.start, end)}
-            />
-            <IconPress
-              icon="bin"
-              says={`Delete ${task.label}`}
-              off={tasks.length === 1}
-              onPress={() =>
-                save(
-                  {
-                    tasks: tasks.toSpliced(at, 1),
-                    links: links.filter((link) => link.from !== task.id && link.to !== task.id),
-                  },
-                  'Delete task',
-                )
+              key={lane}
+              type="number"
+              says={phrase('Row of {label}', { label })}
+              value={String(lane + 1)}
+              save={(typed) =>
+                one({ edit: 'setTask', id, task, lane: Math.max(0, whole(typed) - 1) }, 'Move task to another row')
               }
             />
-          </div>
-        )
-      })}
-      {links.map((link) => (
-        <p key={`${link.from}/${link.to}`} className="ao-quiet">
-          {nameOf(link.to)} waits for {nameOf(link.from)}
+          </span>
+          <CellField
+            key={`s${start}`}
+            type="date"
+            says={phrase('Start of {label}', { label })}
+            value={start}
+            save={(start) => one({ edit: 'setTask', id, task, start, end: end < start ? start : end }, 'Move task')}
+          />
+          <CellField
+            key={`e${end}`}
+            type="date"
+            says={phrase('End of {label}', { label })}
+            value={end}
+            save={(end) => one({ edit: 'setTask', id, task, start: start > end ? end : start, end }, 'Move task')}
+          />
+          <IconPress
+            icon="bin"
+            says={phrase('Delete {label}', { label })}
+            off={tasks.length === 1}
+            onPress={() => one({ edit: 'deleteTask', id, task }, 'Delete task')}
+          />
+        </div>
+      ))}
+      {links.map(({ from, to, lag }) => (
+        <p key={`${from}/${to}`} className="ao-board-wait">
+          <span>{phrase('{to} waits for {from}, free days between', { to: nameOf(to), from: nameOf(from) })}</span>
+          <CellField
+            key={lag}
+            type="number"
+            says={phrase('Free days between {from} and {to}', { from: nameOf(from), to: nameOf(to) })}
+            value={String(lag)}
+            save={(typed) =>
+              one({ edit: 'linkTasks', id, from, to, lag: whole(typed) }, 'Change how long a task waits')
+            }
+          />
+          <IconPress
+            icon="close"
+            says={phrase('{to} no longer waits for {from}', { to: nameOf(to), from: nameOf(from) })}
+            onPress={() => one({ edit: 'unlinkTasks', id, from, to }, 'Unlink tasks')}
+          />
         </p>
       ))}
+      {tasks.length < 2 ? null : (
+        <label className="ao-field">
+          {phrase('Let a task wait')}
+          <select
+            className="ao-input"
+            value=""
+            onChange={(event) => {
+              const [from, to] = event.currentTarget.value.split('/')
+              if (from !== undefined && to !== undefined) one({ edit: 'linkTasks', id, from, to }, 'Link tasks')
+            }}
+          >
+            <option value="">{phrase('Choose two tasks')}</option>
+            {tasks.flatMap((from) =>
+              tasks
+                .filter((to) => to !== from && !links.some((link) => link.from === from.id && link.to === to.id))
+                .map((to) => (
+                  <option key={`${from.id}/${to.id}`} value={`${from.id}/${to.id}`}>
+                    {phrase('{to} waits for {from}', { to: to.label, from: from.label })}
+                  </option>
+                )),
+            )}
+          </select>
+        </label>
+      )}
       <Press
         icon="plus"
-        says="Task"
+        says={phrase('Task')}
         look="plain"
         onPress={() => {
-          const last = tasks.reduce((latest, task) => (task.end > latest ? task.end : latest), tasks[0]?.end ?? '')
-          const day = (after: number) => new Date(Date.parse(last) + after * 86_400_000).toISOString().slice(0, 10)
-          const lane = Math.max(...tasks.map((task) => task.lane)) + 1
-          const task = {
-            id: `r_${crypto.randomUUID().slice(0, 8)}`,
-            label: 'New task',
-            start: day(1),
-            end: day(2),
-            lane,
-          }
-          save({ tasks: [...tasks, task] }, 'Add task')
+          const more = oneMore(frame, [])
+          if (more !== undefined) send(more.edits, more.says)
         }}
       />
     </section>

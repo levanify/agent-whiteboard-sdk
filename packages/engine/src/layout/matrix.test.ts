@@ -79,12 +79,11 @@ test('rejects incomplete rows, duplicate keys, stale corners and locked edits', 
   expect(session.edit([patch])).toMatchObject({ refused: 'locked' })
 })
 
-test('refuses incompatible source columns and text replacing an active measure', () => {
+test('refuses to plot columns without numbers, and keeps text that is written in a plotted column', () => {
   const session = sample()
   expect(session.edit([{ ...plot, values: 'c_A' }])).toMatchObject({ refused: 'invalid' })
   expect(session.edit([{ ...plot, values: 'c_C' }])).toMatchObject({ refused: 'invalid' })
   value(session.edit([plot]))
-  const before = session.save()
-  expect(session.edit([{ ...patch, value: 'not a number' }])).toMatchObject({ refused: 'invalid' })
-  expect(session.save()).toEqual(before)
+  value(session.edit([{ ...patch, value: 'not a number' }]))
+  expect(session.reader?.frames.values().next().value?.matrix?.rows[0]?.cells).toEqual(['East', 'not a number', ''])
 })

@@ -1,5 +1,14 @@
 import { readFile } from 'node:fs/promises'
-import { fontFiles, isRefusal, type Refusal, roles, SentChange, SentUndo } from '@agent-whiteboard/engine'
+import {
+  boardFileLimit,
+  fontFiles,
+  isRefusal,
+  type Refusal,
+  rareFontFiles,
+  roles,
+  SentChange,
+  SentUndo,
+} from '@agent-whiteboard/engine'
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -8,23 +17,39 @@ import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import { apiFor } from './api.ts'
 import type { Boards } from './boards.ts'
+import { addFileRoutes } from './file-routes.ts'
 import { Line } from './line.ts'
 import type { Rooms } from './live.ts'
+import type { Looks } from './looks.ts'
 import { handleMcp } from './mcp.ts'
+import type { Meetings } from './meetings.ts'
 import type { Actor, People } from './people.ts'
-import { fontAt, svgOf } from './picture.ts'
+import { fontAt } from './picture.ts'
+import type { Previews } from './previews.ts'
 import { statusOf } from './refusals.ts'
+import type { SeenComments } from './seen-comments.ts'
+import type { Shelf } from './shelf.ts'
+import type { SavedTemplates } from './templates.ts'
+import { togetherFor } from './together.ts'
 import type { UploadShelf } from './uploads.ts'
+import type { Versions } from './versions.ts'
 
 export interface Parts {
   readonly people: People
   readonly boards: Boards
   readonly rooms: Rooms
+  readonly meetings: Meetings
   readonly uploads: UploadShelf
+  readonly looks: Looks
+  readonly templates: SavedTemplates
+  readonly shelf: Shelf
+  readonly seenComments: SeenComments
+  readonly previews: Previews
+  readonly versions: Versions
   /** The address people open, such as https://whiteboard.example.com. */
   readonly origin: string
 }
-type Env = { Variables: { actor: Actor } }
+export type Env = { Variables: { actor: Actor } }
 
 const cookie = 'agent_whiteboard'
 const name = z.string().trim().min(1).max(120),
@@ -34,7 +59,7 @@ const name = z.string().trim().min(1).max(120),
 const revision = z.coerce.number().int().nonnegative()
 
 export function createApp(parts: Parts): Hono<Env> {
-  const { people, boards, rooms, origin } = parts
+  const { people, boards, rooms, templates, shelf, seenComments, previews, versions, origin } = parts
   const app = new Hono<Env>()
   const secure = origin.startsWith('https:')
   const answer = (c: Context, result: object | undefined | Refusal) =>
@@ -65,10 +90,10 @@ export function createApp(parts: Parts): Hono<Env> {
       strictTransportSecurity: secure,
     }),
   )
-  const usual = bodyLimit({
-    maxSize: 12 * 1024 * 1024,
-    onError: (c) => c.json({ refused: 'too_large', message: 'Send less at a time' }, 413),
-  })
+  const atMost = (maxSize: number) =>
+    bodyLimit({ maxSize, onError: (c) => c.json({ refused: 'too_large', message: 'Send less at a time' }, 413) })
+  const usual = atMost(12 * 1024 * 1024),
+    boardFile = atMost(boardFileLimit)
   // Before we know who sends something, it waits in memory, so from others it has to be short.
   const fromOthers = bodyLimit({
     maxSize: 64 * 1024,
@@ -78,15 +103,22 @@ export function createApp(parts: Parts): Hono<Env> {
     const key = /^Bearer (.+)$/.exec(c.req.header('Authorization') ?? '')?.[1]
     return (key === undefined ? people.bySession(getCookie(c, cookie) ?? '') : people.byKey(key)) !== undefined
   }
-  app.use((c, next) => (c.req.method === 'GET' ? next() : (isKnown(c) ? usual : fromOthers)(c, next)))
+  app.use((c, next) => {
+    if (c.req.method === 'GET') return next()
+    return (!isKnown(c) ? fromOthers : c.req.path === '/api/board-files' ? boardFile : usual)(c, next)
+  })
   app.get('/healthz', (c) => c.text('ok'))
   app.all('/mcp', (c) => handleMcp(parts, c.req.raw))
+  app.use('/v1/*', async (c, next) => {
+    c.header('Cache-Control', 'no-store')
+    return next()
+  })
   app.route('/v1', apiFor(parts))
   app.get('/fonts/:file', async (c) => {
     const file = c.req.param('file')
-    if (!fontFiles.some((font) => font.file === file)) return c.notFound()
+    if (![...fontFiles, ...rareFontFiles].some((font) => font.file === file)) return c.notFound()
     return c.body(new Uint8Array(await readFile(fontAt(file))), 200, {
-      'Content-Type': 'font/ttf',
+      'Content-Type': file.endsWith('.otf') ? 'font/otf' : 'font/ttf',
       'Cache-Control': 'public, max-age=31536000, immutable',
     })
   })
@@ -112,13 +144,19 @@ export function createApp(parts: Parts): Hono<Env> {
   })
 
   app.use('/api/*', async (c, next) => {
-    const actor = people.bySession(getCookie(c, cookie) ?? '')
-    if (actor === undefined) return c.json({ refused: 'signed_out', message: 'Sign in first' }, 401)
+    const who = () => people.bySession(getCookie(c, cookie) ?? '')
+    // What is sent can take its time to arrive, and the session may have ended when it has.
+    if (who() !== undefined && c.req.method !== 'GET') await c.req.text()
+    const actor = who()
+    // A page that is still open for one person does not act for the next one who signs in to the same browser.
+    if (actor === undefined || (c.req.query('as') ?? actor.person.id) !== actor.person.id)
+      return c.json({ refused: 'signed_out', message: 'Sign in first' }, 401)
     c.set('actor', actor)
     return next()
   })
   app.post('/api/sign-out', (c) => {
     people.signOut(getCookie(c, cookie) ?? '')
+    rooms.sweep()
     deleteCookie(c, cookie, { path: '/', secure })
     return c.json({})
   })
@@ -138,9 +176,20 @@ export function createApp(parts: Parts): Hono<Env> {
     return c.json({})
   })
 
-  app.get('/api/boards', (c) =>
-    c.json({ boards: boards.list(c.get('actor')), deleted: boards.deleted(c.get('actor')) }),
-  )
+  app.get('/api/templates', (c) => c.json({ templates: templates.list(c.get('actor')) }))
+  app.get('/api/templates/:id', (c) => answer(c, templates.content(c.get('actor'), id(c))))
+  app.post('/api/templates', async (c) => {
+    const frames = z.array(z.string()).min(1).max(1_000)
+    const asked = await body(c, z.object({ board: z.string(), frames, title }))
+    const kept = templates.save(c.get('actor'), asked.board, asked.frames, asked.title)
+    return answer(c, isRefusal(kept) ? kept : { id: kept })
+  })
+  app.delete('/api/templates/:id', (c) => answer(c, templates.delete(c.get('actor'), id(c))))
+
+  app.get('/api/boards', (c) => {
+    const actor = c.get('actor')
+    return c.json({ boards: boards.list(actor), deleted: boards.deleted(actor), folders: shelf.folders(actor) })
+  })
   app.post('/api/boards', async (c) => {
     const made = boards.create(c.get('actor'), (await body(c, z.object({ title }))).title)
     return answer(c, isRefusal(made) ? made : { id: made })
@@ -157,13 +206,46 @@ export function createApp(parts: Parts): Hono<Env> {
   app.delete('/api/boards/:id', (c) => answer(c, boards.delete(c.get('actor'), id(c))))
   app.post('/api/boards/:id/bring-back', (c) => answer(c, boards.bringBack(c.get('actor'), id(c))))
   app.post('/api/boards/:id/duplicate', async (c) => {
-    const made = boards.duplicate(c.get('actor'), id(c), (await body(c, z.object({ title }))).title)
+    const asked = await body(c, z.object({ title, revision: revision.optional() }))
+    const made = boards.duplicate(c.get('actor'), id(c), asked.title, asked.revision)
     return answer(c, isRefusal(made) ? made : { id: made })
   })
+  app.delete('/api/trash/:id', (c) => answer(c, boards.deleteForever(c.get('actor'), id(c))))
+  app.get('/api/boards/:id/preview.svg', (c) => {
+    const role = boards.access(c.get('actor'), id(c))
+    if (isRefusal(role)) return answer(c, role)
+    return c.body(previews.preview(id(c)), 200, {
+      'Content-Type': 'image/svg+xml',
+      'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+    })
+  })
+  app.get('/api/search', async (c) =>
+    c.json({ found: await previews.search(c.get('actor'), c.req.query('text') ?? '') }),
+  )
+  app.put('/api/boards/:id/filed', async (c) => {
+    const asked = await body(c, z.object({ starred: z.boolean().optional(), folder: z.string().nullable().optional() }))
+    return answer(c, shelf.file(c.get('actor'), id(c), asked))
+  })
+  app.get('/api/boards/:id/seen-comments', (c) => answer(c, seenComments.mark(c.get('actor'), id(c))))
+  app.put('/api/boards/:id/seen-comments', async (c) => {
+    const { ids } = await body(c, z.object({ ids: z.array(z.string().max(200)).max(20_000) }))
+    return answer(c, seenComments.mark(c.get('actor'), id(c), ids))
+  })
+  app.post('/api/folders', async (c) =>
+    answer(c, shelf.addFolder(c.get('actor'), (await body(c, z.object({ name }))).name)),
+  )
+  app.patch('/api/folders/:id', async (c) =>
+    answer(c, shelf.renameFolder(c.get('actor'), id(c), (await body(c, z.object({ name }))).name)),
+  )
+  app.delete('/api/folders/:id', (c) => answer(c, shelf.removeFolder(c.get('actor'), id(c))))
 
   app.get('/api/boards/:id/members', (c) => {
     const role = boards.access(c.get('actor'), id(c))
-    return answer(c, isRefusal(role) ? role : { members: boards.members(id(c)) })
+    if (isRefusal(role)) return answer(c, role)
+    return answer(c, {
+      members: boards.members(id(c)),
+      ...(role === 'owner' ? { invites: people.invites(id(c)) } : {}),
+    })
   })
   app.post('/api/boards/:id/members', async (c) => {
     const asked = await body(c, z.object({ email, role: z.enum(roles) }))
@@ -178,6 +260,14 @@ export function createApp(parts: Parts): Hono<Env> {
     answer(c, boards.setMember(c.get('actor'), id(c), c.req.param('person'), undefined)),
   )
 
+  app.delete('/api/boards/:id/invites', async (c) => {
+    const asked = await body(c, z.object({ email })),
+      may = boards.access(c.get('actor'), id(c), 'owner')
+    if (isRefusal(may)) return answer(c, may)
+    people.takeInviteBack(asked.email, id(c))
+    return answer(c, undefined)
+  })
+
   app.post('/api/boards/:id/changes', async (c) => {
     const change = boards.change(c.get('actor'), id(c), await body(c, SentChange))
     return answer(c, isRefusal(change) ? change : { change })
@@ -188,33 +278,37 @@ export function createApp(parts: Parts): Hono<Env> {
   })
   app.get('/api/boards/:id/history', (c) => {
     const role = boards.access(c.get('actor'), id(c)),
-      before = c.req.query('before')
+      { before, by, byName } = c.req.query()
     if (isRefusal(role)) return answer(c, role)
-    return c.json({ changes: boards.history(id(c), before === undefined ? undefined : revision.parse(before)) })
+    const author = by === undefined || byName === undefined ? undefined : { by, byName }
+    return c.json({
+      changes: boards.history(id(c), { before: before === undefined ? undefined : revision.parse(before), author }),
+    })
+  })
+  app.get('/api/boards/:id/versions', (c) => {
+    const role = boards.access(c.get('actor'), id(c))
+    if (isRefusal(role)) return answer(c, role)
+    return c.json({ versions: versions.list(id(c)), authors: versions.authors(id(c)) })
+  })
+  app.get('/api/boards/:id/versions/:revision', (c) => {
+    const role = boards.access(c.get('actor'), id(c))
+    if (isRefusal(role)) return answer(c, role)
+    const old = boards.at(id(c), revision.parse(c.req.param('revision')))
+    return answer(c, isRefusal(old) ? old : { snapshot: new TextDecoder().decode(old.save()) })
+  })
+  app.put('/api/boards/:id/versions/:revision', async (c) => {
+    const asked = await body(c, z.object({ name: z.string().trim().max(120) }))
+    return answer(c, versions.name(c.get('actor'), id(c), revision.parse(c.req.param('revision')), asked.name))
   })
   app.post('/api/boards/:id/restore', async (c) => {
     const asked = await body(c, z.object({ revision, changeId: z.string().min(8).max(100) }))
-    const change = boards.restore(c.get('actor'), id(c), asked.revision, asked.changeId)
+    const change = boards.restore(c.get('actor'), id(c), asked)
     return answer(c, isRefusal(change) ? change : { change })
   })
-  app.get('/api/boards/:id/picture.svg', async (c) => {
-    const role = boards.access(c.get('actor'), id(c))
-    if (isRefusal(role)) return answer(c, role)
-    const picture = await svgOf(boards.read(id(c)).reader)
-    if (isRefusal(picture)) return answer(c, picture)
-    return c.body(new Uint8Array(picture.bytes), 200, {
-      'Content-Type': 'image/svg+xml',
-      'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
-      'Content-Disposition': 'attachment; filename="board.svg"',
-    })
-  })
-  app.post('/api/boards/:id/here', async (c) => {
-    rooms.here(c.get('actor'), id(c), (await body(c, z.object({ place: z.string().max(200) }))).place)
-    return c.json({})
-  })
+  addFileRoutes(app, parts)
+  app.route('/api/boards/:id', togetherFor(parts))
   app.get('/api/boards/:id/live', (c) => {
-    const actor = c.get('actor'),
-      board = id(c),
+    const board = id(c),
       token = getCookie(c, cookie) ?? ''
     // A browser that connects again says which change it had last.
     const after = revision.parse(c.req.header('Last-Event-ID') ?? c.req.query('after') ?? 0)
@@ -222,12 +316,13 @@ export function createApp(parts: Parts): Hono<Env> {
     return streamSSE(c, async (stream) => {
       const line = new Line(after, (revision) => boards.changeAfter(board, revision))
       let wake = (): void => undefined
-      const leave = rooms.join(actor, board, (event) => {
+      const who = () => people.bySession(token)
+      const seat = rooms.join(who, board, (event) => {
         line.put(event)
         wake()
       })
       stream.onAbort(() => {
-        leave()
+        seat.leave()
         wake()
       })
       try {
@@ -242,12 +337,10 @@ export function createApp(parts: Parts): Hono<Env> {
               }
             })
             if (!isQuiet) continue
-            if (people.bySession(token) === undefined) break
+            seat.check()
             await stream.write(': still here\n\n')
             continue
           }
-          // On a busy board there is no quiet moment to notice that they have signed out.
-          if (people.bySession(token) === undefined) break
           await stream.writeSSE({
             data: JSON.stringify(event),
             ...(event.kind === 'changed' ? { id: String(event.change.revision) } : {}),
@@ -255,7 +348,7 @@ export function createApp(parts: Parts): Hono<Env> {
           if (event.kind === 'closed') break
         }
       } finally {
-        leave()
+        seat.leave()
       }
     })
   })

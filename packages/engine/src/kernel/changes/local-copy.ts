@@ -68,8 +68,8 @@ export class LocalCopy<Reader, Writer extends Reader> {
     )
     return this.#wait(recorded, changeId, `${says}${old.saidBy(context.authorName ?? 'somebody')}`, since)
   }
-  again(edits: readonly StoredEdit[], changeId: string, says: string): Waiting | Attempt {
-    return this.#wait(this.#file.accept(edits, undefined, this.#guard()), changeId, says, this.#revision)
+  again(edits: readonly StoredEdit[], changeId: string, says: string, since = this.#revision): Waiting | Attempt {
+    return this.#wait(this.#file.accept(edits, undefined, this.#guard()), changeId, says, since)
   }
   #results(): Waiting['results'] {
     return this.#file.behind ? 'behind' : 'same'
@@ -84,24 +84,34 @@ export class LocalCopy<Reader, Writer extends Reader> {
     return waiting
   }
 
-  take(change: Change): readonly Lost[] {
-    if (change.revision <= this.#revision) return []
-    if (change.revision !== this.#revision + 1) throw new Error('A change is missing')
-    const mine = this.#waiting.find((w) => w.changeId === change.changeId),
-      [first] = this.#waiting
+  /** Several are taken in one step, so that what waits here has to fit only after the last of them. */
+  take(...changes: readonly Change[]): readonly Lost[] {
+    const news = changes.filter(({ revision }) => revision > this.#revision)
+    if (news.length === 0) return []
+    if (news.some(({ revision }, at) => revision !== this.#revision + 1 + at)) throw new Error('A change is missing')
+    const ids = new Set(news.map(({ changeId }) => changeId)),
+      others = this.#waiting.filter(({ changeId }) => !ids.has(changeId)),
+      [only] = news
     this.#version++
-    if (mine !== undefined && mine === first && this.#waiting.length === 1) {
+    if (news.length === 1 && only !== undefined && this.#waiting.length === 1 && others.length === 0) {
       this.#waiting = []
-      this.#revision = change.revision
-      if (change.recorded.results !== undefined) this.#file.replay({ edits: [], results: change.recorded.results })
+      this.#revision = only.revision
+      if (only.recorded.results !== undefined) this.#file.replay({ edits: [], results: only.recorded.results })
       return []
     }
+    return this.#below(others, () => {
+      for (const { recorded, revision } of news) {
+        this.#file.replay(recorded)
+        this.#revision = revision
+      }
+    })
+  }
+  /** It waits no more: its person took it back, or it is on the board already because an earlier page sent it. */
+  drop(turn: number): readonly Lost[] {
+    this.#version++
     return this.#below(
-      this.#waiting.filter((w) => w !== mine),
-      () => {
-        this.#file.replay(change.recorded)
-        this.#revision = change.revision
-      },
+      this.#waiting.filter((w) => w.turn !== turn),
+      () => undefined,
     )
   }
   refused(turn: number, refusal: Pick<Refusal, 'refused' | 'message'>): readonly Lost[] {
@@ -134,9 +144,16 @@ export class LocalCopy<Reader, Writer extends Reader> {
   }
 
   #below(keep: readonly Waiting[], change: () => void): readonly Lost[] {
-    for (const w of [...this.#waiting].reverse()) this.#file.takeBack(w.recorded)
+    const waiting = this.#waiting
+    for (const w of [...waiting].reverse()) this.#file.takeBack(w.recorded)
     this.#waiting = []
-    change()
+    try {
+      change()
+    } catch (error) {
+      // A newer server can send what this copy cannot play. What waits here is still to be saved.
+      this.#again(waiting)
+      throw error
+    }
     return this.#again(keep)
   }
   #again(list: readonly Waiting[]): readonly Lost[] {

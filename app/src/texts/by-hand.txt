@@ -1,0 +1,1768 @@
+Sentences that were glued together from pieces, and places that show a name. `pnpm texts` puts each of these in once.
+When all of them are in, this file has done its work and can go.
+
+@@ packages/react/src/outbox.ts
+<<<
+const refusal = z.object({ message: z.string() })
+===
+const refusal = z.object({ refused: z.string(), message: z.string() })
+>>>
+<<<
+        const message = refusal.safeParse(await response.json().catch(() => undefined)).data?.message
+===
+        const why = refusal.safeParse(await response.json().catch(() => undefined)).data
+        const message = why === undefined ? phrase('The server refused this change') : reasonOf(why)
+>>>
+<<<
+          ...{ board: boardIn(one.address), says, message: message ?? 'The server refused this change' },
+===
+          ...{ board: boardIn(one.address), says: nameIn(says), message },
+>>>
+<<<
+const changes = (count: number): string => (count === 1 ? '1 change' : `${count} changes`)
+/** What to tell
+===
+/** What to tell
+>>>
+<<<
+    ...(saved === 0 ? [] : [`${changes(saved)} you made without a connection ${saved === 1 ? 'is' : 'are'} saved now`]),
+    ...refused.map(
+      ({ board, says, message, stays }) =>
+        `“${says}”${titleOf === undefined ? '' : ` on ${titleOf(board)}`}, ${stays ? 'taken back without a connection, is still there' : 'made without a connection, was not saved'}. ${message}`,
+    ),
+===
+    ...(saved === 0
+      ? []
+      : [
+          phrase(
+            '{count} change you made without a connection is saved now|{count} changes you made without a connection are saved now',
+            { count: saved },
+          ),
+        ]),
+    ...refused.map(({ board, says, message, stays }) => {
+      const change = titleOf === undefined ? phrase('“{says}”', { says }) : phrase('“{says}” on {board}', { says, board: titleOf(board) })
+      return stays
+        ? phrase('{change}, taken back without a connection, is still there. {message}', { change, message })
+        : phrase('{change}, made without a connection, was not saved. {message}', { change, message })
+    }),
+>>>
+<<<
+      : [`${changes(left)} from before could not be sent yet. This browser keeps them and tries again next time`]),
+===
+      : [
+          phrase(
+            '{count} change from before could not be sent yet. This browser keeps them and tries again next time|{count} changes from before could not be sent yet. This browser keeps them and tries again next time',
+            { count: left },
+          ),
+        ]),
+>>>
+
+@@ packages/react/src/live-board.ts
+<<<
+  const message = refused.safeParse(body).data?.message ?? 'The board could not be opened'
+===
+  const refusal = refused.safeParse(body).data,
+    message = refusal === undefined ? phrase('The board could not be opened') : reasonOf(refusal)
+>>>
+<<<
+        this.#say(`“${says}”, made without a connection, was not saved. ${done.refusal.message}`)
+===
+        this.#say(
+          phrase('“{says}”, made without a connection, was not saved. {message}', {
+            says: nameIn(says),
+            message: reasonOf(done.refusal),
+          }),
+        )
+>>>
+<<<
+    for (const { changeId, says, message, edits } of lost) {
+===
+    for (const { changeId, says: name, reason, message, edits } of lost) {
+>>>
+<<<
+      const words = wordsWritten(edits),
+        why = byName === undefined ? `. ${message}` : `, because ${byName} changed the same thing in the meantime`
+      this.#say(`“${says}” was taken back${why}${words === undefined ? '' : `. You wrote: “${words}”`}`)
+===
+      const words = wordsWritten(edits),
+        says = nameIn(name)
+      const back =
+        byName === undefined
+          ? phrase('“{says}” was taken back. {message}', { says, message: reasonOf({ refused: reason, message }) })
+          : phrase('“{says}” was taken back, because {byName} changed the same thing in the meantime', { says, byName })
+      this.#say(words === undefined ? back : phrase('{back}. You wrote: “{words}”', { back, words }))
+>>>
+<<<
+      if (failure !== undefined) this.#say(failure.refusal.message)
+===
+      if (failure !== undefined) this.#say(reasonOf(failure.refusal))
+>>>
+<<<
+    if ('refusal' in answer) this.#sayOfStep(answer.refusal.message)
+===
+    if ('refusal' in answer) this.#sayOfStep(reasonOf(answer.refusal))
+>>>
+<<<
+    if ('refusal' in done) this.#say(done.refusal.message)
+===
+    if ('refusal' in done) this.#say(reasonOf(done.refusal))
+>>>
+<<<
+        this.#say(`“${sent.says}” is still on the board. ${undone.refusal.message}`)
+===
+        this.#say(
+          phrase('“{says}” is still on the board. {message}', {
+            says: nameIn(sent.says),
+            message: reasonOf(undone.refusal),
+          }),
+        )
+>>>
+<<<
+    return refused.safeParse(await response.json().catch(() => undefined)).data?.message ?? 'Something went wrong'
+===
+    const refusal = refused.safeParse(await response.json().catch(() => undefined)).data
+    return refusal === undefined ? phrase('Something went wrong') : reasonOf(refusal)
+>>>
+
+@@ packages/react/src/controls/colour-name.ts
+<<<
+/** What to call a colour such as "#1f5eff" for somebody who does not see it. */
+export function colourName(
+===
+/** What to call a colour such as "#1f5eff" for somebody who does not see it. */
+export const colourName = (colour: string): string => nameIn(englishName(colour))
+export function englishName(
+>>>
+
+@@ packages/react/src/editor/board-actions.ts
+<<<
+const ways = {
+  left: { says: 'on the left', key: 'ArrowLeft' },
+  right: { says: 'on the right', key: 'ArrowRight' },
+  top: { says: 'above', key: 'ArrowUp' },
+  bottom: { says: 'below', key: 'ArrowDown' },
+} as const
+===
+const ways = {
+  left: { walk: 'Go along a line on the left', grow: 'Add a connected frame on the left', key: 'ArrowLeft' },
+  right: { walk: 'Go along a line on the right', grow: 'Add a connected frame on the right', key: 'ArrowRight' },
+  top: { walk: 'Go along a line above', grow: 'Add a connected frame above', key: 'ArrowUp' },
+  bottom: { walk: 'Go along a line below', grow: 'Add a connected frame below', key: 'ArrowDown' },
+}
+>>>
+<<<
+      part: 'Arrange',
+      says,
+      keys: [keys],
+      // It looks
+===
+      part: 'Arrange',
+      says: nameIn(says),
+      keys: [keys],
+      // It looks
+>>>
+<<<
+    part: 'Arrange',
+    says,
+    icon,
+    ...(key
+===
+    part: 'Arrange',
+    says: nameIn(says),
+    icon,
+    ...(key
+>>>
+<<<
+    part: 'Arrange',
+    says,
+    icon: id,
+===
+    part: 'Arrange',
+    says: nameIn(says),
+    icon: id,
+>>>
+<<<
+    part: 'Tools',
+    says,
+    icon,
+    keys: [key],
+===
+    part: 'Tools',
+    says: nameIn(says),
+    icon,
+    keys: [key],
+>>>
+<<<
+    part: 'Tools',
+    says,
+    on: tool === kind,
+===
+    part: 'Tools',
+    says: nameIn(says),
+    on: tool === kind,
+>>>
+<<<
+    part: 'Tools',
+    says,
+    icon,
+    run,
+===
+    part: 'Tools',
+    says: nameIn(says),
+    icon,
+    run,
+>>>
+<<<
+    part: 'Edit',
+    says,
+    off:
+===
+    part: 'Edit',
+    says: nameIn(says),
+    off:
+>>>
+<<<
+    part: 'Arrange',
+    says,
+    keys: [`Shift
+===
+    part: 'Arrange',
+    says: nameIn(says),
+    keys: [`Shift
+>>>
+<<<
+      says: `Go along a line ${ways[side].says}`,
+===
+      says: ways[side].walk,
+>>>
+<<<
+      says: `Add a connected frame ${ways[side].says}`,
+===
+      says: ways[side].grow,
+>>>
+<<<
+`Add shape: ${shapeKinds[preset].says}`
+===
+phrase('Add shape: {shape}', { shape: nameIn(shapeKinds[preset].says) })
+>>>
+
+@@ packages/react/src/editor/work-actions.ts
+<<<
+          void (edit && send([edit], `Move ${frame.lane ? 'lane' : frame.kanban === 'column' ? 'column' : 'card'}`)),
+===
+          void (edit && send([edit], frame.lane ? 'Move lane' : frame.kanban === 'column' ? 'Move column' : 'Move card')),
+>>>
+<<<
+    id: key,
+    part: 'Work',
+    says,
+===
+    id: key,
+    part: 'Work',
+    says: nameIn(says),
+>>>
+<<<
+      cells === undefined ? 'Add a row' : `Add a row ${side}`,
+===
+      cells === undefined ? 'Add a row' : side === 'above' ? 'Add a row above' : 'Add a row below',
+>>>
+<<<
+      cells === undefined ? 'Add a column' : `Add a column on the ${side === 'above' ? 'left' : 'right'}`,
+===
+      cells === undefined
+        ? 'Add a column'
+        : side === 'above'
+          ? 'Add a column on the left'
+          : 'Add a column on the right',
+>>>
+<<<
+  const several = (key: ActionId, says: string, edits: readonly Command[], isAll: boolean) =>
+    action(key, says, () => void send(edits, says), { off: isAll || edits.length === 0 })
+===
+  const several = (key: ActionId, says: string, shown: string, edits: readonly Command[], isAll: boolean) =>
+    action(key, shown, () => void send(edits, says), { off: isAll || edits.length === 0 })
+>>>
+<<<
+      [from, to] = rowIds.length > 1 ? [rowIds[0], rowIds.at(-1)] : [],
+      what = from === undefined ? 'Sort' : `Sort ${rowIds.length} rows`
+===
+      [from, to] = rowIds.length > 1 ? [rowIds[0], rowIds.at(-1)] : []
+>>>
+<<<
+    if (column === undefined) return []
+    return (
+===
+    if (column === undefined) return []
+    const by = { column: column.label.slice(0, 30), count: rowIds.length }
+    const says = (descending: boolean) =>
+      from === undefined
+        ? descending
+          ? phrase('Sort by {column}, high to low', by)
+          : phrase('Sort by {column}, low to high', by)
+        : descending
+          ? phrase('Sort {count} rows by {column}, high to low', by)
+          : phrase('Sort {count} rows by {column}, low to high', by)
+    return (
+>>>
+<<<
+        `${what} by ${column.label.slice(0, 30)}, ${descending ? 'high to low' : 'low to high'}`,
+===
+        says(descending),
+>>>
+<<<
+        rowIds.length > 1 ? `Delete ${rowIds.length} rows` : 'Delete the row',
+===
+        ...(rowIds.length > 1
+          ? ([`Delete ${rowIds.length} rows`, phrase('Delete {count} rows', { count: rowIds.length })] as const)
+          : (['Delete the row', 'Delete the row'] as const)),
+>>>
+<<<
+        columnIds.length > 1 ? `Delete ${columnIds.length} columns` : 'Delete the column',
+===
+        ...(columnIds.length > 1
+          ? ([`Delete ${columnIds.length} columns`, phrase('Delete {count} columns', { count: columnIds.length })] as const)
+          : (['Delete the column', 'Delete the column'] as const)),
+>>>
+<<<
+`Merge ${cells?.count} cells`
+===
+phrase('Merge {count} cells', { count: cells?.count ?? 0 })
+>>>
+
+@@ packages/react/src/editor/shortcuts.tsx
+<<<
+['Mod+I', 'or', 'Mod+U']
+===
+['Mod+I', phrase('or'), 'Mod+U']
+>>>
+<<<
+            <h3>{part}</h3>
+===
+            <h3>{nameIn(part)}</h3>
+>>>
+
+@@ packages/react/src/editor/keys.ts
+<<<
+  const parts = keys.replace(/\+\+$/, '+＋').split('+')
+  return isApple()
+    ? parts.map((part) => apple[part] ?? part).join(' ')
+    : parts.map((part) => others[part] ?? part).join('+')
+===
+  const parts = keys.replace(/\+\+$/, '+＋').split('+')
+  return isApple()
+    ? parts.map((part) => apple[part] ?? keyName(part)).join(' ')
+    : parts.map((part) => keyName(others[part] ?? part)).join('+')
+>>>
+
+@@ packages/react/src/editor/shape-picker.tsx
+<<<
+`Shape: ${shapeKinds[current].says}`
+===
+phrase('Shape: {shape}', { shape: nameIn(shapeKinds[current].says) })
+>>>
+<<<
+'Shapes' : shapeKinds[current].says}
+===
+'Shapes' : nameIn(shapeKinds[current].says)}
+>>>
+<<<
+          <div key={group} role="group" aria-label={group}>
+            <p className="ao-panel-title">{group}</p>
+===
+          <div key={group} role="group" aria-label={nameIn(group)}>
+            <p className="ao-panel-title">{nameIn(group)}</p>
+>>>
+<<<
+      title={shapeKinds[preset].says}
+      aria-label={shapeKinds[preset].says}
+===
+      title={nameIn(shapeKinds[preset].says)}
+      aria-label={nameIn(shapeKinds[preset].says)}
+>>>
+<<<
+            : `${found.length} found. Enter takes ${shapeKinds[found[0] ?? 'rect'].says}`}
+===
+            : phrase('{count} found. Enter takes {shape}|{count} found. Enter takes {shape}', {
+                count: found.length,
+                shape: nameIn(shapeKinds[found[0] ?? 'rect'].says),
+              })}
+>>>
+<<<
+/** The shapes whose name, group or other names have all these words, the ones named so first. */
+===
+/** The shapes whose name, group or other names have all these words, in this language or in English. Best ones first. */
+>>>
+<<<
+  if (words.length === 0) return presets
+===
+  const said = text.trim().toLowerCase(),
+    isForeign = said !== '' && language() !== 'en'
+  const isNamed = (preset: Preset): boolean =>
+    isForeign && nameIn(shapeKinds[preset].says).toLowerCase().includes(said)
+  if (words.length === 0) return isForeign ? presets.filter(isNamed) : presets
+>>>
+<<<
+    if (name === ` ${words.join(' ')}`) return 0
+===
+    if (name === ` ${words.join(' ')}` || isNamed(preset)) return 0
+>>>
+
+@@ packages/react/src/editor/tree.ts
+<<<
+ ? 'Frame' : shapeKinds[style.preset].says
+===
+ ? 'Frame' : nameIn(shapeKinds[style.preset].says)
+>>>
+
+@@ packages/react/src/editor/place-tool.tsx
+<<<
+          ? nameOf(kind)
+          : kind.name
+===
+          ? nameIn(nameOf(kind))
+          : kind.name
+>>>
+<<<
+  const click = touches ? 'Tap' : 'Click',
+    how =
+      kind === undefined
+        ? 'Drag from one end to the other'
+        : isSizable(kind)
+          ? `${click} where it goes, or drag its size`
+          : `${click} where it goes`
+===
+  const how =
+    kind === undefined
+      ? 'Drag from one end to the other'
+      : isSizable(kind)
+        ? touches
+          ? 'Tap where it goes, or drag its size'
+          : 'Click where it goes, or drag its size'
+        : touches
+          ? 'Tap where it goes'
+          : 'Click where it goes'
+>>>
+
+@@ packages/react/src/editor/formula.tsx
+<<<
+  readonly says: 'Add' | 'Keep'
+===
+  readonly says: string
+>>>
+
+@@ packages/react/src/editor/gallery.tsx
+<<<
+      <b>{item.title}</b>
+      {item.says === undefined ? null : <span className="ao-quiet">{item.says}</span>}
+===
+      {/* A template that somebody kept has the name they gave it, and none of ours. */}
+      <b>{item.says === undefined ? item.title : nameIn(item.title)}</b>
+      {item.says === undefined ? null : <span className="ao-quiet">{nameIn(item.says)}</span>}
+>>>
+<<<
+`${title} ${says ?? ''}`.toLowerCase().includes(words)
+===
+(says === undefined ? title : `${nameIn(title)} ${nameIn(says)}`).toLowerCase().includes(words)
+>>>
+
+@@ packages/react/src/editor/themes.tsx
+<<<
+              </span>
+              {name}
+            </button>
+===
+              </span>
+              {nameIn(name)}
+            </button>
+>>>
+
+@@ packages/react/src/editor/board-editor.tsx
+<<<
+const aboutBoard = (frames: number, lines: number): string =>
+  `${frames} ${frames === 1 ? 'frame' : 'frames'} and ${lines} ${lines === 1 ? 'line' : 'lines'}. ` +
+  'Tab goes from one to the next, F6 to the tools and the panel, and Shift O to the outline'
+===
+const aboutBoard = (frames: number, lines: number): string =>
+  phrase(
+    '{frames} and {lines}. Tab goes from one to the next, F6 to the tools and the panel, and Shift O to the outline',
+    {
+      frames: phrase('{count} frame|{count} frames', { count: frames }),
+      lines: phrase('{count} line|{count} lines', { count: lines }),
+    },
+  )
+>>>
+<<<
+say(notes.length === 1 ? 'A private note' : `${notes.length} private notes`, 'done')
+===
+say(phrase('A private note|{count} private notes', { count: notes.length }), 'done')
+>>>
+<<<
+    const failure = host.edit(edits, message, since)
+    setIssue(failure?.refusal.message)
+===
+    const failure = host.edit(edits, message, since)
+    setIssue(failure && reasonOf(failure.refusal))
+>>>
+<<<
+    if (isRefusal(next)) setIssue(next.message)
+===
+    if (isRefusal(next)) setIssue(reasonOf(next))
+>>>
+<<<
+                ? `${touches ? 'Tap twice' : 'Double-click'} anywhere to start your board.`
+===
+                ? touches
+                  ? 'Tap twice anywhere to start your board.'
+                  : 'Double-click anywhere to start your board.'
+>>>
+<<<
+    <div
+      ref={keepFocus}
+      className="ao ao-board"
+===
+    <div
+      ref={keepFocus}
+      lang={language()}
+      className="ao ao-board"
+>>>
+
+@@ packages/react/src/editor/branches-on-board.tsx
+<<<
+`Add a branch to ${frame.label.trim() === '' ? 'the mind map' : frame.label}`
+===
+frame.label.trim() === '' ? 'Add a branch to the mind map' : `Add a branch to ${frame.label}`
+>>>
+
+@@ packages/react/src/editor/cards.tsx
+<<<
+      more = isPool ? 'lane' : kanban === 'column' ? 'card' : 'column'
+===
+      more = isPool
+        ? phrase('Add a lane to {name}', { name: tell.called(id) })
+        : kanban === 'column'
+          ? phrase('Add a card to {name}', { name: tell.called(id) })
+          : phrase('Add a column to {name}', { name: tell.called(id) })
+>>>
+<<<
+        aria-label={`Add a ${more} to ${tell.called(id)}`}
+===
+        aria-label={more}
+>>>
+
+@@ packages/react/src/editor/comments.tsx
+<<<
+          button="Comment"
+===
+          button={phrase('Comment@send')}
+>>>
++ import { isDone } from './news.ts'
+<<<
+    issue(failure?.refusal.message)
+    if (failure === undefined) say(`Done: ${says}`, 'done')
+===
+    issue(failure && reasonOf(failure.refusal))
+    if (failure === undefined) say(isDone(says), 'done')
+>>>
+<<<
+  ['open', 'Open'],
+===
+  ['open', 'Open@comments'],
+>>>
+<<<
+                  {new Date(part.when).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+===
+                  {dated(part.when, { dateStyle: 'medium', timeStyle: 'short' })}
+>>>
+<<<
+      const replies = comment.replies.length,
+        answered = replies === 0 ? '' : `, ${replies} ${replies === 1 ? 'reply' : 'replies'}`
+===
+      const count = comment.replies.length,
+        where = { byName: comment.byName, frame: nameOf(pin) }
+      const written =
+        count === 0
+          ? phrase('Comment by {byName} on {frame}', where)
+          : phrase('Comment by {byName} on {frame}, {count} reply|Comment by {byName} on {frame}, {count} replies', {
+              ...where,
+              count,
+            })
+>>>
+<<<
+          aria-label={`Comment by ${comment.byName} on ${nameOf(pin)}${answered}${isNew(pin) ? ', new' : ''}`}
+===
+          aria-label={isNew(pin) ? phrase('{written}, new', { written }) : written}
+>>>
+
+@@ packages/react/src/editor/on-frame.tsx
+<<<
+      ? (id, emoji, on) =>
+          issue(
+            host.edit([{ edit: 'reactToFrame', id, emoji, on }], on ? `React with ${emoji}` : `Take back ${emoji}`)
+              ?.refusal.message,
+          )
+===
+      ? (id, emoji, on) => {
+          const says = on ? `React with ${emoji}` : `Take back ${emoji}`,
+            failure = host.edit([{ edit: 'reactToFrame', id, emoji, on }], says)
+          issue(failure && reasonOf(failure.refusal))
+        }
+>>>
+
+@@ packages/react/src/editor/connectors.tsx
+<<<
+          {problem.message}
+===
+          {reasonOf(problem)}
+>>>
+
+@@ packages/react/src/editor/pasting.ts
+<<<
+    issue(copy.message)
+===
+    issue(reasonOf(copy))
+>>>
+
+@@ packages/react/src/editor/connector-controls.tsx
+<<<
+      <button className="ao-press" type="submit" disabled={isSame}>
+        {title}
+===
+      <button className="ao-press" type="submit" disabled={isSame}>
+        {nameIn(title)}
+>>>
+<<<
+  const port = (name: string, value: Port, loose: Port | undefined, change: (value: Port) => void) => (
+    <label>
+      {name}
+      <LongSelect
+        label={`Connector ${name}`}
+===
+  const port = (name: 'from' | 'to', value: Port, loose: Port | undefined, change: (value: Port) => void) => (
+    <label>
+      {name === 'from' ? phrase('from') : phrase('to')}
+      <LongSelect
+        label={name === 'from' ? 'Connector from' : 'Connector to'}
+>>>
+<<<
+          aria-label={`Connector ${name} side`}
+===
+          aria-label={name === 'from' ? 'Connector from side' : 'Connector to side'}
+>>>
+<<<
+              {side}
+            </option>
+===
+              {nameIn(side)}
+            </option>
+>>>
+
+@@ packages/react/src/editor/diagrams.tsx
+<<<
+says={'Link from ' + nth}
+===
+says={`Link from ${nth}`}
+>>>
+<<<
+says={'Count at start ' + nth}
+===
+says={`Count at start ${nth}`}
+>>>
+<<<
+says={'Link to ' + nth}
+===
+says={`Link to ${nth}`}
+>>>
+<<<
+says={'Count at end ' + nth}
+===
+says={`Count at end ${nth}`}
+>>>
+<<<
+says={'Relationship ' + nth}
+===
+says={`Relationship ${nth}`}
+>>>
+<<<
+          <span>Supported formats · {mermaidKinds.join(' · ')}</span>
+===
+          <span>{phrase('Supported formats · {formats}', { formats: mermaidKinds.join(' · ') })}</span>
+>>>
+
+@@ packages/react/src/editor/dropping.ts
+<<<
+      first?.item.card !== undefined
+        ? 'card'
+        : first?.item.lane !== undefined
+          ? 'lane'
+          : first?.item.kanban === 'column'
+            ? 'column'
+            : 'frame'
+  return { edits: moves, says: landings.length > 1 ? 'Move frames' : `Move ${one}`, mark, stays }
+===
+      first?.item.card !== undefined
+        ? 'Move card'
+        : first?.item.lane !== undefined
+          ? 'Move lane'
+          : first?.item.kanban === 'column'
+            ? 'Move column'
+            : 'Move frame'
+  return { edits: moves, says: landings.length > 1 ? 'Move frames' : one, mark, stays }
+>>>
+
+@@ packages/react/src/editor/find-bar.tsx
+<<<
+const places = (count: number): string => `${count} ${count === 1 ? 'place' : 'places'}`
+===
+>>>
+<<<
+    whys = [...new Set(kept.map(({ keeps }) => keeps))].join(', ')
+  const done = `Replaced in ${places(found.length - kept.length)}`
+  return kept.length === 0 ? done : `${done}, and left ${places(kept.length)} alone: ${whys}`
+===
+    whys = [...new Set(kept.map(({ keeps = '' }) => nameIn(keeps)))].join(', ')
+  const count = found.length - kept.length
+  if (kept.length === 0) return phrase('Replaced in {count} place|Replaced in {count} places', { count })
+  return phrase('{done}, and left {left} alone: {whys}', {
+    done: phrase('Replaced in {count} place|Replaced in {count} places', { count }),
+    left: phrase('{count} place|{count} places', { count: kept.length }),
+    whys,
+  })
+>>>
+<<<
+          {current === undefined ? '' : `${kinds[current.kind]}: ${current.text.slice(0, 120)}`}
+          {current?.keeps === undefined || !can('replaceText') ? '' : `. ${current.keeps}, so replacing skips it.`}
+===
+          {current === undefined ? '' : `${kinds[current.kind]}: ${current.text.slice(0, 120)}`}
+          {current?.keeps === undefined || !can('replaceText')
+            ? ''
+            : phrase('. {why}, so replacing skips it.', { why: nameIn(current.keeps) })}
+>>>
+
+@@ packages/react/src/editor/lane-controls.tsx
+<<<
+              {(axis === 'x' ? 'Right · ' : 'Below · ') + nameOf(other, inside)}
+===
+              {axis === 'x' ? `Right · ${nameOf(other, inside)}` : `Below · ${nameOf(other, inside)}`}
+>>>
+
+@@ packages/react/src/editor/layer-controls.tsx
+<<<
+      'Move ' + position,
+===
+      position === 'above' ? 'Move above' : 'Move below',
+>>>
+
+@@ packages/react/src/editor/line-style.tsx
+<<<
+head('End', 'toHead')
+===
+head(phrase('End@line'), 'toHead')
+>>>
+<<<
+        aria-label={`Another ${says.toLowerCase()}`}
+===
+        aria-label={phrase('Another {what}', { what: nameWithin(says) })}
+>>>
+
+@@ packages/react/src/editor/style-controls.tsx
+<<<
+    <Press
+      says={says}
+      onPress={() => {
+        const note = {
+===
+    <Press
+      says={nameIn(says)}
+      onPress={() => {
+        const note = {
+>>>
+<<<
+        aria-label={`Another colour for ${says.toLowerCase()}`}
+===
+        aria-label={phrase('Another colour for {what}', { what: nameWithin(says) })}
+>>>
+
+@@ packages/react/src/editor/media-controls.tsx
+<<<
+const notSent = 'The picture could not be sent. Check your connection and try again.'
+
+===
+const notSent = (): string => phrase('The picture could not be sent. Check your connection and try again.')
+
+>>>
+<<<
+  if (results === undefined) return issue(notSent)
+===
+  if (results === undefined) return issue(notSent())
+>>>
+<<<
+sendPicture(host, file).catch(() => notSent)
+===
+sendPicture(host, file).catch(notSent)
+>>>
+<<<
+withoutHidden(host, id, picture).catch(() => notSent)
+===
+withoutHidden(host, id, picture).catch(notSent)
+>>>
+
+@@ packages/react/src/editor/written-over.ts
+<<<
+    ? 'Somebody else deleted this while you were writing. ' +
+      'Press Enter again to put your words on a new note, or Escape to let them go'
+    : `Somebody else ${now.trim() === '' ? 'emptied this' : `wrote “${now.length > 80 ? `${now.slice(0, 80)}…` : now}” here`} while you were writing. ` +
+      'Press Enter again to put your words in its place, or Escape to leave it'
+export const mayNotKeep =
+  'You may no longer change this board, so your words are not on it. Copy them, then press Escape'
+===
+    ? phrase(
+        'Somebody else deleted this while you were writing. Press Enter again to put your words on a new note, or Escape to let them go',
+      )
+    : now.trim() === ''
+      ? phrase(
+          'Somebody else emptied this while you were writing. Press Enter again to put your words in its place, or Escape to leave it',
+        )
+      : phrase(
+          'Somebody else wrote “{words}” here while you were writing. Press Enter again to put your words in its place, or Escape to leave it',
+          { words: now.length > 80 ? `${now.slice(0, 80)}…` : now },
+        )
+export const mayNotKeep = (): string =>
+  phrase('You may no longer change this board, so your words are not on it. Copy them, then press Escape')
+>>>
+
+@@ packages/react/src/editor/others.tsx
+<<<
+        {runs ? 'Only you see what you write on new notes. ' : ''}
+        {length} so far
+===
+        {runs
+          ? phrase('Only you see what you write on new notes. {count} so far', { count: length })
+          : phrase('{count} so far', { count: length })}
+>>>
+
+@@ packages/react/src/editor/picture-crop.tsx
+<<<
+        Everyone who opens this board can still get the part that you hid. Once removed, it is left only in the history
+        and in earlier copies.
+        {picture.type === 'image/gif' ? ' A moving picture stands still then.' : ''}
+===
+        {picture.type === 'image/gif'
+          ? 'Everyone who opens this board can still get the part that you hid. Once removed, it is left only in the history and in earlier copies. A moving picture stands still then.'
+          : 'Everyone who opens this board can still get the part that you hid. Once removed, it is left only in the history and in earlier copies.'}
+>>>
+
+@@ packages/react/src/editor/private-notes.tsx
+<<<
+`Private note: ${note.words === '' ? 'empty' : short(note.words)}`
+===
+note.words === '' ? 'Private note: empty' : `Private note: ${short(note.words)}`
+>>>
+
+@@ packages/react/src/editor/selection.tsx
+<<<
+askToReplace(now) : mayNotKeep)
+===
+askToReplace(now) : mayNotKeep())
+>>>
+<<<
+          aria-label={`Connect from the ${side}`}
+===
+          aria-label={sayings[side]}
+>>>
+<<<
+  !touches ? 18 : matrix === undefined || matrix.plot !== undefined ? 24 : 68
+
+interface Pull {
+===
+  !touches ? 18 : matrix === undefined || matrix.plot !== undefined ? 24 : 68
+
+const sayings: Readonly<Record<Side, string>> = {
+  top: 'Connect from the top',
+  right: 'Connect from the right',
+  bottom: 'Connect from the bottom',
+  left: 'Connect from the left',
+}
+interface Pull {
+>>>
+
+@@ packages/react/src/editor/table-editor.tsx
++ import { cellSaid } from '../language/table-words.ts'
+<<<
+                        says={`${column.label}, row ${line + 1}${hidden.has(row.id) ? ', hidden by the filter' : ''}${isFormula ? `, shows ${shown.rows[line]?.cells[at] ?? 'nothing'}` : ''}`}
+===
+                        says={cellSaid(
+                          { column: column.label, row: line + 1 },
+                          hidden.has(row.id),
+                          isFormula ? String(shown.rows[line]?.cells[at] ?? phrase('nothing')) : undefined,
+                        )}
+>>>
+
+@@ packages/react/src/editor/table-on-board.tsx
+<<<
+    [high, wide] = [here.bottom - here.top + 1, here.right - here.left + 1],
+    counted = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
+===
+    [high, wide] = [here.bottom - here.top + 1, here.right - here.left + 1]
+>>>
+<<<
+          `${table.columns[atColumn]?.label}, row ${placeOf(atRow - above) + 1}: ${shown === '' ? 'empty' : shown}`,
+===
+          phrase('{column}, row {row}: {value}', {
+            column: table.columns[atColumn]?.label ?? '',
+            row: placeOf(atRow - above) + 1,
+            value: shown === '' ? phrase('empty') : shown,
+          }),
+>>>
+<<<
+[`Merged over ${counted(high, 'row')} and ${counted(wide, 'column')}`]
+===
+[
+                phrase('Merged over {rows} and {columns}', {
+                  rows: phrase('{count} row|{count} rows', { count: high }),
+                  columns: phrase('{count} column|{count} columns', { count: wide }),
+                }),
+              ]
+>>>
+<<<
+        : `${nameOfCell(doneColumn, doneRow)} shows ${shownTable(whole).rows[doneRow]?.cells[doneColumn] ?? 'nothing'}. `
+  const wholeName = cellName + (many > 1 ? `. ${many} cells chosen` : '')
+===
+        : phrase('{cell} shows {value}. ', {
+            cell: nameOfCell(doneColumn, doneRow),
+            value: String(shownTable(whole).rows[doneRow]?.cells[doneColumn] ?? phrase('nothing')),
+          })
+  const wholeName = many > 1 ? phrase('{cell}. {many} cells chosen', { cell: cellName, many }) : cellName
+>>>
+
+@@ packages/react/src/editor/table-tools.tsx
+<<<
+              aria-label={`${says} cells`}
+              title={`${says} cells`}
+===
+              aria-label={says}
+              title={says}
+>>>
+<<<
+, 'Yellow'],
+===
+, 'Yellow cells'],
+>>>
+<<<
+, 'Green'],
+===
+, 'Green cells'],
+>>>
+<<<
+, 'Blue'],
+===
+, 'Blue cells'],
+>>>
+<<<
+, 'Pink'],
+===
+, 'Pink cells'],
+>>>
+<<<
+, 'Grey'],
+===
+, 'Grey cells'],
+>>>
+
+@@ packages/react/src/editor/vote.tsx
+<<<
+const words = (votes: number): string => `${votes} ${votes === 1 ? 'vote' : 'votes'}`
+===
+const words = (votes: number): string => phrase('{count} vote|{count} votes', { count: votes })
+>>>
+<<<
+(wordsIn(frame, new Map()) ?? `A ${kindOf(frame)}`)
+===
+(wordsIn(frame, new Map()) ?? phrase('A {kind}', { kind: kindOf(frame) }))
+>>>
+<<<
+        Votes each{' '}
+        <input
+===
+        {phrase('Votes each')}{' '}
+        <input
+>>>
+<<<
+        <b>{votes ? `${words(left)} left` : 'A vote is open'}</b>
+        <span className="ao-quiet">
+          {vote.voted} {vote.voted === 1 ? 'person has' : 'people have'} voted
+        </span>
+===
+        <b>{votes ? phrase('{count} vote left|{count} votes left', { count: left }) : 'A vote is open'}</b>
+        <span className="ao-quiet">
+          {phrase('{count} person has voted|{count} people have voted', { count: vote.voted })}
+        </span>
+>>>
+
+@@ packages/react/src/editor/schedule-editor.tsx
+<<<
+            {nameOf(to)} waits for {nameOf(from)}, free days between
+===
+            {phrase('{to} waits for {from}, free days between', { to: nameOf(to), from: nameOf(from) })}
+>>>
+<<<
+                    {to.label} waits for {from.label}
+===
+                    {phrase('{to} waits for {from}', { to: to.label, from: from.label })}
+>>>
+
+@@ packages/react/src/editor/writing.tsx
+<<<
+frame.label) : mayNotKeep)
+===
+frame.label) : mayNotKeep())
+>>>
+
+@@ packages/react/src/editor/news.ts
+<<<
+const listed = new Intl.ListFormat('en')
+const many = (count: number, one: string): string => `${count} ${count === 1 ? one : `${one}s`}`
+===
+>>>
+<<<
+    parts = [
+      [Math.floor(seconds / 3600), 'hour'],
+      [Math.floor((seconds % 3600) / 60), 'minute'],
+      [seconds % 60, 'second'],
+    ] as const
+  return (
+    parts
+      .filter(([count]) => count > 0)
+      .map(([count, one]) => many(count, one))
+      .join(' ') || '0 seconds'
+  )
+===
+    hours = Math.floor(seconds / 3600),
+    minutes = Math.floor((seconds % 3600) / 60),
+    rest = seconds % 60
+  return [
+    ...(hours === 0 ? [] : [phrase('{count} hour|{count} hours', { count: hours })]),
+    ...(minutes === 0 ? [] : [phrase('{count} minute|{count} minutes', { count: minutes })]),
+    ...(rest === 0 && seconds > 0 ? [] : [phrase('{count} second|{count} seconds', { count: rest })]),
+  ].join(' ')
+>>>
+<<<
+const rounded = (n: number): number => Math.round(n)
+/** That a change is done. Moving
+===
+const rounded = (n: number): number => Math.round(n)
+/** A change that has a name here is told by it. Whoever hears another language does not hear English in the middle. */
+export function isDone(message: string): string {
+  const name = nameIn(message)
+  return name === message && language() !== 'en' ? phrase('Done') : phrase('Done: {name}', { name })
+}
+
+/** That a change is done. Moving
+>>>
+<<<
+    if (first.edit === 'moveFrame') return `Moved to ${rounded(first.x)} across, ${rounded(first.y)} down`
+===
+    if (first.edit === 'moveFrame')
+      return phrase('Moved to {x} across, {y} down', { x: String(rounded(first.x)), y: String(rounded(first.y)) })
+>>>
+<<<
+      return `Moved to ${called(first.column)}, ${first.before == null ? 'at the end' : `above ${called(first.before)}`}`
+===
+      const column = called(first.column)
+      return first.before == null
+        ? phrase('Moved to {column}, at the end', { column })
+        : phrase('Moved to {column}, above {card}', { column, card: called(first.before) })
+>>>
+<<<
+    if (first.edit === 'moveKanbanColumn')
+      return `Moved ${first.before == null ? 'to the end' : `before ${called(first.before)}`}`
+    if (first.edit === 'resizeFrame' && first.width !== undefined && first.height !== undefined)
+      return `${rounded(first.width)} wide, ${rounded(first.height)} high`
+  }
+  return `Done: ${message}`
+===
+    if (first.edit === 'moveKanbanColumn')
+      return first.before == null
+        ? phrase('Moved to the end')
+        : phrase('Moved before {column}', { column: called(first.before) })
+    if (first.edit === 'resizeFrame' && first.width !== undefined && first.height !== undefined)
+      return phrase('{width} wide, {height} high', {
+        width: String(rounded(first.width)),
+        height: String(rounded(first.height)),
+      })
+  }
+  return isDone(message)
+>>>
+<<<
+        ? `${timer.byName} started a timer of ${duration(timer.length)}`
+        : `A timer by ${timer.byName} has ${duration(timer.left)} left`,
+===
+        ? phrase('{byName} started a timer of {time}', { byName: timer.byName, time: duration(timer.length) })
+        : phrase('A timer by {byName} has {time} left', { byName: timer.byName, time: duration(timer.left) }),
+>>>
+<<<
+    said.push(`The timer ${timer.running ? 'goes on' : 'is paused'} with ${duration(timer.left)} left`)
+===
+    said.push(
+      timer.running
+        ? phrase('The timer goes on with {time} left', { time: duration(timer.left) })
+        : phrase('The timer is paused with {time} left', { time: duration(timer.left) }),
+    )
+>>>
+<<<
+      `${vote.byName} started a vote on ${many(vote.frames.length, 'frame')}. Everybody has ${many(vote.each, 'vote')}`,
+===
+      phrase('{byName} started a vote on {frames}. Everybody has {votes}', {
+        byName: vote.byName,
+        frames: phrase('{count} frame|{count} frames', { count: vote.frames.length }),
+        votes: phrase('{count} vote|{count} votes', { count: vote.each }),
+      }),
+>>>
+<<<
+        : `The vote is closed. ${best.map(({ frame, votes }) => `${nameOf(frame)}: ${many(votes, 'vote')}`).join(', ')}`,
+===
+        : phrase('The vote is closed. {results}', {
+            results: best
+              .map(({ frame, votes }) =>
+                phrase('{frame}: {count} vote|{frame}: {count} votes', { frame: nameOf(frame), count: votes }),
+              )
+              .join(', '),
+          }),
+>>>
+<<<
+    left = before === undefined ? [] : missing(before, after)
+  return [
+    ...(here.length === 0
+      ? []
+      : [`${listed.format(here)} ${before !== undefined ? 'joined' : here.length === 1 ? 'is here' : 'are here'}`]),
+    ...(left.length === 0 ? [] : [`${listed.format(left)} left`]),
+  ]
+===
+    left = before === undefined ? [] : missing(before, after)
+  const [came, gone] = [here, left].map((names) => ({ names: allOf(names), count: names.length }))
+  return [
+    ...(came === undefined || here.length === 0
+      ? []
+      : [
+          before === undefined
+            ? phrase('{names} is here|{names} are here', came)
+            : phrase('{names} joined|{names} joined', came),
+        ]),
+    ...(gone === undefined || left.length === 0 ? [] : [phrase('{names} left|{names} left', gone)]),
+  ]
+>>>
+<<<
+say(`${reply.byName} replied to your comment: ${reply.text.slice(0, 200)}`)
+===
+say(
+            phrase('{byName} replied to your comment: {text}', { byName: reply.byName, text: reply.text.slice(0, 200) }),
+          )
+>>>
+
+@@ packages/react/src/editor/telling.ts
++ import { filterSaid } from '../language/table-words.ts'
+<<<
+const count = (many: number, one: string, more = `${one}s`): string => `${many} ${many === 1 ? one : more}`
+const oneLine
+===
+const oneLine
+>>>
+<<<
+  return more > 0 ? `${names.slice(0, most).join(between)} and ${more} more` : names.join(between)
+===
+  return more > 0
+    ? phrase('{names} and {more} more', { names: names.slice(0, most).join(between), more })
+    : names.join(between)
+>>>
+<<<
+const entities = { class: 'class', er: 'entity', sequence: 'participant' } as const
+===
+const entities = perLanguage(() => ({
+  class: phrase('class'),
+  er: phrase('entity'),
+  sequence: phrase('participant'),
+}))
+const plots = perLanguage(() => ({
+  column: phrase('column chart'),
+  bar: phrase('bar chart'),
+  line: phrase('line chart'),
+  area: phrase('area chart'),
+  pie: phrase('pie chart'),
+  doughnut: phrase('doughnut chart'),
+  scatter: phrase('scatter chart'),
+  bubble: phrase('bubble chart'),
+  radar: phrase('radar chart'),
+  funnel: phrase('funnel chart'),
+  waterfall: phrase('waterfall chart'),
+}))
+const kindsOfLine = perLanguage(() => ({
+  er: phrase('relation'),
+  association: phrase('association'),
+  inheritance: phrase('inheritance'),
+  message: phrase('message'),
+}))
+>>>
+<<<
+return { picture: 'picture', ink: 'drawing', link: 'link card' }[artwork.kind]
+===
+return { picture: phrase('picture'), ink: phrase('drawing'), link: phrase('link card') }[artwork.kind]
+>>>
+<<<
+  if (matrix?.plot !== undefined) return 'chart'
+===
+  if (matrix?.plot !== undefined) return phrase('chart')
+>>>
+<<<
+  if (content !== undefined) return content
+===
+  if (content !== undefined) return nameIn(content)
+>>>
+<<<
+  return style === undefined || style.preset === 'rect' ? 'frame' : shapeKinds[style.preset].says.toLowerCase()
+===
+  return style === undefined || style.preset === 'rect'
+    ? phrase('frame')
+    : nameWithin(nameIn(shapeKinds[style.preset].says))
+>>>
+<<<
+      `${plot.stack === undefined ? '' : plot.stack === 'percent' ? '100% stacked ' : 'stacked '}${plot.kind} chart of ${some(titles, 4)}${by === undefined ? '' : ` by ${by}`}`,
+===
+      by === undefined
+        ? phrase('{chart} of {titles}', { chart, titles: some(titles, 4) })
+        : phrase('{chart} of {titles} by {by}', { chart, titles: some(titles, 4), by }),
+>>>
+<<<
+    // With one series each point need not name it.
+===
+    const chart =
+      plot.stack === undefined
+        ? plots[plot.kind]
+        : plot.stack === 'percent'
+          ? phrase('100% stacked {chart}', { chart: plots[plot.kind] })
+          : phrase('stacked {chart}', { chart: plots[plot.kind] })
+    // With one series there is no need to name it at each point.
+>>>
+<<<
+        : `${some(
+            plot.lines.map((id) => table?.columns.find((column) => column.id === id)?.label ?? ''),
+            4,
+          )} as a line on the right`,
+===
+        : phrase('{titles} as a line on the right', {
+            titles: some(
+              plot.lines.map((id) => table?.columns.find((column) => column.id === id)?.label ?? ''),
+              4,
+            ),
+          }),
+>>>
+<<<
+      filterSays(matrix),
+===
+      filterSaid(matrix),
+>>>
+<<<
+  filterSays,
+===
+>>>
+<<<
+      `${count(matrix.rows.length, 'row')} and ${count(matrix.columns.length, 'column')}`,
+===
+      phrase('{rows} and {columns}', {
+        rows: phrase('{count} row|{count} rows', { count: matrix.rows.length }),
+        columns: phrase('{count} column|{count} columns', { count: matrix.columns.length }),
+      }),
+>>>
+<<<
+      `${count(tasks.length, 'task')} from ${starts[0]} to ${ends.at(-1)}`,
+===
+      phrase('{count} task from {start} to {end}|{count} tasks from {start} to {end}', {
+        count: tasks.length,
+        start: starts[0] ?? '',
+        end: ends.at(-1) ?? '',
+      }),
+>>>
+<<<
+          const cards = inside.get(column.id)?.length ?? 0
+          return `${short(column.label, 40)} ${count(cards, 'card')}`
+===
+          const count = inside.get(column.id)?.length ?? 0
+          return phrase('{column} {count} card|{column} {count} cards', { column: short(column.label, 40), count })
+>>>
+<<<
+return [children.length === 0 ? 'no cards' : count(children.length, 'card')]
+===
+return [
+      children.length === 0 ? 'no cards' : phrase('{count} card|{count} cards', { count: children.length }),
+    ]
+>>>
+<<<
+    return [count(branches.length, 'branch', 'branches'), some(first, 6)]
+===
+    return [phrase('{count} branch|{count} branches', { count: branches.length }), some(first, 6)]
+>>>
+<<<
+  if (frame.style?.preset === 'code') return [count(frame.label.split('\n').length, 'line')]
+  return [children.length === 0 ? undefined : count(children.length, 'thing')].map((held) => held && `holds ${held}`)
+===
+  if (frame.style?.preset === 'code')
+    return [phrase('{count} line|{count} lines', { count: frame.label.split('\n').length })]
+  return [
+    children.length === 0
+      ? undefined
+      : phrase('holds {count} thing|holds {count} things', { count: children.length }),
+  ]
+>>>
+<<<
+const toldBefore = new WeakMap<WorldFrame, { readonly around: readonly (string | undefined)[]; readonly told: Told }>()
+===
+interface ToldBefore {
+  readonly language: Language
+  readonly around: readonly (string | undefined)[]
+  readonly told: Told
+}
+const toldBefore = new WeakMap<WorldFrame, ToldBefore>()
+>>>
+<<<
+const aOrAn = (kind: string): string => `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}`
+===
+const aOrAn = (kind: string): string =>
+  /^[aeiou]/.test(kind) ? phrase('an {kind}', { kind }) : phrase('a {kind}', { kind })
+>>>
+<<<
+  if (lanes.length > 0)
+    return [
+      `swimlanes ${some(
+        inReadingOrder(lanes).map((lane) => {
+          const steps = inside.get(lane.id)?.length ?? 0
+          return `${short(lane.label, 40)} ${count(steps, 'step')}`
+        }),
+        8,
+      )}`,
+    ]
+===
+  if (lanes.length > 0)
+    return [
+      phrase('swimlanes {lanes}', {
+        lanes: some(
+          inReadingOrder(lanes).map((lane) => {
+            const count = inside.get(lane.id)?.length ?? 0
+            return phrase('{lane} {count} step|{lane} {count} steps', { lane: short(lane.label, 40), count })
+          }),
+          8,
+        ),
+      }),
+    ]
+>>>
+<<<
+        now = talks === undefined ? said : `${said}; ${count(talks, 'open comment')}`
+===
+        now =
+          talks === undefined
+            ? said
+            : `${said}; ${phrase('{count} open comment|{count} open comments', { count: talks })}`
+>>>
+<<<
+    return `${count(lines.length, 'line')}: ${some(each, 6)}`
+===
+    return phrase('{count} line: {each}|{count} lines: {each}', { count: lines.length, each: some(each, 6) })
+>>>
+<<<
+        talks === undefined ? undefined : count(talks, 'open comment'),
+===
+        talks === undefined ? undefined : phrase('{count} open comment|{count} open comments', { count: talks }),
+>>>
+<<<
+    if (before !== undefined && before.around.every((part, at) => part === around[at])) return before.told
+===
+    if (before?.language === language() && before.around.every((part, at) => part === around[at])) return before.told
+>>>
+<<<
+    if (isAlone) toldBefore.set(frame, { around, told: now })
+===
+    if (isAlone) toldBefore.set(frame, { language: language(), around, told: now })
+>>>
+<<<
+      frame.locked ? 'locked' : undefined,
+===
+      frame.locked ? phrase('locked') : undefined,
+>>>
+<<<
+    const kind = semantic === undefined ? 'line' : semantic.kind === 'er' ? 'relation' : semantic.kind
+===
+    const kind = semantic === undefined ? phrase('line') : kindsOfLine[semantic.kind]
+>>>
+
+@@ app/src/page/parts.tsx
+<<<
+export const when = (at: string): string =>
+  new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+export const clock = (at: string): string => new Date(at).toLocaleTimeString(undefined, { timeStyle: 'short' })
+export const day = (at: string): string => new Date(at).toLocaleDateString(undefined, { dateStyle: 'medium' })
+===
+export const when = (at: string): string => dated(at, { dateStyle: 'medium', timeStyle: 'short' })
+export const clock = (at: string): string => dated(at, { timeStyle: 'short' })
+export const day = (at: string): string => dated(at, { dateStyle: 'medium' })
+>>>
+
+@@ app/src/page/server.ts
+<<<
+const said = z.object({ message: z.string() })
+===
+const said = z.object({ refused: z.string().default(''), message: z.string() })
+/** Why the server did not do something, for the person who asked. */
+export function whyNot(answer: unknown): string {
+  const refusal = said.safeParse(answer).data
+  return refusal === undefined ? phrase('Something went wrong') : reasonOf(refusal)
+}
+>>>
+<<<
+  if (!response.ok)
+    throw new ServerError(response.status, said.safeParse(answer).data?.message ?? 'Something went wrong')
+===
+  if (!response.ok) throw new ServerError(response.status, whyNot(answer))
+>>>
+
+@@ app/src/page/files.ts
+<<<
+  throw new ServerError(response.status, said.safeParse(answer).data?.message ?? 'Something went wrong')
+===
+  throw new ServerError(response.status, whyNot(answer))
+>>>
+<<<
+const said = z.object({ message: z.string() })
+===
+>>>
+<<<
+import { made, ServerError } from './server.ts'
+===
+import { made, ServerError, whyNot } from './server.ts'
+>>>
+<<<
+throw new Error(failed.refusal.message)
+===
+throw new Error(reasonOf(failed.refusal))
+>>>
+<<<
+throw new Error(read.message)
+===
+throw new Error(reasonOf(read))
+>>>
+
+@@ app/src/page/import-work.ts
+<<<
+throw new Error(contents.message)
+===
+throw new Error(reasonOf(contents))
+>>>
+
+@@ app/src/page/import-dialog.tsx
+<<<
+{`${index + 1}. ${name}${isHidden ? ' (hidden)' : ''}`}
+===
+{isHidden ? phrase('{number}. {name} (hidden)', { number: index + 1, name }) : `${index + 1}. ${name}`}
+>>>
+
+@@ app/src/page/board-page.tsx
++ import { LanguageChoice } from './language.tsx'
+<<<
+const changes = (count: number) => (count === 1 ? '1 change' : `${count} changes`)
+===
+>>>
+<<<
+          {isSafe
+            ? `${changes(count)} not saved yet. This browser keeps them until you sign in here again.`
+            : `${changes(count)} not saved yet, and this browser cannot keep them. Sign in on this page before you close it, or they are lost.`}
+===
+          {isSafe
+            ? phrase(
+                '{count} change not saved yet. This browser keeps them until you sign in here again.|{count} changes not saved yet. This browser keeps them until you sign in here again.',
+                { count },
+              )
+            : phrase(
+                '{count} change not saved yet, and this browser cannot keep them. Sign in on this page before you close it, or they are lost.|{count} changes not saved yet, and this browser cannot keep them. Sign in on this page before you close it, or they are lost.',
+                { count },
+              )}
+>>>
+<<<
+        ? `Offline${waiting === 0 ? '' : ` · ${waiting} not saved yet${board.isSafe ? ', kept in this browser' : '. This browser cannot keep them, so leave this page open'}`}`
+===
+        ? waiting === 0
+          ? 'Offline'
+          : board.isSafe
+            ? phrase('Offline · {count} not saved yet, kept in this browser', { count: waiting })
+            : phrase('Offline · {count} not saved yet. This browser cannot keep them, so leave this page open', {
+                count: waiting,
+              })
+>>>
+<<<
+        ? `${ended[closed]} ${changes(waiting)} not saved yet. ${board.isSafe ? 'This browser keeps them and sends them when you open the board again.' : 'This browser cannot keep them.'}`
+        : `${ended[closed]} ${changes(waiting)} made here could not be saved.`
+===
+        ? board.isSafe
+          ? phrase(
+              '{ended} {count} change not saved yet. This browser keeps them and sends them when you open the board again.|{ended} {count} changes not saved yet. This browser keeps them and sends them when you open the board again.',
+              { ended: ended[closed], count: waiting },
+            )
+          : phrase(
+              '{ended} {count} change not saved yet. This browser cannot keep them.|{ended} {count} changes not saved yet. This browser cannot keep them.',
+              { ended: ended[closed], count: waiting },
+            )
+        : phrase(
+            '{ended} {count} change made here could not be saved.|{ended} {count} changes made here could not be saved.',
+            { ended: ended[closed], count: waiting },
+          )
+>>>
+<<<
+          There is no connection. {old}
+          {waiting === 0 ? '.' : ', with what you changed here since.'}
+===
+          {waiting === 0
+            ? phrase('There is no connection. {old}.', { old: old ?? '' })
+            : phrase('There is no connection. {old}, with what you changed here since.', { old: old ?? '' })}
+>>>
+<<<
+`Offline. ${old}. What you change is sent when there is a connection again`
+===
+phrase('Offline. {old}. What you change is sent when there is a connection again', { old: old ?? '' })
+>>>
+<<<
+          <ThemeChoice />
+          {closed
+===
+          <ThemeChoice />
+          <LanguageChoice />
+          {closed
+>>>
+
+@@ app/src/page/home.tsx
++ import { LanguageChoice } from './language.tsx'
+<<<
+  const titleOf = (id: string) => `“${all.find((board) => board.id === id)?.title ?? 'a board you cannot open now'}”`
+===
+  const titleOf = (id: string) =>
+    phrase('“{title}”', {
+      title: all.find((board) => board.id === id)?.title ?? phrase('a board you cannot open now'),
+    })
+>>>
+<<<
+          : isLooking && !isFound
+            ? none
+            : shown.length === 1
+              ? '1 board'
+              : `${shown.length} boards`}
+===
+          : isLooking && !isFound
+            ? none
+            : phrase('{count} board|{count} boards', { count: shown.length })}
+>>>
+<<<
+        <span className="ao-spread" />
+        <ThemeChoice />
+===
+        <span className="ao-spread" />
+        <LanguageChoice />
+        <ThemeChoice />
+>>>
+
+@@ app/src/page/sign-out.tsx
+<<<
+              {count === 1 ? '1 change' : `${count} changes`} on {waiting.boards.map(titleOf).join(', ')}{' '}
+              {count === 1 ? 'is' : 'are'} only in this browser, and nothing of yours stays here after you sign out.
+===
+              {phrase(
+                '{count} change on {boards} is only in this browser, and nothing of yours stays here after you sign out.|{count} changes on {boards} are only in this browser, and nothing of yours stays here after you sign out.',
+                { count, boards: waiting.boards.map(titleOf).join(', ') },
+              )}
+>>>
+
+@@ app/src/page/history.tsx
+<<<
+                <p className="ao-quiet">and {seen.found.length - mostListed} more</p>
+===
+                <p className="ao-quiet">{phrase('and {count} more', { count: seen.found.length - mostListed })}</p>
+>>>
+<<<
+                  {byName}
+                  {isAgent ? ' (agent)' : ''}, {changes}
+===
+                  {isAgent
+                    ? phrase('{byName} (agent), {changes}', { byName, changes })
+                    : phrase('{byName}, {changes}', { byName, changes })}
+>>>
+
+@@ app/src/page/left-out.tsx
+<<<
+        {' Some things are missing or look different:'}
+===
+        {' '}
+        Some things are missing or look different:
+>>>
+
+@@ app/src/page/timeline.tsx
+<<<
+                  {takenBack.has(id) ? 'taken back · ' : ''}
+                  {clock(made)}
+===
+                  {takenBack.has(id) ? phrase('taken back · {time}', { time: clock(made) }) : clock(made)}
+>>>
+
+@@ app/src/page/sharing.tsx
+<<<
+const may = { viewer: 'can look', commenter: 'can comment', editor: 'can edit', owner: 'owns it' } as const
+===
+const may = perLanguage(() => ({
+  viewer: phrase('can look'),
+  commenter: phrase('can comment'),
+  editor: phrase('can edit'),
+  owner: phrase('owns it'),
+}))
+>>>
+
+@@ packages/react/src/editor/mind-map.tsx
+<<<
+<option value="">Root</option>
+===
+<option value="">{phrase('Root@branch')}</option>
+>>>
+
+@@ packages/react/src/editor/timer.tsx
+<<<
+data-look="main">
+        Start
+
+===
+data-look="main">
+        {phrase('Start@timer')}
+
+>>>
+
+@@ packages/react/src/editor/place-controls.tsx
+<<<
+      {says.slice(0, 1)}
+
+===
+      {{ x: 'X', y: 'Y', width: phrase('W@width'), height: phrase('H@height') }[side]}
+
+>>>
+
+@@ app/src/page/sharing.tsx
+<<<
+                {name}
+                {id === me ? ' (you)' : ''}
+===
+                {id === me ? phrase('{name} (you)', { name }) : name}
+>>>
+
+@@ packages/react/src/editor/presenter.tsx
+<<<
+        <Press says="Notes" on
+===
+        <Press says={phrase('Notes@speaker')} on
+>>>
+
+@@ packages/react/src/editor/background-controls.tsx
+<<<
+import { colourName } from '../controls/colour-name.ts'
+===
+import { colourName, englishName } from '../controls/colour-name.ts'
+>>>
+<<<
+'usual' : colourName(next)
+===
+'usual' : englishName(next)
+>>>
+<<<
+              {says}
+            </option>
+===
+              {nameIn(says)}
+            </option>
+>>>
+
+@@ packages/react/src/controls/pick-colour.tsx
+<<<
+  const name = `Pick the colour for ${says.toLowerCase()} from the board`
+===
+  const name = phrase('Pick the colour for {what} from the board', { what: nameWithin(says) })
+>>>
+
+@@ packages/react/src/editor/describing.tsx
+<<<
+        <p className="ao-quiet">Kept by programs: {data.map(({ name, value }) => `${name} ${value}`).join(', ')}</p>
+===
+        <p className="ao-quiet">
+          {phrase('Kept by programs: {data}', { data: data.map(({ name, value }) => `${name} ${value}`).join(', ') })}
+        </p>
+>>>
+
+@@ packages/react/src/together.ts
+<<<
+  `${name} asks everybody to look at ${via === 'agent' ? 'a place' : 'what they see'}`
+===
+  via === 'agent'
+    ? phrase('{name} asks everybody to look at a place', { name })
+    : phrase('{name} asks everybody to look at what they see', { name })
+>>>
+
+@@ packages/react/src/editor/mind-map.tsx
+<<<
+`${node.label}, ${badge.says} folded`
+===
+phrase('{label}, {hidden} folded', { label: node.label, hidden: badge.says })
+>>>
+
+@@ packages/react/src/editor/map-look.tsx
+<<<
+        Look of
+        <select
+===
+        {phrase('Look of@branches')}
+        <select
+>>>
+
+@@ packages/react/src/editor/cell-look.tsx
+<<<
+          {says}
+        </label>
+===
+          {nameIn(says)}
+        </label>
+>>>
+<<<
+  ['middle', 'middleLine', 'In the middle'],
+===
+  ['middle', 'middleLine', 'In the middle@height'],
+>>>
+
+@@ packages/react/src/editor/table-filter.tsx
++ import { filterSaid } from '../language/table-words.ts'
+<<<
+import { filterSays } from '@agent-whiteboard/engine'
+===
+>>>
+<<<
+      more={filterSays(table)}
+===
+      more={filterSaid(table)}
+>>>
+<<<
+            {filterSays(table)}
+===
+            {filterSaid(table)}
+>>>
+<<<
+const tests: Readonly<Record<Test, string>> = {
+  contains: 'contains',
+  is: 'is',
+  empty: 'is empty',
+  larger: 'is larger than',
+  smaller: 'is smaller than',
+}
+===
+const tests: Readonly<Record<Test, string>> = perLanguage(() => ({
+  contains: phrase('contains'),
+  is: phrase('is'),
+  empty: phrase('is empty'),
+  larger: phrase('is larger than'),
+  smaller: phrase('is smaller than'),
+}))
+>>>

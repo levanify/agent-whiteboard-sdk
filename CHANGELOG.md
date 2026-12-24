@@ -1,5 +1,52 @@
 # Changes
 
+## 0.2.0
+
+The board now does most of what people know from other whiteboards, and agents can do it too.
+
+**Before you update.** Stop the server and copy the database, with the files `-wal` and `-shm` beside it.
+Version 0.1.1 cannot open it afterwards. Then reload the pages that are open. Boards, accounts, keys, versions
+and comments stay.
+
+**On the board**
+
+- More than 150 shapes with a search, plain text, titled sections, code, link cards, formulas in LaTeX. Turn one
+  kind of shape into another, flip, crop pictures.
+- Straight, curved and elbow lines that can stand alone, with bends, several labels, many heads and moving dots.
+- Several things at once: box and lasso, groups, align, copy and paste, copy the style, lay out, snap, lock.
+- Tables that you write in on the board, with formulas, sorting, filters, merged cells and looks. Eleven kinds of
+  charts from them.
+- Kanbans, cards, swimlanes, schedules with links, mind maps that fold and grow to any side.
+- Styles within a text, lists, fonts, tags, reactions, themes, a background, dark mode.
+- Pen, marker, highlighter, eraser, and rough shapes that become tidy.
+- Find and replace, a map, an outline, `Ctrl K` for every action, and keys for all of it. Phones and tablets.
+- The editor in English, German, French, Spanish, Japanese and Chinese. A machine translated it.
+
+**Together**
+
+- Pointers, following somebody, asking everybody to look, a laser, a timer, votes, private notes.
+- Comments on frames, lines and places, with mentions, reactions and what is new.
+- Presenting with speaker notes, and 17 templates.
+- Folders, stars, a trash, and a search through all boards. Named versions that you can compare and restore.
+- Going on without a connection.
+
+**Files**
+
+- In: PDF, PowerPoint, Word, Excel, CSV, Excalidraw, Mermaid, SVG and other pictures.
+- Out: PDF, PowerPoint, JPEG, CSV, all texts, and a board file, besides PNG and SVG. Printing.
+
+**Agents and programs**
+
+- 45 actions and more than 100 edits, the same over MCP and HTTP. An agent can look at a picture of the board, check it
+  for faults, and lay it out. [All of them](docs/agents.md)
+- `export_svg` is only at `/v1` now. Over MCP use `export_file`.
+- `BoardEditor` has a handle, and you can leave parts of it out. [For developers](docs/developers.md)
+
+**What looks different on boards you have**
+
+- Lines end at the outline of a shape, not at the box around it. Several lines at one side stand apart.
+- On a board with sections and without slides of its own, presenting shows only the sections.
+
 ## 0.1.1
 
 Security fixes. Update if anyone else can reach your server. Boards, accounts and keys stay as they are.

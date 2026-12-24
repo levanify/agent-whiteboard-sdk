@@ -34,7 +34,7 @@ test('creates an ordered decision graph as a single undoable edit', () => {
   value(session.edit([flow]))
   const frames = scene(session.reader)
   expect(frames).toMatchObject([
-    { label: 'Draft', x: -200, y: 16 },
+    { label: 'Draft', x: -200 },
     { label: 'Ready?', style: { preset: 'diamond' } },
     { label: 'Publish' },
     { label: 'Review' },
@@ -42,6 +42,7 @@ test('creates an ordered decision graph as a single undoable edit', () => {
   const [draft, decision, yes, no] = frames
   if (draft === undefined || decision === undefined || yes === undefined || no === undefined)
     throw new Error('Missing flow nodes')
+  expect(Math.min(...frames.map(({ y }) => y))).toBe(16)
   expect(decision.x).toBeGreaterThan(draft.x + draft.width)
   expect(yes.x).toBeGreaterThan(decision.x + decision.width)
   expect(no.y).toBeGreaterThan(yes.y + yes.height)
@@ -76,25 +77,109 @@ test('reconnects imported nodes and renames a decision after reopening', () => {
   expect(copy.save()).toEqual(saved)
 })
 
-test('rejects unsupported Mermaid constructs, cycles and conflicting node labels atomically', () => {
+test('draws what is usual in a flowchart: loops, round shapes, quoted and longer texts, thick and dotted arrows', () => {
+  const session = sample()
+  value(
+    session.edit([
+      {
+        ...flow,
+        source: `flowchart TD
+  %% How an order is handled
+  start([Order arrives]) --> check{"In stock? (yes; no)"}
+  check -- yes --> pack(Pack it<br/>today)
+  check -->|"no"| wait[[Order more]]
+  wait -.-> check
+  pack ==> db[(Orders)]
+  pack --- note((Label))
+  db --> done([Done])`,
+      },
+    ]),
+  )
+  const frames = scene(session.reader),
+    named = (label: string) => frames.find((one) => one.label.startsWith(label)) ?? expect.fail(`No ${label}`)
+  expect(frames.map(({ label, style }) => [label, style?.preset])).toEqual([
+    ['Order arrives', 'terminator'],
+    ['In stock? (yes; no)', 'diamond'],
+    ['Pack it\ntoday', 'rounded'],
+    ['Order more', 'subprocess'],
+    ['Orders', 'cylinder'],
+    ['Label', 'ellipse'],
+    ['Done', 'terminator'],
+  ])
+  const edges = [...(session.reader?.edges.values() ?? [])]
+  expect(edges.map(({ label }) => label)).toEqual(['', 'yes', 'no', '', '', '', ''])
+  expect(edges.map(({ dash, width, toHead }) => dash ?? width ?? toHead)).toEqual([
+    ...[undefined, undefined, undefined, 'dashed', 4, 'none', undefined],
+  ])
+  // The arrow back goes round the outside, and not along the arrow that led there.
+  const back = edges[3] ?? expect.fail('No arrow back')
+  expect([back.from, back.to]).toMatchObject([{ side: 'right' }, { side: 'right' }])
+  expect(named('Order more').y).toBeGreaterThan(named('In stock').y)
+  expect(named('Order arrives').y).toBeLessThan(named('In stock').y)
+})
+
+test('says which line of a flowchart it does not know, and what to do', () => {
+  const session = sample()
+  const refusal = (source: string) => value(session.edit([{ ...flow, source }]) as never) as never
+  for (const line of ['A -- no end', 'A --> B C', 'click A', 'A[never closed'])
+    expect(() => refusal(`flowchart TD\nA --> B\n${line}`)).toThrow(
+      `This line is not known: ${line}. A flowchart takes`,
+    )
+  expect(() => refusal('hello')).toThrow('Start with flowchart TD')
+})
+
+test('a long line that is no flowchart is refused in no time', () => {
+  const session = sample(),
+    started = performance.now()
+  for (const line of [
+    'A' + ' '.repeat(130_000) + '!',
+    'A ' + '-'.repeat(130_000),
+    'A -- ' + ' .'.repeat(60_000),
+    'A["'.repeat(40_000),
+  ])
+    expect(session.edit([{ ...flow, source: `flowchart TD\n${line}` }])).toHaveProperty('refused')
+  expect(performance.now() - started).toBeLessThan(2_000)
+})
+
+test.each([
+  ['LR', 'bottom'],
+  ['TD', 'right'],
+])('leads an arrow back to an earlier step round the side, in a flow that goes %s', (way, side) => {
+  const session = sample(),
+    before = session.save()
+  value(
+    session.edit([{ ...flow, source: `flowchart ${way}; A[Draft] --> B{Ready?}; B -->|yes| C[Ship]; B -->|no| A` }]),
+  )
+  const [draft, ready, ship] = scene(session.reader)
+  if (draft === undefined || ready === undefined || ship === undefined) throw new Error('Missing flow')
+  const along = way === 'LR' ? 'x' : 'y'
+  expect(ready[along]).toBeGreaterThan(draft[along])
+  expect(ship[along]).toBeGreaterThan(ready[along])
+  const edges = [...(session.reader?.edges.values() ?? [])]
+  expect(edges.map(({ label }) => label)).toEqual(['', 'yes', 'no'])
+  expect(edges[2]).toMatchObject({ from: { id: ready.id, side }, to: { id: draft.id, side } })
+  value(session.undo())
+  expect(session.save()).toEqual(before)
+})
+
+test('draws a flow that only goes round in a circle from its first step', () => {
+  const session = sample()
+  value(session.edit([{ ...flow, source: 'flowchart LR; A --> B; B --> C; C --> A' }]))
+  expect(scene(session.reader).map(({ label, x }) => [label, x])).toEqual([
+    ['A', -200],
+    ['B', 40],
+    ['C', 280],
+  ])
+})
+
+test('rejects what no Mermaid flowchart has, and leaves the board as it was', () => {
   const session = sample()
   const before = session.save()
-  for (const source of [
-    'sequenceDiagram; A->>B: Hello',
-    'graph LR; click A callback',
-    'flowchart TB; A -.-> B',
-    'graph LR; A --> B; B --> A',
-  ]) {
+  for (const source of ['sankey; A,B,3', 'graph LR; click A', 'flowchart TB; A --> B; what is this']) {
     expect(session.edit([flow, { ...flow, source }])).toMatchObject({ refused: 'unsupported' })
     expect(session.save()).toEqual(before)
   }
-  for (const source of [
-    '',
-    'graph LR',
-    'graph LR; A[One]; A[Two]',
-    'graph LR; A --> A',
-    'graph LR; ' + 'A'.repeat(131072),
-  ]) {
+  for (const source of ['', 'graph LR', 'graph LR; ' + 'A'.repeat(131072)]) {
     expect(session.edit([{ ...flow, source }])).toMatchObject({ refused: 'invalid' })
   }
   expect(session.save()).toEqual(before)

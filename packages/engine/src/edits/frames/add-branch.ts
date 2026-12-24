@@ -7,9 +7,9 @@ export const addBranch = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'addBranch',
   role: 'editor',
-  says: 'Add a labeled branch at a sibling position',
+  says: 'Add a branch to the mind map of a frame. Parent null puts it at the frame itself, and position 0 is the first among its siblings. With an ID of your own in branch, later edits of the batch can hang others on it',
   input: addition,
   stored: replaceBranches,
   resolve: insertBranch,
-  example: { id: 'b_1', parent: null, position: 0, label: 'Task' },
+  example: { id: 'b_1', parent: null, position: 0, label: 'Task', branch: 'n_task' },
 })

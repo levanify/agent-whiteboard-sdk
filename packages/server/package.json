@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/server",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Keeps boards, people and agents in one SQLite file, and tells everybody about changes.",
   "type": "module",
   "private": true,
@@ -12,6 +12,8 @@
     "@agent-whiteboard/engine": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "@modelcontextprotocol/server": "2.6.0",
+    "@napi-rs/canvas": "1.2.1",
+    "harfbuzzjs": "1.6.4",
     "hono": "5.0.5",
     "zod": "4.6.7"
   },

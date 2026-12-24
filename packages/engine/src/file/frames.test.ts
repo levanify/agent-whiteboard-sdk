@@ -164,3 +164,51 @@ test('refuses damaged frame file text and preserves a literal replacement charac
   expect(value(boards.open(valid, host())).save()).toEqual(valid)
   expect(boards.open(bytesOfText('{'), host())).toMatchObject({ refused: 'invalid' })
 })
+
+test('a drag is previewed without changing the board, and lands as one move', () => {
+  const session = boards.create('Demo', {
+    context: () => ({
+      ids: { next: () => '1' },
+      author: 'u_1',
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
+    }),
+  })
+  value(session.edit([{ edit: 'addFrame', x: 20, y: 10, width: 100, height: 60, label: 'A', clip: true }]))
+  const before = session.save()
+  for (const { id } of scene(session.reader))
+    for (let x = 20; x < 60; x++)
+      expect(scene(session.reader, new Map([[id, { x, y: 15, width: 100, height: 60 }]]))).toMatchObject([
+        { id, x, y: 15 },
+      ])
+  expect(session.save()).toEqual(before)
+  value(session.edit([{ edit: 'moveFrame', id: 'b_1', x: 60, y: 15 }]))
+  expect(scene(session.reader)).toMatchObject([{ x: 60, y: 15 }])
+  value(session.undo())
+  expect(session.save()).toEqual(before)
+})
+
+test('a frame that a change leaves alone stays the same object, and one that goes along does not', () => {
+  let id = 0
+  const session = boards.create('Demo', {
+    context: () => ({
+      ids: { next: () => String(++id) },
+      author: 'u_1',
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
+    }),
+  })
+  const add = (x: number) =>
+    value(session.edit([{ edit: 'addFrame', x, y: 10, width: 100, height: 60, label: 'A', clip: true }]))
+  add(0)
+  add(10)
+  add(500)
+  value(session.edit([{ edit: 'reparentFrame', id: 'b_2', parent: 'b_1' }]))
+  const [outer, inner, other] = scene(session.reader)
+  value(session.edit([{ edit: 'moveFrame', id: 'b_1', x: 40, y: 10 }]))
+  const moved = scene(session.reader)
+  expect(moved[2]).toBe(other)
+  expect(moved).toMatchObject([{ x: 40 }, { x: 50, local: { x: 10 } }, { x: 500 }])
+  value(session.undo())
+  expect(scene(session.reader)).toEqual([outer, inner, other])
+})

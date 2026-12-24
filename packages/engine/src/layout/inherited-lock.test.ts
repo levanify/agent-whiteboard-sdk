@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { boards, interact, scene, viewport } from '../index.ts'
+import { boards, scene } from '../index.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function checked<T>(result: T | Refusal): T {
@@ -7,7 +7,7 @@ function checked<T>(result: T | Refusal): T {
   return result
 }
 
-it('blocks previews through a locked Board grandparent before and after reopening', () => {
+it('blocks moves through a locked Board grandparent before and after reopening', () => {
   const frame = {
     id: 'b_root',
     label: 'Group',
@@ -44,22 +44,19 @@ it('blocks previews through a locked Board grandparent before and after reopenin
   }
   const session = checked(boards.open(snapshot, host))
   const original = checked(session.save())
-  const camera = checked(viewport({ center: { x: 0, y: 0 }, zoom: 1, width: 600, height: 400 }))
-  const point = { space: 'pixel', x: 330, y: 230 } as const
-  const view = interact(session, camera, 'me')
-  expect(view.drag(point)).toMatchObject({ refused: 'locked' })
+  const move = { edit: 'moveFrame', id: card.id, x: 50, y: 20 } as const
+  expect(session.edit([move])).toMatchObject({ refused: 'locked' })
   expect(session.edit([{ edit: 'lockFrame', id: card.id, locked: false }])).toHaveProperty('refused', 'locked')
   expect(session.save()).toEqual(original)
   const unlock = { edit: 'lockFrame', id: frame.id, locked: false } as const
   checked(session.edit([unlock]))
-  const gesture = checked(view.drag(point))
-  expect(gesture.id).toBe(card.id)
+  const began = session.revision
   checked(session.edit([{ ...unlock, locked: true }]))
-  expect(gesture.release({ ...point, x: 360 })).toHaveProperty('refused', 'changed_since')
-  expect(view.drag(point)).toHaveProperty('refused', 'locked')
+  expect(session.editAt(began, [move])).toHaveProperty('refused', 'changed_since')
+  expect(session.edit([move])).toHaveProperty('refused', 'locked')
   expect(session.save()).toEqual(original)
   checked(session.edit([unlock]))
-  checked(checked(view.drag(point)).release({ ...point, x: 360 }))
+  checked(session.edit([move]))
   expect(scene(session.reader)[2]).toMatchObject({ id: card.id, x: 50, y: 20, local: { x: 40, y: 10 } })
   checked(session.undo())
   checked(session.undo())

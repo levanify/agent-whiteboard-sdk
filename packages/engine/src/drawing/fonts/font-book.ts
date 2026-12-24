@@ -1,6 +1,7 @@
 import type { FontKey } from '../model/drawing.ts'
 import { FontFace, type Harfbuzz, type ShapedGlyph } from './font-face.ts'
-import { type FontFile, fontFiles } from './font-files.data.ts'
+import { type FontFile, fontFiles, rareFontFiles } from './font-files.data.ts'
+import { lostLetters } from './lost-letters.ts'
 import { type StandIn, standInFor } from './stand-in.ts'
 import { symbolLetters } from './symbol-letters.data.ts'
 
@@ -24,6 +25,10 @@ type Read = (file: string) => Promise<Uint8Array>
 
 const symbols = 'DejaVu Sans',
   sans = 'Liberation Sans'
+const emoji = 'Noto Emoji',
+  joiner = 0x200d
+/** What looks like an emoji on a screen, also if one of our other fonts has it as a plain sign. */
+const looksEmoji = /\p{Emoji_Presentation}|[#*\d]\ufe0f?\u20e3|\p{Emoji}\ufe0f/uy
 const oneByOne =
   /^[\u0020-\u007e\u00a0-\u02ff\u0370-\u0482\u048a-\u0556\u1e00-\u1fff\u2000-\u200a\u2010-\u2027\u202f-\u205f\u2070-\u20cf\u2100-\u2bff\u3000-\u3029\u3030-\u3098\u309b-\ud7ff\uf900-\ufaff\uff00-\uffef]*$/
 
@@ -51,6 +56,9 @@ export class FontBook {
   readonly #asked = new Map<string, FontFace>()
   readonly #loading = new Map<string, Promise<void>>()
   readonly #own = new Map<string, string>()
+  readonly #rare = new Map<string, Promise<FontFace>>()
+  /** The families for letters of other scripts, if this book is for drawing. */
+  readonly #others: string[] = []
   constructor(hb: Harfbuzz, read: Read, asNeeded = false) {
     this.#hb = hb
     this.#read = read
@@ -87,6 +95,25 @@ export class FontBook {
   readonly add = (font: OwnFont): void => {
     this.#own.set(font.family.toLowerCase(), font.family)
     this.#put(font, font.bytes)
+  }
+  /** The fonts to draw these letters with. Lines are measured with the book itself, as on every screen. */
+  readonly toDraw = async (letters: string): Promise<FontBook> => {
+    const files = rareFontFiles.filter((file) => file.letters.test(letters))
+    if (files.length === 0) return this
+    const book = new FontBook(this.#hb, this.#read)
+    for (const [name, face] of this.#faces) book.#faces.set(name, face)
+    for (const [name, family] of this.#own) book.#own.set(name, family)
+    for (const file of files) {
+      const { family, bold, italic } = file
+      const coming =
+        this.#rare.get(family) ??
+        this.#read(file.file).then((bytes) => new FontFace(this.#hb, { family, bold, italic }, bytes))
+      this.#rare.set(family, coming)
+      book.#faces.set(nameOf(file), await coming)
+      book.#own.set(family.toLowerCase(), family)
+      book.#others.push(family)
+    }
+    return book
   }
   readonly standIn = (family: string): StandIn => {
     const own = this.#own.get(family.trim().toLowerCase())
@@ -129,9 +156,13 @@ export class FontBook {
     let face = main,
       from = 0,
       missing = '',
+      isLost = false,
       glyphs: ShapedGlyph[] = []
     const close = (to: number): void => {
-      if (!simple && to > from) glyphs = [...face.shape(shown.slice(from, to), from, rightToLeft, kerning)]
+      if (isLost && to > from) {
+        glyphs = lostLetters(shown, from, to, key.bold)
+        if (rightToLeft) glyphs.reverse()
+      } else if (!simple && to > from) glyphs = [...face.shape(shown.slice(from, to), from, rightToLeft, kerning)]
       if (glyphs.length > 0) out.push({ face, glyphs, missing })
       glyphs = []
       missing = ''
@@ -140,19 +171,27 @@ export class FontBook {
     for (let i = 0; i < shown.length; ) {
       const code = shown.codePointAt(i) ?? 0,
         size = code > 0xffff ? 2 : 1
-      const next = invisible(code) ? face : main.glyphOf(code) !== 0 ? main : (this.#fallback(code, key) ?? main)
-      if (next !== face) {
+      const next = invisible(code)
+        ? face
+        : (this.#emojiAt(shown, i, code, face) ??
+          (main.glyphOf(code) !== 0 ? main : (this.#fallback(code, key) ?? main)))
+      const glyph = next.glyphOf(code),
+        isNextLost: boolean = invisible(code) ? isLost : glyph === 0
+      if (next !== face || isNextLost !== isLost) {
         close(i)
         face = next
+        isLost = isNextLost
       }
-      const glyph = face.glyphOf(code)
-      if (glyph === 0 && !invisible(code)) missing += String.fromCodePoint(code)
-      if (simple) glyphs.push({ id: glyph, advance: face.advanceOf(glyph), right: 0, up: 0, from: i })
+      if (isLost && !invisible(code)) missing += String.fromCodePoint(code)
+      if (simple && !isLost) glyphs.push({ id: glyph, advance: face.advanceOf(glyph), right: 0, up: 0, from: i })
       i += size
     }
     close(shown.length)
     return rightToLeft ? out.reverse() : out
   }
+  /** The letters that no font has. */
+  readonly lacks = (text: string, key: FontKey): readonly string[] =>
+    this.shape(text, key).flatMap(({ missing }) => [...missing])
   readonly width = (text: string, key: FontKey): number => {
     const face = this.face(key)
     let sum = 0
@@ -164,8 +203,18 @@ export class FontBook {
     }
     return sum
   }
+  /** An emoji can be several characters, which only become one picture in one font. */
+  #emojiAt(text: string, at: number, code: number, face: FontFace): FontFace | undefined {
+    const pictures = this.#others.includes(emoji)
+      ? this.#faces.get(nameOf({ family: emoji, bold: false, italic: false }))
+      : undefined
+    if (pictures === undefined || pictures.glyphOf(code) === 0) return undefined
+    looksEmoji.lastIndex = at
+    const isPart = face === pictures && (text.charCodeAt(at - 1) === joiner || code === 0x20e3 || code >= 0xe0020)
+    return isPart || looksEmoji.test(text) ? pictures : undefined
+  }
   #fallback(code: number, key: FontKey): FontFace | undefined {
-    for (const family of [symbols, sans])
+    for (const family of [symbols, sans, ...this.#others])
       for (const bold of [key.bold, false]) {
         const face = this.#faces.get(nameOf({ family, bold, italic: false }))
         if (face === undefined && this.#askFor({ family, bold, italic: false })) return undefined

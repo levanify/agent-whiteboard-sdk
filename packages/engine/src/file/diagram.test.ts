@@ -108,11 +108,104 @@ test('rejects mixed endpoint kinds and refuses invalid imported structures atomi
     session.edit([{ ...sequence, relations: [{ from: 'a', to: 'z', kind: 'message', label: 'Missing' }] }]),
   ).toMatchObject({ refused: 'invalid' })
   for (const source of [
-    'classDiagram; class A { +name }',
+    'classDiagram; note A thought',
     'erDiagram; PERSON ??--|| ORDER : claims',
-    'classDiagram; click Item fn',
+    'sequenceDiagram; Item fn',
   ]) {
     expect(session.edit([sequence, { ...uml, source }])).toMatchObject({ refused: 'unsupported' })
   }
   expect(session.save()).toEqual(saved)
+})
+
+const imported = (source: string) => {
+  const session = boards.create('Models', host())
+  const before = session.save()
+  value(session.edit([{ edit: 'importDiagram', x: 0, y: 0, source }]))
+  const made = scene(session.reader),
+    edges = [...(session.reader?.edges.values() ?? [])]
+  value(session.undo())
+  expect(session.save()).toEqual(before)
+  return { made, edges, box: (name: string) => made.find(({ label }) => label.split('\n').includes(name)) }
+}
+
+test('writes the members of a class and the attributes of an entity in their boxes, with room for them', () => {
+  const { made, box } = imported(`classDiagram
+    %% what lives here
+    class Animal {
+      +String name
+      +eat(food) void
+      +sleep()
+      +drink()
+    }
+    <<interface>> Walks
+    Dog : +bark()
+    Animal <|-- Dog
+    Walks <|.. Dog`)
+  expect(made.map(({ label }) => label)).toEqual([
+    'Animal\n+String name\n+eat(food) void\n+sleep()\n+drink()',
+    '«interface»\nWalks',
+    'Dog\n+bark()',
+  ])
+  expect(box('Animal')?.runs?.[0]).toEqual({ text: 'Animal', bold: true })
+  expect(box('Animal')?.height).toBeGreaterThan(box('Dog')?.height ?? Infinity)
+  // What the others inherit from stands above them.
+  expect((box('Animal')?.y ?? 0) + (box('Animal')?.height ?? 0)).toBeLessThan(box('Dog')?.y ?? 0)
+  const er = imported(`erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    CUSTOMER {
+      string name PK "What to call them"
+      string email
+    }
+    ORDER ||--|{ LINE-ITEM : "is made of"
+    ORDER }|..|{ ADDRESS : goes`)
+  expect(er.made.map(({ label }) => label)).toEqual([
+    'CUSTOMER\nstring name PK (What to call them)\nstring email',
+    'ORDER',
+    'LINE-ITEM',
+    'ADDRESS',
+  ])
+  expect(er.edges.map(({ label, dash }) => [label, dash])).toEqual([
+    ['places', undefined],
+    ['is made of', undefined],
+    ['goes', 'dashed'],
+  ])
+})
+
+test('draws every relation of a class diagram with its own ends, and the counts beside them', () => {
+  const { made, edges } = imported(`classDiagram
+    Car *-- Engine
+    Club o-- Member
+    Till ..> Printer
+    Square ..|> Shape
+    One -- Two
+    Three .. Four
+    Later <-- Sooner
+    Order "1" --> "many" Line : has`)
+  const name = (at: (typeof edges)[number]['from']) => ('id' in at ? made.find(({ id }) => id === at.id)?.label : '')
+  expect(
+    edges.map(({ from, to, semantic, fromHead, toHead, dash }) => [
+      ...[name(from), name(to), semantic?.kind, fromHead, toHead, dash],
+    ]),
+  ).toEqual([
+    ['Car', 'Engine', undefined, 'diamond', 'none', undefined],
+    ['Club', 'Member', undefined, 'diamondOpen', 'none', undefined],
+    ['Till', 'Printer', undefined, undefined, 'arrow', 'dashed'],
+    ['Square', 'Shape', undefined, undefined, 'triangleOpen', 'dashed'],
+    ['One', 'Two', undefined, undefined, 'none', undefined],
+    ['Three', 'Four', undefined, undefined, 'none', 'dashed'],
+    ['Sooner', 'Later', 'association', undefined, undefined, undefined],
+    ['Order', 'Line', 'association', undefined, undefined, undefined],
+  ])
+  expect(edges.at(-1)).toMatchObject({ label: 'has', moreLabels: [{ text: '1' }, { text: 'many' }] })
+})
+
+test('says which line of a diagram it cannot read', () => {
+  const session = boards.create('Models', host())
+  const says = (source: string) => session.edit([{ edit: 'importDiagram', x: 0, y: 0, source }])
+  expect(says('classDiagram\nclass A\nspace Shop {')).toMatchObject({
+    refused: 'unsupported',
+    message: expect.stringContaining('space Shop {'),
+  })
+  expect(says('erDiagram\nA {\n  string name\n')).toMatchObject({ refused: 'invalid' })
+  expect(says('gitGraph\ncommit')).toMatchObject({ message: expect.stringContaining('gitGraph') })
 })

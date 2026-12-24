@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import { record } from '../kernel/define/ids.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
+import { hiddenRows } from '../model/filter.ts'
+import { shownTable } from '../model/formula/results.ts'
 import { ancestry, type BoardReader, origin } from '../model/frame.ts'
+import { headingOf } from '../model/matrix.ts'
 import { objectId } from '../model/spatial-index.ts'
 
 const corner = record({ row: z.string(), column: z.string() })
@@ -19,7 +22,6 @@ function locate(state: BoardReader | undefined, id: string) {
   return { frame, table: frame.matrix, world: { ...origin(chain), width: frame.width, height: frame.height } }
 }
 
-export const headingHeight = 28
 export function range(
   state: BoardReader | undefined,
   id: string,
@@ -31,7 +33,9 @@ export function range(
   const start = corner.safeParse(first),
     end = corner.safeParse(last)
   if (!start.success || !end.success) return invalid()
-  const { table, world } = result
+  const { table, world } = result,
+    shown = shownTable(table),
+    hidden = hiddenRows(table)
   const left = table.columns.findIndex((c) => c.id === start.data.column),
     right = table.columns.findIndex((c) => c.id === end.data.column)
   const top = table.rows.findIndex((r) => r.id === start.data.row),
@@ -40,14 +44,15 @@ export function range(
   if (top > bottom || left > right) return invalid()
   const selected: { readonly x: number; readonly width: number; readonly column: string; readonly index: number }[] = []
   let x = world.x,
-    y = world.y + headingHeight
+    y = world.y + headingOf(table)
   for (const [index, column] of table.columns.entries()) {
     if (x + column.width <= x) return invalid()
     if (index >= left && index <= right) selected.push({ x, width: column.width, column: column.id, index })
     x += column.width
   }
   const rows = []
-  for (const [index, row] of table.rows.entries()) {
+  for (const [index, row] of shown.rows.entries()) {
+    if (hidden.has(row.id)) continue
     if (y + row.height <= y) return invalid()
     if (index >= top && index <= bottom)
       rows.push(

@@ -1,7 +1,7 @@
-import { isRefusal, refuse } from '../kernel/define/refusal.ts'
-import { listOf, record } from '../kernel/define/ids.ts'
-import { type Context } from '../kernel/define/edit.ts'
 import { z } from 'zod'
+import type { Context } from '../kernel/define/edit.ts'
+import { listOf, record } from '../kernel/define/ids.ts'
+import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { connector, edgeLabel } from './connector.ts'
 import { distance, frame, label } from './frame.ts'
 

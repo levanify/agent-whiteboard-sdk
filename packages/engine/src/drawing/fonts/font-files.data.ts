@@ -1,4 +1,10 @@
-export interface FontFile { readonly family: string; readonly bold: boolean; readonly italic: boolean; readonly file: string; readonly squeeze?: number }
+export interface FontFile {
+  readonly family: string
+  readonly bold: boolean
+  readonly italic: boolean
+  readonly file: string
+  readonly squeeze?: number
+}
 export const fontFiles: readonly FontFile[] = [
   { family: 'Liberation Sans', bold: false, italic: false, file: 'LiberationSans-Regular.ttf' },
   { family: 'Liberation Sans', bold: true, italic: false, file: 'LiberationSans-Bold.ttf' },
@@ -12,10 +18,22 @@ export const fontFiles: readonly FontFile[] = [
   { family: 'Liberation Mono', bold: true, italic: false, file: 'LiberationMono-Bold.ttf' },
   { family: 'Liberation Mono', bold: false, italic: true, file: 'LiberationMono-Italic.ttf' },
   { family: 'Liberation Mono', bold: true, italic: true, file: 'LiberationMono-BoldItalic.ttf' },
-  { family: 'Liberation Sans condensed', bold: false, italic: false, file: 'LiberationSans-Regular.ttf', squeeze: 0.82 },
+  {
+    family: 'Liberation Sans condensed',
+    bold: false,
+    italic: false,
+    file: 'LiberationSans-Regular.ttf',
+    squeeze: 0.82,
+  },
   { family: 'Liberation Sans condensed', bold: true, italic: false, file: 'LiberationSans-Bold.ttf', squeeze: 0.82 },
   { family: 'Liberation Sans condensed', bold: false, italic: true, file: 'LiberationSans-Italic.ttf', squeeze: 0.82 },
-  { family: 'Liberation Sans condensed', bold: true, italic: true, file: 'LiberationSans-BoldItalic.ttf', squeeze: 0.82 },
+  {
+    family: 'Liberation Sans condensed',
+    bold: true,
+    italic: true,
+    file: 'LiberationSans-BoldItalic.ttf',
+    squeeze: 0.82,
+  },
   { family: 'Carlito', bold: false, italic: false, file: 'Carlito-Regular.ttf' },
   { family: 'Carlito', bold: true, italic: false, file: 'Carlito-Bold.ttf' },
   { family: 'Carlito', bold: false, italic: true, file: 'Carlito-Italic.ttf' },

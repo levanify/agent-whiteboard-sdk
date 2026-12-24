@@ -4,25 +4,65 @@ const lasting: unique symbol = Symbol('lasting')
 const permanent: unique symbol = Symbol('permanent')
 export type Lasting = z.core.$brand<typeof lasting>
 export type Permanent = Lasting & z.core.$brand<typeof permanent>
-type Letter = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z'
+type Letter =
+  | 'a'
+  | 'b'
+  | 'c'
+  | 'd'
+  | 'e'
+  | 'f'
+  | 'g'
+  | 'h'
+  | 'i'
+  | 'j'
+  | 'k'
+  | 'l'
+  | 'm'
+  | 'n'
+  | 'o'
+  | 'p'
+  | 'q'
+  | 'r'
+  | 's'
+  | 't'
+  | 'u'
+  | 'v'
+  | 'w'
+  | 'x'
+  | 'y'
+  | 'z'
 
-export type LastingIdOf<Name extends string, Prefix extends string> = `${Prefix}${string}` & Permanent & z.core.$brand<Name>
-export interface LastingIdSchema<Name extends string, Prefix extends string> extends z.ZodType<LastingIdOf<Name, Prefix>, string> {}
+export type LastingIdOf<Name extends string, Prefix extends string> = `${Prefix}${string}` &
+  Permanent &
+  z.core.$brand<Name>
+export interface LastingIdSchema<Name extends string, Prefix extends string>
+  extends z.ZodType<LastingIdOf<Name, Prefix>, string> {}
 export type LastingTextOf<Name extends string> = string & Lasting & z.core.$brand<Name>
 export interface LastingTextSchema<Name extends string> extends z.ZodType<LastingTextOf<Name>, string> {}
 export type LastingNumberOf<Name extends string> = number & Lasting & z.core.$brand<Name>
 export interface LastingNumberSchema<Name extends string> extends z.ZodType<LastingNumberOf<Name>, number> {}
 
-export function lastingId<const Name extends string, const Prefix extends `${Letter}_`>(name: Name, prefix: Prefix): LastingIdSchema<Name, Prefix>
+export function lastingId<const Name extends string, const Prefix extends `${Letter}_`>(
+  name: Name,
+  prefix: Prefix,
+): LastingIdSchema<Name, Prefix>
 export function lastingId(name: string, prefix: string): z.ZodType<string, string> {
   return z.string().regex(new RegExp(`^${prefix}[0-9A-Za-z]+$`), `Not a ${name}`)
 }
 const idShape = /^[a-z]_[0-9A-Za-z]+$/
-export function idIn<Name extends string, const Prefix extends `${Letter}_`>(schema: LastingIdSchema<Name, Prefix>, prefix: Prefix, text: string | undefined): LastingIdOf<Name, Prefix> | undefined
+export function idIn<Name extends string, const Prefix extends `${Letter}_`>(
+  schema: LastingIdSchema<Name, Prefix>,
+  prefix: Prefix,
+  text: string | undefined,
+): LastingIdOf<Name, Prefix> | undefined
 export function idIn(_schema: unknown, prefix: string, text: string | undefined): string | undefined {
   return text?.startsWith(prefix) === true && idShape.test(text) ? text : undefined
 }
-export function lastingText<const Name extends string>(name: Name, most?: number, shape?: RegExp): LastingTextSchema<Name>
+export function lastingText<const Name extends string>(
+  name: Name,
+  most?: number,
+  shape?: RegExp,
+): LastingTextSchema<Name>
 export function lastingText(name: string, most = 10_000_000, shape?: RegExp): z.ZodType<string, string> {
   return shape === undefined ? z.string().max(most) : z.string().max(most).regex(shape, `Not a ${name}`)
 }
@@ -74,7 +114,11 @@ export const listOf = <T extends z.ZodType>(item: T) => z.array(item).readonly()
 export type NonEmpty<T> = readonly [T, ...T[]]
 export const nonEmpty = <S extends z.ZodType>(item: S) => z.tuple([item], item).readonly()
 const differ = (list: readonly unknown[]): boolean => new Set(list).size === list.length
-export const someOf = <S extends z.ZodType<string>>(id: S) => z.tuple([id], id).refine((list) => Array.isArray(list) && differ(list), 'The same one twice').readonly()
+export const someOf = <S extends z.ZodType<string>>(id: S) =>
+  z
+    .tuple([id], id)
+    .refine((list) => Array.isArray(list) && differ(list), 'The same one twice')
+    .readonly()
 export function each<T, U>(list: NonEmpty<T>, make: (item: T) => U): NonEmpty<U> {
   const [first, ...rest] = list
   return [make(first), ...rest.map(make)]

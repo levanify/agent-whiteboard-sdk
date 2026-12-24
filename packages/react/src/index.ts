@@ -1,5 +1,5 @@
+export { IconPress, Press } from './controls/press.tsx'
 export { BoardEditor } from './editor/board-editor.tsx'
+export { loadBoardFonts } from './fonts.ts'
 export { LiveBoard } from './live-board.ts'
 export { MemoryBoard } from './memory-board.ts'
-export { loadBoardFonts } from './fonts.ts'
-export { IconPress, Press } from './controls/press.tsx'

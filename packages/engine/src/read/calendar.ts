@@ -1,15 +1,18 @@
-import { atLeast, roles, type Role } from '../kernel/define/role.ts'
-import { isRefusal, refuse, type Refusal } from '../kernel/define/refusal.ts'
-import { type SessionEvent } from '../kernel/changes/local-session.ts'
 import { z } from 'zod'
-import { invalidCalendar, ordinal, resizePlan, validRange, type CalendarInput } from '../model/calendar.ts'
+import type { SessionEvent } from '../kernel/changes/local-session.ts'
+import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
+import { atLeast, type Role, roles } from '../kernel/define/role.ts'
+import { type CalendarInput, invalidCalendar, ordinal, resizePlan, validRange } from '../model/calendar.ts'
 import { ancestry, type BoardReader } from '../model/frame.ts'
 import { objectId } from '../model/spatial-index.ts'
 
 interface Session {
   readonly revision: number
   readonly reader: BoardReader | undefined
-  readonly editAt: (revision: number, edits: readonly { readonly edit: 'setCalendar'; readonly id: string; readonly calendar: CalendarInput }[]) => SessionEvent | Refusal
+  readonly editAt: (
+    revision: number,
+    edits: readonly { readonly edit: 'setCalendar'; readonly id: string; readonly calendar: CalendarInput }[],
+  ) => SessionEvent | Refusal
 }
 const key = z.string().regex(/^r_[0-9A-Za-z]+$/)
 const denied = () => refuse('not_allowed', 'Choose an accessible schedule on a visible frame')
@@ -18,22 +21,37 @@ export function schedule(session: Session, id: string, role: () => Role | undefi
   function resolve(edit: boolean) {
     const current = role()
     const frame = objectId.safeParse(id)
-    if (!frame.success || session.reader === undefined || current === undefined || !roles.includes(current) || (edit && !atLeast(current, 'editor'))) return denied()
+    if (
+      !frame.success ||
+      session.reader === undefined ||
+      current === undefined ||
+      !roles.includes(current) ||
+      (edit && !atLeast(current, 'editor'))
+    )
+      return denied()
     const chain = ancestry(session.reader, frame.data)
-    if (isRefusal(chain) || chain.some(item => item.hidden)) return denied()
-    if (edit && chain.some(item => item.locked)) return refuse('locked', 'Unlock the calendar frame and its ancestors')
+    if (isRefusal(chain) || chain.some((item) => item.hidden)) return denied()
+    if (edit && chain.some((item) => item.locked))
+      return refuse('locked', 'Unlock the calendar frame and its ancestors')
     return chain.at(-1)?.calendar ?? denied()
   }
   function visible(first: string, last: string) {
     const plan = resolve(false)
     if (isRefusal(plan)) return plan
     if (!validRange(first, last)) return invalidCalendar()
-    const start = ordinal(first), end = ordinal(last)
-    const tasks = plan.tasks.filter(item => item.end >= first && item.start <= last)
-    tasks.sort((a, b) => a.start === b.start ? a.lane - b.lane : ordinal(a.start) - ordinal(b.start))
-    return tasks.map(item => {
+    const start = ordinal(first),
+      end = ordinal(last)
+    const tasks = plan.tasks.filter((item) => item.end >= first && item.start <= last)
+    tasks.sort((a, b) => (a.start === b.start ? a.lane - b.lane : ordinal(a.start) - ordinal(b.start)))
+    return tasks.map((item) => {
       const visible = Math.max(start, ordinal(item.start))
-      return { id: item.id, label: item.label, lane: item.lane, offset: visible - start, days: Math.min(end, ordinal(item.end)) - visible + 1 }
+      return {
+        id: item.id,
+        label: item.label,
+        lane: item.lane,
+        offset: visible - start,
+        days: Math.min(end, ordinal(item.end)) - visible + 1,
+      }
     })
   }
   function resize(revision: number, task: string, first: string, last: string) {

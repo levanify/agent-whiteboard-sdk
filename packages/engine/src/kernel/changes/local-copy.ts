@@ -1,9 +1,9 @@
-import type { ArtifactType } from '../define/type.ts'
-import type { Refusal } from '../define/refusal.ts'
 import type { Context, RawEdit } from '../define/edit.ts'
-import { OpenArtifact, type Guard, type Attempt } from './open-artifact.ts'
+import type { Refusal } from '../define/refusal.ts'
+import type { ArtifactType } from '../define/type.ts'
 import type { Change, Recorded, StoredEdit } from './change.ts'
 import { OldNumbers } from './old-numbers.ts'
+import { type Attempt, type Guard, OpenArtifact } from './open-artifact.ts'
 
 export interface Waiting {
   readonly turn: number

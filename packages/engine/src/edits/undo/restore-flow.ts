@@ -1,10 +1,10 @@
-import { compatible } from '../../model/semantic.ts'
-import { defineInverse, undoWith, type Inverse } from '../../kernel/define/edit.ts'
+import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
+import type { NonEmpty } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
-import { type NonEmpty } from '../../kernel/define/ids.ts'
+import { type GraphChange, graphChange } from '../../model/flow.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
-import { graphChange, type GraphChange } from '../../model/flow.ts'
+import { compatible } from '../../model/semantic.ts'
 
 const stale = () => refuse('changed_since', 'Inspect the current flow before replacing it')
 const invalid = () => refuse('invalid', 'Use unique unlocked flow nodes and links within the imported graph')

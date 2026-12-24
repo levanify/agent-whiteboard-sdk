@@ -1,5 +1,5 @@
-import type { Frame } from '../model/frame.ts'
 import { ordinal } from '../model/calendar.ts'
+import type { Frame } from '../model/frame.ts'
 import { headingHeight } from './matrix.ts'
 
 /** One SVG element, so the editor and the SVG export draw the same thing. */
@@ -39,7 +39,9 @@ function tableMarks({ columns, rows }: Table): readonly Mark[] {
   let x = 0
   const starts = columns.map((column) => {
     const start = x
-    marks.push(text(start + 8, headingHeight / 2 + 4, fitted(column.label, column.width - 16), { 'font-weight': 'bold' }))
+    marks.push(
+      text(start + 8, headingHeight / 2 + 4, fitted(column.label, column.width - 16), { 'font-weight': 'bold' }),
+    )
     x += column.width
     return start
   })
@@ -64,7 +66,11 @@ function tableMarks({ columns, rows }: Table): readonly Mark[] {
 }
 
 /** Round steps of 1, 2 or 5 times a power of ten that cover the values and zero. */
-export function scaleFor(values: readonly number[]): { readonly from: number; readonly to: number; readonly step: number } {
+export function scaleFor(values: readonly number[]): {
+  readonly from: number
+  readonly to: number
+  readonly step: number
+} {
   const low = Math.min(0, ...values),
     high = Math.max(0, ...values)
   if (low === high) return { from: 0, to: 1, step: 1 }
@@ -74,7 +80,11 @@ export function scaleFor(values: readonly number[]): { readonly from: number; re
   return { from: Math.floor(low / step) * step, to: Math.ceil(high / step) * step, step }
 }
 
-function chartMarks({ label, width, height }: Content, table: Table, plot: NonNullable<Table['plot']>): readonly Mark[] {
+function chartMarks(
+  { label, width, height }: Content,
+  table: Table,
+  plot: NonNullable<Table['plot']>,
+): readonly Mark[] {
   const names = table.columns.findIndex((column) => column.id === plot.labels),
     measure = table.columns.findIndex((column) => column.id === plot.values)
   const points = table.rows.map((row) => {

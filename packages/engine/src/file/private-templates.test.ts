@@ -1,6 +1,6 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { expect, test } from 'vitest'
-import { boards, scene, type BoardEdit } from '../index.ts'
+import { type BoardEdit, boards, scene } from '../index.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw Error(result.message)
@@ -12,7 +12,8 @@ function host(start = 0) {
     context: () => ({
       ids: { next: () => String(++id) },
       author: 'u_1',
-      now: '2026-04-01T00:00:00Z',      upload: () => undefined,
+      now: '2026-04-01T00:00:00Z',
+      upload: () => undefined,
     }),
   }
 }

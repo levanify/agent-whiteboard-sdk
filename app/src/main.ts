@@ -37,9 +37,12 @@ async function listener() {
   }
   const api = getRequestListener(app.fetch)
   const { createServer: createVite } = await import('vite')
-  const vite = await createVite({ configFile: resolve(root, 'vite.config.ts'), server: { middlewareMode: true, hmr: { port: port + 1 } } })
+  const vite = await createVite({
+    configFile: resolve(root, 'vite.config.ts'),
+    server: { middlewareMode: true, hmr: { port: port + 1 } },
+  })
   return (request: IncomingMessage, response: ServerResponse) => {
-    const isApi = /^\/(?:api|mcp|fonts|healthz)(?:[/?]|$)/.test(request.url ?? '')
+    const isApi = /^\/(?:api|v1|mcp|fonts|healthz)(?:[/?]|$)/.test(request.url ?? '')
     if (isApi) void api(request, response)
     else vite.middlewares(request, response)
   }

@@ -5,7 +5,9 @@
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@10.11.1",
-  "engines": { "node": ">=22.19" },
+  "engines": {
+    "node": ">=22.19"
+  },
   "scripts": {
     "dev": "pnpm --filter @agent-whiteboard/app dev",
     "build": "pnpm --filter @agent-whiteboard/app build",

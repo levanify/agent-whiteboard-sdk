@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { boards, scene, type BoardEdit } from '../index.ts'
+import { type BoardEdit, boards, scene } from '../index.ts'
 
 test('refuses aligning to a world edge lost at the selected group’s parent offset', () => {
   let next = 0
@@ -7,7 +7,8 @@ test('refuses aligning to a world edge lost at the selected group’s parent off
     context: () => ({
       ids: { next: () => String(++next) },
       author: 'u_1',
-      now: '2026-01-01T00:00:00Z',      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
     }),
   })
   const item = { edit: 'addFrame', x: 1e12, y: 0, width: 20, height: 20, clip: false, label: 'Box' } satisfies BoardEdit

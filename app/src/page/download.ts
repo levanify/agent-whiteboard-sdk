@@ -21,7 +21,10 @@ export async function downloadPicture(board: string, title: string, type: 'svg' 
   picture.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   await picture.decode()
   const scale = Math.min(2, longestSide / Math.max(picture.naturalWidth, picture.naturalHeight))
-  const canvas = new OffscreenCanvas(Math.max(1, picture.naturalWidth * scale), Math.max(1, picture.naturalHeight * scale)),
+  const canvas = new OffscreenCanvas(
+      Math.max(1, picture.naturalWidth * scale),
+      Math.max(1, picture.naturalHeight * scale),
+    ),
     context = canvas.getContext('2d')
   if (context === null) throw new Error('This browser cannot make a PNG')
   context.fillStyle = '#ffffff'

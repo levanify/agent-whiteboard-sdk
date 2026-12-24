@@ -1,11 +1,16 @@
-import { useState, type ReactNode } from 'react'
+import { tableHeadingHeight } from '@agent-whiteboard/engine'
+import { type ReactNode, useState } from 'react'
 import { IconPress, Press } from '../controls/press.tsx'
 import type { Command, Controls, WorldFrame } from './frame-properties.tsx'
 
 type Table = NonNullable<WorldFrame['matrix']>
 interface Draft {
   readonly columns: readonly { readonly id: string; readonly label: string; readonly width: number }[]
-  readonly rows: readonly { readonly id: string; readonly height: number; readonly cells: readonly (string | number | null)[] }[]
+  readonly rows: readonly {
+    readonly id: string
+    readonly height: number
+    readonly cells: readonly (string | number | null)[]
+  }[]
 }
 type Cell = Draft['rows'][number]['cells'][number]
 
@@ -13,7 +18,9 @@ type Cell = Draft['rows'][number]['cells'][number]
 export function cellOf(text: string): Cell {
   const words = text.trim()
   if (words === '') return null
-  return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(words) && Number.isFinite(Number(words)) ? Number(words) : text
+  return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(words) && Number.isFinite(Number(words))
+    ? Number(words)
+    : text
 }
 const nextId = (letter: string, used: readonly { readonly id: string }[]): string => {
   const taken = new Set(used.map(({ id }) => id))
@@ -32,8 +39,15 @@ export function TableEditor({ frame, table, revision, send }: Input): ReactNode 
     { columns, rows, plot } = table
   const replace = (next: Draft, says: string) => {
     const edits: Command[] = [{ edit: 'setBoardTable', id, columns: next.columns, rows: next.rows }]
-    if (plot !== undefined && [plot.labels, plot.values].every((key) => next.columns.some((column) => column.id === key)))
+    if (
+      plot !== undefined &&
+      [plot.labels, plot.values].every((key) => next.columns.some((column) => column.id === key))
+    )
       edits.push({ edit: 'plotBoardTable', id, ...plot })
+    const width = next.columns.reduce((sum, column) => sum + column.width, 0),
+      height = tableHeadingHeight + next.rows.reduce((sum, row) => sum + row.height, 0)
+    if (plot === undefined && (width !== frame.width || height !== frame.height))
+      edits.push({ edit: 'resizeFrame', id, width, height })
     send(edits, says, revision)
   }
   const numbers = columns.filter((_, i) => rows.some((row) => typeof row.cells[i] === 'number')),
@@ -59,7 +73,11 @@ export function TableEditor({ frame, table, revision, send }: Input): ReactNode 
                     says={`Heading ${at + 1}`}
                     value={column.label}
                     save={(label) => {
-                      if (label.trim() !== '') replace({ rows, columns: columns.map((one) => (one.id === column.id ? { ...one, label } : one)) }, 'Rename column')
+                      if (label.trim() !== '')
+                        replace(
+                          { rows, columns: columns.map((one) => (one.id === column.id ? { ...one, label } : one)) },
+                          'Rename column',
+                        )
                     }}
                   />
                 </th>
@@ -77,7 +95,11 @@ export function TableEditor({ frame, table, revision, send }: Input): ReactNode 
                       says={`${column.label}, row ${line + 1}`}
                       value={String(row.cells[at] ?? '')}
                       save={(text) =>
-                        send([{ edit: 'setBoardCell', id, row: row.id, column: column.id, value: cellOf(text) }], 'Fill in a cell', revision)
+                        send(
+                          [{ edit: 'setBoardCell', id, row: row.id, column: column.id, value: cellOf(text) }],
+                          'Fill in a cell',
+                          revision,
+                        )
                       }
                     />
                   </td>
@@ -102,7 +124,10 @@ export function TableEditor({ frame, table, revision, send }: Input): ReactNode 
           off={rows.length >= 256}
           onPress={() => {
             const cells = columns.map((column) => (plot !== undefined && column.id === plot.labels ? 'New' : null))
-            replace({ columns, rows: [...rows, { id: nextId('r', rows), height: rows.at(-1)?.height ?? 32, cells }] }, 'Add row')
+            replace(
+              { columns, rows: [...rows, { id: nextId('r', rows), height: rows.at(-1)?.height ?? 32, cells }] },
+              'Add row',
+            )
           }}
         />
         <Press
@@ -123,17 +148,30 @@ export function TableEditor({ frame, table, revision, send }: Input): ReactNode 
           says="Delete last column"
           off={columns.length === 1}
           onPress={() =>
-            replace({ columns: columns.slice(0, -1), rows: rows.map((row) => ({ ...row, cells: row.cells.slice(0, -1) })) }, 'Delete column')
+            replace(
+              { columns: columns.slice(0, -1), rows: rows.map((row) => ({ ...row, cells: row.cells.slice(0, -1) })) },
+              'Delete column',
+            )
           }
         />
       </div>
       <label className="ao-field">
         Show as
-        <select className="ao-input" value={plot?.kind ?? 'table'} onChange={(event) => show(event.currentTarget.value)}>
+        <select
+          className="ao-input"
+          value={plot?.kind ?? 'table'}
+          onChange={(event) => show(event.currentTarget.value)}
+        >
           <option value="table">Table</option>
-          <option value="column" disabled={!values || !labels}>Column chart</option>
-          <option value="bar" disabled={!values || !labels}>Bar chart</option>
-          <option value="line" disabled={!values || !labels}>Line chart</option>
+          <option value="column" disabled={!values || !labels}>
+            Column chart
+          </option>
+          <option value="bar" disabled={!values || !labels}>
+            Bar chart
+          </option>
+          <option value="line" disabled={!values || !labels}>
+            Line chart
+          </option>
         </select>
       </label>
       {values && labels ? null : (
@@ -148,11 +186,17 @@ export function TableEditor({ frame, table, revision, send }: Input): ReactNode 
                 className="ao-input"
                 value={plot[part]}
                 onChange={(event) =>
-                  send([{ edit: 'plotBoardTable', id, ...plot, [part]: event.currentTarget.value }], 'Change chart', revision)
+                  send(
+                    [{ edit: 'plotBoardTable', id, ...plot, [part]: event.currentTarget.value }],
+                    'Change chart',
+                    revision,
+                  )
                 }
               >
                 {(part === 'labels' ? words : numbers).map((column) => (
-                  <option key={column.id} value={column.id}>{column.label}</option>
+                  <option key={column.id} value={column.id}>
+                    {column.label}
+                  </option>
                 ))}
               </select>
             </label>

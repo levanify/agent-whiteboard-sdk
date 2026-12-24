@@ -2,7 +2,7 @@ import type { FontBook } from '../fonts/font-book.ts'
 import { breakLines, type LineRange } from './break-lines.ts'
 import { visualOrder } from './directions.ts'
 import type { Paragraph, TextRun } from './paragraph.ts'
-import { shapeParagraph, type ShapedItem, type ShapedText } from './shape-paragraph.ts'
+import { type ShapedItem, type ShapedText, shapeParagraph } from './shape-paragraph.ts'
 
 export interface LineMetrics {
   readonly ascent: number

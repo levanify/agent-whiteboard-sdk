@@ -1,7 +1,7 @@
 import { isRefusal, type Viewport } from '@agent-whiteboard/engine'
-import { useState, type PointerEvent, type ReactNode } from 'react'
+import { type PointerEvent, type ReactNode, useState } from 'react'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
-import { beside, connecting, resized, resizing, sideNames, type Corner, type Side } from './steps.ts'
+import { beside, type Corner, connecting, resized, resizing, type Side, sideNames } from './steps.ts'
 
 const corners: readonly Corner[] = ['nw', 'ne', 'sw', 'se']
 interface Point {
@@ -27,7 +27,8 @@ export function Selection({ frame, viewport, revision, frameAt, select, send }: 
   const { zoom } = viewport.camera
   const inWorld = ({ x, y }: Point) => ({ x: x / zoom, y: y / zoom })
   const ratio = frame.artwork?.kind === 'picture' ? frame.width / frame.height : undefined
-  const box = pull !== undefined && 'corner' in pull.what ? resized(frame, pull.what.corner, inWorld(pull.by), ratio) : frame
+  const box =
+    pull !== undefined && 'corner' in pull.what ? resized(frame, pull.what.corner, inWorld(pull.by), ratio) : frame
   const at = viewport.project({ space: 'world', x: box.x, y: box.y })
   if (isRefusal(at)) return null
   const width = box.width * zoom,

@@ -1,6 +1,6 @@
-import { semantic } from './semantic.ts'
-import { lastingId, lastingText, record } from '../kernel/define/ids.ts'
 import { z } from 'zod'
+import { lastingId, lastingText, record } from '../kernel/define/ids.ts'
+import { semantic } from './semantic.ts'
 import { objectId } from './spatial-index.ts'
 
 export const edgeId = lastingId('Edge', 'e_')

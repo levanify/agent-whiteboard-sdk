@@ -1,9 +1,9 @@
 import { atLeast, type FontBook } from '@agent-whiteboard/engine'
-import { BoardEditor, IconPress, Press, type LiveBoard } from '@agent-whiteboard/react'
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { BoardEditor, IconPress, type LiveBoard, Press } from '@agent-whiteboard/react'
+import { type ReactNode, useState, useSyncExternalStore } from 'react'
 import { downloadPicture } from './download.ts'
 import { History } from './history.tsx'
-import { Wrong, useAction } from './parts.tsx'
+import { useAction, Wrong } from './parts.tsx'
 import { ask, nothing } from './server.ts'
 import { Sharing } from './sharing.tsx'
 
@@ -17,11 +17,20 @@ export function BoardPage({ board, fonts }: { readonly board: LiveBoard; readonl
   const [shows, show] = useState<'sharing' | 'history'>()
   const action = useAction()
   const { id, title, role, waiting, connected, closed, people, me } = view
-  const state = closed !== undefined ? 'Closed' : !connected ? `Offline${waiting === 0 ? '' : ` · ${waiting} not saved`}` : waiting > 0 ? 'Saving' : 'Saved'
+  const state =
+    closed !== undefined
+      ? 'Closed'
+      : !connected
+        ? `Offline${waiting === 0 ? '' : ` · ${waiting} not saved`}`
+        : waiting > 0
+          ? 'Saving'
+          : 'Saved'
   return (
     <div className="ao aw-board">
       <header className="aw-row aw-bar">
-        <a className="ao-press" href="#" aria-label="All boards">All boards</a>
+        <a className="ao-press" href="#" aria-label="All boards">
+          All boards
+        </a>
         <input
           key={title}
           className="aw-name"
@@ -31,17 +40,24 @@ export function BoardPage({ board, fonts }: { readonly board: LiveBoard; readonl
           readOnly={!atLeast(role, 'editor')}
           onBlur={(event) => {
             const next = event.currentTarget.value.trim()
-            if (next !== '' && next !== title) void action.run(() => ask('PATCH', `/api/boards/${id}`, nothing, { title: next }))
+            if (next !== '' && next !== title)
+              void action.run(() => ask('PATCH', `/api/boards/${id}`, nothing, { title: next }))
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter') event.currentTarget.blur()
           }}
         />
-        <span className="ao-said" data-kind={connected && closed === undefined ? undefined : 'warn'} role="status">{state}</span>
+        <span className="ao-said" data-kind={connected && closed === undefined ? undefined : 'warn'} role="status">
+          {state}
+        </span>
         <span className="ao-spread" />
-        {people.filter((person) => person.id !== me?.id).map((person) => (
-          <span key={person.connection} className="aw-face" title={person.name}>{person.name.slice(0, 1).toUpperCase()}</span>
-        ))}
+        {people
+          .filter((person) => person.id !== me?.id)
+          .map((person) => (
+            <span key={person.connection} className="aw-face" title={person.name}>
+              {person.name.slice(0, 1).toUpperCase()}
+            </span>
+          ))}
         <Press icon="download" says="SVG" onPress={() => void action.run(() => downloadPicture(id, title, 'svg'))} />
         <Press icon="download" says="PNG" onPress={() => void action.run(() => downloadPicture(id, title, 'png'))} />
         <Press icon="history" says="History" onPress={() => show('history')} />
@@ -56,8 +72,12 @@ export function BoardPage({ board, fonts }: { readonly board: LiveBoard; readonl
         </p>
       ))}
       <BoardEditor host={board} fonts={fonts} />
-      {shows === 'sharing' ? <Sharing board={id} me={me?.id ?? ''} isOwner={role === 'owner'} close={() => show(undefined)} /> : null}
-      {shows === 'history' ? <History board={id} isEditor={atLeast(role, 'editor')} close={() => show(undefined)} /> : null}
+      {shows === 'sharing' ? (
+        <Sharing board={id} me={me?.id ?? ''} isOwner={role === 'owner'} close={() => show(undefined)} />
+      ) : null}
+      {shows === 'history' ? (
+        <History board={id} isEditor={atLeast(role, 'editor')} close={() => show(undefined)} />
+      ) : null}
     </div>
   )
 }

@@ -1,7 +1,6 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
-
 import { expect, it } from 'vitest'
 import { boards, interact, scene, viewport } from '../index.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function checked<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw Error(result.message)
@@ -39,7 +38,8 @@ it('blocks previews through a locked Board grandparent before and after reopenin
     context: () => ({
       ids: { next: () => 'x' },
       author: 'u_1',
-      now: '2026-01-01T00:00:00Z',      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
     }),
   }
   const session = checked(boards.open(snapshot, host))

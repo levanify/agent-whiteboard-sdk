@@ -1,12 +1,12 @@
-import { LiveEvent } from '../kernel/messages/live.ts'
-import { isRefusal, refuse, type Refusal } from '../kernel/define/refusal.ts'
-import { record } from '../kernel/define/ids.ts'
-import { type SessionEvent } from '../kernel/changes/local-session.ts'
 import { z } from 'zod'
+import type { SessionEvent } from '../kernel/changes/local-session.ts'
+import { record } from '../kernel/define/ids.ts'
+import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
+import { LiveEvent } from '../kernel/messages/live.ts'
 import { insideFace } from '../model/face.ts'
-import { ancestry, scene, type BoardReader } from '../model/frame.ts'
-import { spatialIndex, type SpatialIndex } from '../model/spatial-index.ts'
-import { viewport, type Viewport, type PixelPoint, type WorldPoint } from '../model/viewport.ts'
+import { ancestry, type BoardReader, scene } from '../model/frame.ts'
+import { type SpatialIndex, spatialIndex } from '../model/spatial-index.ts'
+import { type PixelPoint, type Viewport, viewport, type WorldPoint } from '../model/viewport.ts'
 
 interface BoardSession {
   readonly reader: BoardReader | undefined
@@ -67,7 +67,8 @@ export function interact(session: BoardSession, initial: Viewport, local: string
   let leader: string | undefined
   let peers = new Map<string, Peer>()
   let cache:
-    { readonly revision: number; readonly index: SpatialIndex; readonly frames: ReturnType<typeof scene> } | undefined
+    | { readonly revision: number; readonly index: SpatialIndex; readonly frames: ReturnType<typeof scene> }
+    | undefined
 
   function geometry() {
     if (session.reader === undefined) return closed()
@@ -153,7 +154,7 @@ export function interact(session: BoardSession, initial: Viewport, local: string
       const { width, height } = camera.camera
       for (const person of parsed.data.people) {
         if (person.connection === local || person.place === undefined || person.place.length > 20_000) continue
-        let result
+        let result: ReturnType<typeof presence.safeParse>
         try {
           result = presence.safeParse(JSON.parse(person.place))
         } catch (error) {

@@ -1,7 +1,7 @@
-import { refuse, type Refusal } from '../kernel/define/refusal.ts'
-import { withHeads, type LineWithHeads } from '../drawing/layout/arrow-heads.ts'
-import { scene, type BoardReader, type FrameId } from '../model/frame.ts'
-import { edgeId, type Connector } from '../model/connector.ts'
+import { type LineWithHeads, withHeads } from '../drawing/layout/arrow-heads.ts'
+import { type Refusal, refuse } from '../kernel/define/refusal.ts'
+import { type Connector, edgeId } from '../model/connector.ts'
+import { type BoardReader, type FrameId, scene } from '../model/frame.ts'
 
 interface Point {
   readonly x: number

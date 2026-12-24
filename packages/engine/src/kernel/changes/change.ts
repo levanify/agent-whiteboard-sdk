@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { listOf, told, ChangeId, Revision } from '../define/ids.ts'
+import { ChangeId, listOf, Revision, told } from '../define/ids.ts'
 import { Touch } from '../define/place.ts'
 
 export const StoredEdit = told({ edit: z.string(), version: z.number().int().positive(), recorded: z.unknown() })

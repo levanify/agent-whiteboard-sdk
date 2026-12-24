@@ -1,11 +1,11 @@
-import { CommentId, Moment, PersonId, record, UserText } from '../../../kernel/define/ids.ts'
-import { defineEdit } from '../../../kernel/define/edit.ts'
-import { isRefusal, refuse } from '../../../kernel/define/refusal.ts'
-import { placeFrom } from '../../../kernel/define/place.ts'
 import { z } from 'zod'
+import { defineEdit } from '../../../kernel/define/edit.ts'
+import { CommentId, Moment, PersonId, record, UserText } from '../../../kernel/define/ids.ts'
+import { placeFrom } from '../../../kernel/define/place.ts'
+import { isRefusal, refuse } from '../../../kernel/define/refusal.ts'
 import { At, newComment, noPlace, signed, Words } from '../../changing/margin-asks.ts'
 import { commentPlace } from '../../changing/margin-changes.ts'
-import { type HasMargin, type WritesMargin } from '../../model/margin.ts'
+import type { HasMargin, WritesMargin } from '../../model/margin.ts'
 import { marginUndo } from './put-margin-back.ts'
 
 export const addComment = defineEdit<HasMargin, WritesMargin>()({

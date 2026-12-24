@@ -1,6 +1,6 @@
-import { record } from '../kernel/define/ids.ts'
-import { refuse, type Refusal } from '../kernel/define/refusal.ts'
 import { z } from 'zod'
+import { record } from '../kernel/define/ids.ts'
+import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 
 const camera = record({
   center: record({ x: z.number(), y: z.number() }),

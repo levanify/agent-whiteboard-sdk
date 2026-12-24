@@ -1,20 +1,20 @@
 import {
   atLeast,
-  boards,
-  isRefusal,
-  scene,
-  spatialIndex,
-  viewport,
   type BoardReader,
+  boards,
   type Connector,
   type FileHost,
   type FileView,
   type FontBook,
+  isRefusal,
   type Refusal,
   type SpatialIndex,
+  scene,
+  spatialIndex,
   type Viewport,
+  viewport,
 } from '@agent-whiteboard/engine'
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useState } from 'react'
 import { watchSize } from '../controls/hooks/frames.ts'
 import { pointIn, scrolledTo } from '../controls/hooks/place.ts'
 import { useRead } from '../controls/hooks/use-file.ts'
@@ -22,7 +22,7 @@ import { usePart } from '../controls/hooks/use-part.ts'
 import { CommentPins, type Pin } from './comments.tsx'
 import { ConnectorLayer } from './connectors.tsx'
 import { FrameFace } from './frame-face.tsx'
-import { middle, type Controls, type WorldFrame } from './frame-properties.tsx'
+import { type Controls, middle, type WorldFrame } from './frame-properties.tsx'
 import { InkPad } from './ink-pad.tsx'
 import type { Brush } from './media-controls.tsx'
 import { MindMaps } from './mind-map.tsx'
@@ -82,7 +82,17 @@ export function BoardEditor(props: Editor): ReactNode {
   const index = spatialIndex(paintBoxes(frames))
   if (isRefusal(index)) return <p role="alert">{index.message}</p>
   return (
-    <FrameCanvas key={view.goTo?.turn ?? 0} {...props} view={view} frames={frames} edges={edges} pins={isRefusal(pins) ? [] : pins} byId={byId} blocked={blocked} index={index} />
+    <FrameCanvas
+      key={view.goTo?.turn ?? 0}
+      {...props}
+      view={view}
+      frames={frames}
+      edges={edges}
+      pins={isRefusal(pins) ? [] : pins}
+      byId={byId}
+      blocked={blocked}
+      index={index}
+    />
   )
 }
 
@@ -91,6 +101,7 @@ function FrameCanvas(props: Canvas): ReactNode {
   const destination = view.goTo?.place.split('/')[0]
   const faces = usePart({ follow: (_part, notify) => fonts.whenLate(notify) }, 'fonts', () => fonts.arrived)
   const [selected, setSelected] = useState<string | undefined>(destination)
+  const canvas = useId()
   const [position, setPosition] = useState(() => ({
     center: middle(byId.get(edges.find((e) => e.id === destination)?.from.id ?? destination ?? '') ?? frames[0]),
     zoom: 1,
@@ -108,7 +119,8 @@ function FrameCanvas(props: Canvas): ReactNode {
     if (box === null) return undefined
     const read = () => {
       const { width, height } = scrolledTo(box)
-      if (width > 0 && height > 0) setSize((old) => (old.width === width && old.height === height ? old : { width, height }))
+      if (width > 0 && height > 0)
+        setSize((old) => (old.width === width && old.height === height ? old : { width, height }))
     }
     // React listens passively, and then the browser would zoom the page as well.
     const wheel = (event: WheelEvent) => {
@@ -120,7 +132,10 @@ function FrameCanvas(props: Canvas): ReactNode {
         if (isRefusal(now)) return old
         const next =
           event.ctrlKey || event.metaKey
-            ? now.zoomAt({ ...pointIn(box, event), space: 'pixel' }, zoomWithin(old.zoom * Math.exp((-event.deltaY * lines) / 300)))
+            ? now.zoomAt(
+                { ...pointIn(box, event), space: 'pixel' },
+                zoomWithin(old.zoom * Math.exp((-event.deltaY * lines) / 300)),
+              )
             : now.pan({ space: 'pixel', x: -event.deltaX * lines, y: -event.deltaY * lines })
         return isRefusal(next) ? old : { center: next.camera.center, zoom: next.camera.zoom }
       })
@@ -182,7 +197,11 @@ function FrameCanvas(props: Canvas): ReactNode {
   const remove = () => {
     if (selected === undefined || (active !== undefined && !free(active))) return
     const edits = deleting(host.view().reader, selected)
-    if (edits.length > 0 && send(edits, active === undefined ? 'Delete connector' : 'Delete frame')) setSelected(undefined)
+    if (edits.length > 0 && send(edits, active === undefined ? 'Delete connector' : 'Delete frame')) {
+      setSelected(undefined)
+      // The focus went with what was deleted. Without it the next key, such as undo, would reach nobody.
+      document.getElementById(canvas)?.focus({ preventScroll: true })
+    }
   }
   const worldAt = (event: { readonly clientX: number; readonly clientY: number }, box: Element) => {
     const world = current.unproject({ ...pointIn(box, event), space: 'pixel' })
@@ -217,7 +236,11 @@ function FrameCanvas(props: Canvas): ReactNode {
     const item = drag.frame
     if (item === undefined) navigate(drag.start.pan({ space: 'pixel', x, y }))
     else {
-      const target = { id: item.id, x: item.x + x / drag.start.camera.zoom, y: item.y + y / drag.start.camera.zoom }
+      const target = {
+        id: item.id,
+        x: Math.round(item.x + x / drag.start.camera.zoom),
+        y: Math.round(item.y + y / drag.start.camera.zoom),
+      }
       if (!done) setPreview(scene(host.view().reader, target))
       else if (x !== 0 || y !== 0) send([{ edit: 'moveFrame', ...target }], 'Move frame', drag.revision)
     }
@@ -232,11 +255,13 @@ function FrameCanvas(props: Canvas): ReactNode {
     if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select') !== null) return
     const isCommand = event.ctrlKey || event.metaKey,
       nudge = nudges[event.key]
-    if (isCommand && event.key.toLowerCase() === 'z' && can('moveFrame')) void (event.shiftKey ? host.redo() : host.undo())
+    if (isCommand && event.key.toLowerCase() === 'z' && can('moveFrame'))
+      void (event.shiftKey ? host.redo() : host.undo())
     else if (isCommand) return
     else if (event.key === 'Delete' || event.key === 'Backspace') remove()
     else if (event.key === 'Escape') {
       if (presenting) setPresenting(false)
+      else if (brush !== undefined) ink(undefined)
       else select(undefined)
     } else if (event.key === 'F2' && free(active) && can('renameFrame')) setWriting(active.id)
     else if (nudge !== undefined && free(active)) {
@@ -286,10 +311,15 @@ function FrameCanvas(props: Canvas): ReactNode {
         }}
         togglePanel={() => setPanel(!panel)}
       />
-      {issue === undefined ? null : <p className="ao-wrong" role="alert">{issue}</p>}
+      {issue === undefined ? null : (
+        <p className="ao-wrong" role="alert">
+          {issue}
+        </p>
+      )}
       <div className="ao-board-middle">
         <div
           ref={measure}
+          id={canvas}
           role="region"
           aria-label="Board canvas"
           className="ao-board-canvas"
@@ -306,7 +336,8 @@ function FrameCanvas(props: Canvas): ReactNode {
             const world = worldAt(event, event.currentTarget)
             if (active === undefined) {
               if (selected === undefined) add('note', world)
-            } else if (free(active) && active.artwork === undefined && active.matrix === undefined) setWriting(active.id)
+            } else if (free(active) && active.artwork === undefined && active.matrix === undefined)
+              setWriting(active.id)
           }}
           onPointerCancel={(event) => {
             if (event.pointerId === drag?.pointer) cancel()
@@ -316,7 +347,9 @@ function FrameCanvas(props: Canvas): ReactNode {
           }}
         >
           {frames.length === 0 ? (
-            <p className="ao-board-empty">{can('addFrame') ? 'Double-click anywhere to start your board.' : 'This board is empty.'}</p>
+            <p className="ao-board-empty">
+              {can('addFrame') ? 'Double-click anywhere to start your board.' : 'This board is empty.'}
+            </p>
           ) : null}
           {visible.map(({ id, x, y, width, height }) => {
             if (omitted.has(id) || id === writing) return null
@@ -355,7 +388,11 @@ function FrameCanvas(props: Canvas): ReactNode {
             const frame = displayed.get(place ?? ''),
               at = frame === undefined ? undefined : current.project({ space: 'world', x: frame.x, y: frame.y })
             if (at === undefined || isRefusal(at)) return null
-            return <span key={connection} className="ao-board-other" style={{ left: at.x, top: at.y }}>{name}</span>
+            return (
+              <span key={connection} className="ao-board-other" style={{ left: at.x, top: at.y }}>
+                {name}
+              </span>
+            )
           })}
           {presenting ? null : (
             <CommentPins
@@ -368,7 +405,11 @@ function FrameCanvas(props: Canvas): ReactNode {
               }}
             />
           )}
-          {free(active) && can('resizeFrame') && moving === undefined && written === undefined && brush === undefined ? (
+          {free(active) &&
+          can('resizeFrame') &&
+          moving === undefined &&
+          written === undefined &&
+          brush === undefined ? (
             <Selection
               key={active.id}
               frame={active}

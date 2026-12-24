@@ -1,6 +1,6 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { expect, test } from 'vitest'
-import { viewport, type PixelPoint } from '../index.ts'
+import { type PixelPoint, viewport } from '../index.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw Error(result.message)

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { loadFonts, scene, vector, type BoardReader } from '@agent-whiteboard/engine'
+import { type BoardReader, loadFonts, scene, vector } from '@agent-whiteboard/engine'
 
 export const fontAt = (file: string) => fileURLToPath(import.meta.resolve(`@agent-whiteboard/engine/fonts/${file}`))
 let fonts: ReturnType<typeof loadFonts> | undefined
@@ -21,4 +21,3 @@ export async function svgOf(reader: BoardReader, region?: { x: number; y: number
         }
   return vector(reader, region ?? all, await allFonts())
 }
-

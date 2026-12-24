@@ -1,7 +1,7 @@
 import { Press } from '@agent-whiteboard/react'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { z } from 'zod'
-import { CopyField, Dialog, Form, Wrong, useAction, when } from './parts.tsx'
+import { CopyField, Dialog, Form, useAction, Wrong, when } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
 import { ask, keys, nothing } from './server.ts'
 
@@ -24,15 +24,28 @@ export function AgentKeys({ close }: { readonly close: () => void }): ReactNode 
             })
           }
         >
-          <label className="ao-field">Name of the agent<input name="name" className="ao-input" required maxLength={120} placeholder="Claude" /></label>
-          <label className="ao-tick"><input name="edits" type="checkbox" defaultChecked />May change boards</label>
-          <button type="submit" className="ao-press" data-look="main" disabled={action.busy}>Create key</button>
+          <label className="ao-field">
+            Name of the agent
+            <input name="name" className="ao-input" required maxLength={120} placeholder="Claude" />
+          </label>
+          <label className="ao-tick">
+            <input name="edits" type="checkbox" defaultChecked />
+            May change boards
+          </label>
+          <button type="submit" className="ao-press" data-look="main" disabled={action.busy}>
+            Create key
+          </button>
         </Form>
       ) : (
         <div className="aw-form">
-          <p><b>Copy this now. The key is not shown again.</b></p>
+          <p>
+            <b>Copy this now. The key is not shown again.</b>
+          </p>
           <CopyField label="Key" value={key} />
-          <CopyField label="Claude Code" value={`claude mcp add --transport http agent-whiteboard ${address} --header "Authorization: Bearer ${key}"`} />
+          <CopyField
+            label="Claude Code"
+            value={`claude mcp add --transport http agent-whiteboard ${address} --header "Authorization: Bearer ${key}"`}
+          />
           <CopyField label="Address for other agents" value={address} />
           <Press says="Done" look="plain" onPress={() => setKey(undefined)} />
         </div>
@@ -41,7 +54,12 @@ export function AgentKeys({ close }: { readonly close: () => void }): ReactNode 
       <ul className="aw-boards">
         {value?.keys.map(({ id, name, edits, used }) => (
           <li key={id}>
-            <span><b>{name}</b><span>{edits ? 'May change boards' : 'Reads only'} · {used === null ? 'Never used' : `Used ${when(used)}`}</span></span>
+            <span>
+              <b>{name}</b>
+              <span>
+                {edits ? 'May change boards' : 'Reads only'} · {used === null ? 'Never used' : `Used ${when(used)}`}
+              </span>
+            </span>
             <Press
               says="Remove"
               onPress={() =>

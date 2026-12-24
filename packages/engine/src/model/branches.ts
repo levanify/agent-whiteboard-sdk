@@ -1,8 +1,8 @@
-import { lastingId, lastingText, record } from '../kernel/define/ids.ts'
 import { z } from 'zod'
+import { lastingId, lastingText, record } from '../kernel/define/ids.ts'
 
 export const branchId = lastingId('Branch', 'n_')
-const title = lastingText('BranchLabel', 2048, /\S/).refine(text => text.isWellFormed())
+const title = lastingText('BranchLabel', 2048, /\S/).refine((text) => text.isWellFormed())
 const branch = record({ id: branchId, parent: branchId.nullable(), label: title })
 export type Branch = z.output<typeof branch>
 
@@ -13,7 +13,7 @@ export function branchTree(items: readonly Branch[]) {
     group.push(item)
     groups.set(item.parent, group)
   }
-  const pending = (groups.get(null) ?? []).reverse().map(item => ({ item, depth: 1 }))
+  const pending = (groups.get(null) ?? []).reverse().map((item) => ({ item, depth: 1 }))
   const order = []
   while (pending.length > 0) {
     const entry = pending.pop()
@@ -24,5 +24,11 @@ export function branchTree(items: readonly Branch[]) {
   return order
 }
 
-export const branches = z.array(branch).min(1).max(1000).readonly().refine(items =>
-  new Set(items.map(item => item.id)).size === items.length && branchTree(items).length === items.length)
+export const branches = z
+  .array(branch)
+  .min(1)
+  .max(1000)
+  .readonly()
+  .refine(
+    (items) => new Set(items.map((item) => item.id)).size === items.length && branchTree(items).length === items.length,
+  )

@@ -6,7 +6,8 @@ test('rejects empty flow statements and empty or markup link labels before reque
   const session = boards.create('Flow', {
     context: () => ({
       ids: { next: () => String(++next) },
-      author: 'u_1',      upload: () => undefined,
+      author: 'u_1',
+      upload: () => undefined,
       now: '2026-01-01T00:00:00Z',
     }),
   })

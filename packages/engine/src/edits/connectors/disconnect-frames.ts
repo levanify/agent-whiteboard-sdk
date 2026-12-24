@@ -1,7 +1,7 @@
+import { z } from 'zod'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
-import { z } from 'zod'
 import { connector, edgeId } from '../../model/connector.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { edgeChange } from '../undo/restore-connector.ts'

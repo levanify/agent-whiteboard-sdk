@@ -1,7 +1,7 @@
 import { isRefusal } from '../kernel/define/refusal.ts'
 import { mapNodes } from '../layout/mind-map.ts'
 import { routeEach } from '../layout/routes.ts'
-import { scene, type BoardReader } from '../model/frame.ts'
+import { type BoardReader, scene } from '../model/frame.ts'
 
 export interface BoardPart {
   /** Only what overlaps this part of the board, in board units. */
@@ -19,7 +19,8 @@ export function describeBoard(state: BoardReader, { region, ids, text }: BoardPa
     .filter(
       (frame) =>
         (asked === undefined || asked.has(frame.id)) &&
-        (words === undefined || JSON.stringify([frame.label, frame.matrix, frame.calendar, frame.branches]).toLowerCase().includes(words)) &&
+        (words === undefined ||
+          JSON.stringify([frame.label, frame.matrix, frame.calendar, frame.branches]).toLowerCase().includes(words)) &&
         (region === undefined ||
           (frame.x < region.x + region.width &&
             frame.x + frame.width > region.x &&

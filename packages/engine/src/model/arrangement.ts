@@ -1,9 +1,9 @@
-import { isRefusal, refuse } from '../kernel/define/refusal.ts'
-import { placeFrom, type Touch } from '../kernel/define/place.ts'
-import { record, type NonEmpty } from '../kernel/define/ids.ts'
 import { z } from 'zod'
+import { type NonEmpty, record } from '../kernel/define/ids.ts'
+import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { faceBounds } from './face.ts'
-import { ancestry, distance, extent, origin, subtreeSize, type Board, type BoardReader, type FrameId } from './frame.ts'
+import { ancestry, type Board, type BoardReader, distance, extent, type FrameId, origin, subtreeSize } from './frame.ts'
 import { objectId } from './spatial-index.ts'
 import { degrees } from './style.ts'
 

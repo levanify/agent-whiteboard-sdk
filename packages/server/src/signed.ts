@@ -1,4 +1,4 @@
-import { refuse, type BoardReader, type Refusal, type Role, type StoredEdit } from '@agent-whiteboard/engine'
+import { type BoardReader, type Refusal, type Role, refuse, type StoredEdit } from '@agent-whiteboard/engine'
 import { z } from 'zod'
 
 const written = z.looseObject({ by: z.string(), byName: z.string() })

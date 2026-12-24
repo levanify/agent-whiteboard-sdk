@@ -1,6 +1,6 @@
-import type { Glyph, Instruction } from '../model/drawing.ts'
 import type { FontFace } from '../fonts/font-face.ts'
-import { advanceAt, placeItems, type LaidLine, type LaidParagraph, type PlacedItem } from './lay-paragraph.ts'
+import type { Glyph, Instruction } from '../model/drawing.ts'
+import { advanceAt, type LaidLine, type LaidParagraph, type PlacedItem, placeItems } from './lay-paragraph.ts'
 import type { TextRun } from './paragraph.ts'
 
 export const rectangle = (x: number, y: number, width: number, height: number): string =>

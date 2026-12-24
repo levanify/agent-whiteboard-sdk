@@ -1,19 +1,19 @@
 import {
-  Change,
-  LiveEvent,
-  LocalCopy,
-  board as boardType,
-  refuse,
-  roles,
   type Attempt,
   type Board,
   type BoardReader,
+  board as boardType,
+  Change,
   type FileHost,
   type FileView,
+  LiveEvent,
+  LocalCopy,
   type Lost,
   type PersonHere,
   type RawEdit,
   type Role,
+  refuse,
+  roles,
 } from '@agent-whiteboard/engine'
 import { z } from 'zod'
 
@@ -63,7 +63,12 @@ export class LiveBoard implements FileHost<BoardReader> {
   #goTo: FileView<BoardReader>['goTo']
   #view: FileView<BoardReader>
 
-  private constructor(address: string, id: string, me: Me, { title, role, revision, snapshot }: z.output<typeof opened>) {
+  private constructor(
+    address: string,
+    id: string,
+    me: Me,
+    { title, role, revision, snapshot }: z.output<typeof opened>,
+  ) {
     this.#address = address
     this.#id = id
     this.#me = me
@@ -188,7 +193,10 @@ export class LiveBoard implements FileHost<BoardReader> {
       if (response?.ok === true && answer !== undefined) return saved.parse(answer)
       if (response?.status === 401) this.#end('signed_out')
       else if (response !== undefined && response.status < 500 && response.status !== 429) {
-        const refusal = refused.safeParse(answer).data ?? { refused: 'invalid', message: 'The server refused this change' }
+        const refusal = refused.safeParse(answer).data ?? {
+          refused: 'invalid',
+          message: 'The server refused this change',
+        }
         return { refusal }
       }
       this.#connected = false

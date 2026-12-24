@@ -1,5 +1,5 @@
-import { isRefusal } from '../kernel/define/refusal.ts'
 import { readBoard } from '../file/snapshot.ts'
+import { isRefusal } from '../kernel/define/refusal.ts'
 
 function changes<Key, Value>(before: ReadonlyMap<Key, Value>, after: ReadonlyMap<Key, Value>) {
   const changed: Key[] = [],

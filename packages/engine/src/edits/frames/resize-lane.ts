@@ -1,6 +1,6 @@
+import { z } from 'zod'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
-import { z } from 'zod'
 import type { Board, BoardReader, Frame } from '../../model/frame.ts'
 import { divider, invalidLane } from '../../model/lane.ts'
 import { objectId } from '../../model/spatial-index.ts'

@@ -1,7 +1,14 @@
 import type { FontBook } from '../fonts/font-book.ts'
 import type { Frame, Instruction, Matrix } from '../model/drawing.ts'
 import { drawLine } from './draw-line.ts'
-import { ParagraphCache, fullSize, noLimit, type LaidLine, type LaidParagraph, type TextScale } from './lay-paragraph.ts'
+import {
+  fullSize,
+  type LaidLine,
+  type LaidParagraph,
+  noLimit,
+  ParagraphCache,
+  type TextScale,
+} from './lay-paragraph.ts'
 import type { Paragraph } from './paragraph.ts'
 
 export interface TextBox {

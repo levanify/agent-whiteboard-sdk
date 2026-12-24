@@ -36,7 +36,9 @@ export function Toolbar(props: Input): ReactNode {
   return (
     <div className="ao-board-tools" role="toolbar" aria-label="Board tools">
       {can('addFrame')
-        ? kinds.map(([kind, icon, says]) => <Press key={kind} icon={icon} says={says} onPress={() => props.add(kind)} />)
+        ? kinds.map(([kind, icon, says]) => (
+            <Press key={kind} icon={icon} says={says} onPress={() => props.add(kind)} />
+          ))
         : null}
       <DiagramControls can={can} send={send} center={center} revision={view.revision} />
       <AddMedia
@@ -62,8 +64,15 @@ export function Toolbar(props: Input): ReactNode {
       <IconPress says="Zoom in" icon="plus" onPress={() => props.scale(1.25)} />
       <Press says="Fit" onPress={props.fit} />
       <BarGap />
-      <IconPress says={presenting ? 'Stop presenting' : 'Present'} icon="play" on={presenting} onPress={props.present} />
-      {presenting ? null : <IconPress says="Properties and comments" icon="settings" on={props.panel} onPress={props.togglePanel} />}
+      <IconPress
+        says={presenting ? 'Stop presenting' : 'Present'}
+        icon="play"
+        on={presenting}
+        onPress={props.present}
+      />
+      {presenting ? null : (
+        <IconPress says="Properties and comments" icon="settings" on={props.panel} onPress={props.togglePanel} />
+      )}
     </div>
   )
 }

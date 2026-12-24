@@ -1,7 +1,7 @@
 import { isRefusal } from '@agent-whiteboard/engine'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { actions, type Action } from './actions.ts'
+import { type Action, actions } from './actions.ts'
 import type { Parts } from './http.ts'
 import { statusOf } from './refusals.ts'
 
@@ -24,8 +24,14 @@ export function apiFor(parts: Parts): Hono {
       const key = /^Bearer (.+)$/.exec(c.req.header('Authorization') ?? '')?.[1],
         actor = key === undefined ? undefined : parts.people.byKey(key)
       if (actor === undefined)
-        return c.json({ refused: 'signed_out', message: 'Send a key from the Agents page: Authorization: Bearer awb_...' }, 401)
-      const query = Object.entries(c.req.query()).map(([name, text]) => [name, textFields.has(name) ? text : valueIn(text ?? '')])
+        return c.json(
+          { refused: 'signed_out', message: 'Send a key from the Agents page: Authorization: Bearer awb_...' },
+          401,
+        )
+      const query = Object.entries(c.req.query()).map(([name, text]) => [
+        name,
+        textFields.has(name) ? text : valueIn(text ?? ''),
+      ])
       const given =
         method === 'GET' ? Object.fromEntries(query) : z.record(z.string(), z.unknown()).parse(await c.req.json())
       const asked = input.safeParse({ ...given, ...c.req.param() })
@@ -64,12 +70,19 @@ function operation({ name, says, method, path, input }: Action) {
       : {
           requestBody: {
             required: true,
-            content: { 'application/json': { schema: { type: 'object', properties: body, required, additionalProperties: false } } },
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: body, required, additionalProperties: false },
+              },
+            },
           },
         }),
     responses: {
       200: { description: 'Done', content: { 'application/json': { schema: { type: 'object' } } } },
-      default: { description: 'Refused, with the reason', content: { 'application/json': { schema: { $ref: '#/components/schemas/Refusal' } } } },
+      default: {
+        description: 'Refused, with the reason',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Refusal' } } },
+      },
     },
   }
 }
@@ -81,7 +94,11 @@ export function describeApi(origin: string) {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'Agent Whiteboard', version: '0.1.0', description: 'Read and change boards. The MCP server at /mcp does the same.' },
+    info: {
+      title: 'Agent Whiteboard',
+      version: '0.1.0',
+      description: 'Read and change boards. The MCP server at /mcp does the same.',
+    },
     servers: [{ url: `${origin}/v1` }],
     security: [{ key: [] }],
     paths,

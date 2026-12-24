@@ -1,5 +1,5 @@
-import { type Connector, type Viewport, isRefusal, routeEach, semanticLabels } from '@agent-whiteboard/engine'
-import { useState, type ReactNode } from 'react'
+import { type Connector, isRefusal, routeEach, semanticLabels, type Viewport } from '@agent-whiteboard/engine'
+import { type ReactNode, useState } from 'react'
 import { Press } from '../controls/press.tsx'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
 
@@ -31,7 +31,12 @@ export function ConnectorLayer({ edges, frames, omitted, viewport, chosen, choos
               transform={'translate(' + start.x + ' ' + start.y + ') scale(' + viewport.camera.zoom + ')'}
               fill={edge.id === chosen ? '#1f5eff' : '#192738'}
             >
-              <path d={path.arrow.path} stroke={edge.id === chosen ? '#1f5eff' : '#192738'} strokeWidth={2} fill="none" />
+              <path
+                d={path.arrow.path}
+                stroke={edge.id === chosen ? '#1f5eff' : '#192738'}
+                strokeWidth={2}
+                fill="none"
+              />
               {choose === undefined ? null : (
                 <path
                   d={path.arrow.path}
@@ -125,7 +130,8 @@ export function ConnectorControls(props: Options): ReactNode {
           icon="bin"
           says="Delete connector"
           onPress={() => {
-            if (props.send([{ edit: 'disconnectFrames', id: current.id }], 'Delete connector', props.revision)) choose(undefined)
+            if (props.send([{ edit: 'disconnectFrames', id: current.id }], 'Delete connector', props.revision))
+              choose(undefined)
           }}
         />
       )}

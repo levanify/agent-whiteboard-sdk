@@ -1,10 +1,18 @@
 import { Press } from '@agent-whiteboard/react'
-import { useState, type ReactNode } from 'react'
-import { Dialog, Wrong, useAction, when } from './parts.tsx'
+import { type ReactNode, useState } from 'react'
+import { Dialog, useAction, Wrong, when } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
 import { ask, history, nothing } from './server.ts'
 
-export function History({ board, isEditor, close }: { readonly board: string; readonly isEditor: boolean; readonly close: () => void }): ReactNode {
+export function History({
+  board,
+  isEditor,
+  close,
+}: {
+  readonly board: string
+  readonly isEditor: boolean
+  readonly close: () => void
+}): ReactNode {
   const path = `/api/boards/${board}`
   const [changes] = useState(() => new Resource(() => ask('GET', `${path}/history`, history)))
   const { value, error } = useResource(changes)
@@ -19,7 +27,12 @@ export function History({ board, isEditor, close }: { readonly board: string; re
       <ul className="aw-boards aw-long">
         {all.map(({ id, revision, byName, at, says }, place) => (
           <li key={id}>
-            <span><b>{says}</b><span>{byName} · {when(at)}</span></span>
+            <span>
+              <b>{says}</b>
+              <span>
+                {byName} · {when(at)}
+              </span>
+            </span>
             {isEditor && place > 0 ? (
               <Press
                 says="Restore"

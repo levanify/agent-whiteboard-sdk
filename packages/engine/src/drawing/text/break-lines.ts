@@ -1,7 +1,7 @@
 import { LineBreaker } from 'linebreak'
-import { wordBreaks } from './word-breaks.ts'
 import type { Paragraph, TabStop } from './paragraph.ts'
 import type { ShapedText } from './shape-paragraph.ts'
+import { wordBreaks } from './word-breaks.ts'
 
 export interface LineRange {
   readonly from: number

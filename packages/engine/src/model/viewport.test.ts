@@ -1,5 +1,5 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { expect, test } from 'vitest'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -40,12 +40,16 @@ test('refuses nonfinite and degenerate camera operations', async () => {
 test('returns only intersecting world bounds in paint order across distant tiles', async () => {
   const { viewport, spatialIndex } = await import('../index.ts')
   const objects = Array.from({ length: 4096 }, (_, i) => ({
-    id: 'b_' + i, x: (i % 2 === 1 ? far : -far) + i % 64 * 20, y: -far + Math.floor(i / 64) * 20, width: 20, height: 10,
+    id: 'b_' + i,
+    x: (i % 2 === 1 ? far : -far) + (i % 64) * 20,
+    y: -far + Math.floor(i / 64) * 20,
+    width: 20,
+    height: 10,
   }))
   const index = value(spatialIndex(objects))
   for (const x of [far, -far, 0]) {
     const view = value(viewport({ ...initial, center: { x: x + 200, y: -far + 150 } }))
-    const expected = objects.filter(o => o.x <= x + 400 && o.x + 20 >= x && o.y <= -far + 300 && o.y + 10 >= -far)
+    const expected = objects.filter((o) => o.x <= x + 400 && o.x + 20 >= x && o.y <= -far + 300 && o.y + 10 >= -far)
     expect(index.visible(view)).toEqual(expected)
   }
   expect(spatialIndex([...objects, ...objects])).toMatchObject({ refused: 'invalid' })

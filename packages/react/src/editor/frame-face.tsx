@@ -1,7 +1,8 @@
-import { type Artwork as Media, type FontBook, contentMarks, segments } from '@agent-whiteboard/engine'
+import { contentMarks, type FontBook, type Artwork as Media, segments } from '@agent-whiteboard/engine'
 import { createElement, type PointerEvent, type ReactNode } from 'react'
 import { FrameLabel } from './frame-label.tsx'
 import type { WorldFrame } from './frame-properties.tsx'
+
 interface Box {
   readonly width: number
   readonly height: number
@@ -108,7 +109,14 @@ export function FrameFace({
 }
 const inReact = (name: string): string => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
 /** Tables, charts and schedules, drawn from the same marks as the SVG export. */
-function Content({ marks, width, height, left, top, zoom }: Box & { readonly marks: NonNullable<ReturnType<typeof contentMarks>> }): ReactNode {
+function Content({
+  marks,
+  width,
+  height,
+  left,
+  top,
+  zoom,
+}: Box & { readonly marks: NonNullable<ReturnType<typeof contentMarks>> }): ReactNode {
   return (
     <svg
       aria-hidden="true"
@@ -116,7 +124,11 @@ function Content({ marks, width, height, left, top, zoom }: Box & { readonly mar
       style={{ position: 'absolute', pointerEvents: 'none', left, top, width: width * zoom, height: height * zoom }}
     >
       {marks.map(({ tag, at, text }, key) =>
-        createElement(tag, { key, ...Object.fromEntries(Object.entries(at).map(([name, value]) => [inReact(name), value])) }, text),
+        createElement(
+          tag,
+          { key, ...Object.fromEntries(Object.entries(at).map(([name, value]) => [inReact(name), value])) },
+          text,
+        ),
       )}
     </svg>
   )

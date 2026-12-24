@@ -1,8 +1,8 @@
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
-import { branchTree, type Branch } from '../model/branches.ts'
-import { ancestry, origin, type BoardReader } from '../model/frame.ts'
-import type { Region } from '../model/viewport.ts'
+import { type Branch, branchTree } from '../model/branches.ts'
+import { ancestry, type BoardReader, origin } from '../model/frame.ts'
 import { objectId } from '../model/spatial-index.ts'
+import type { Region } from '../model/viewport.ts'
 
 interface Node extends Branch {
   readonly x: number

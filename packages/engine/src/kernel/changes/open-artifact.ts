@@ -1,7 +1,7 @@
-import type { ArtifactType, EditPrincipal, Settled, SettledMidway, SettleContext } from '../define/type.ts'
-import { replay, type Context, type Prepared, type RawEdit, type Undo } from '../define/edit.ts'
+import { type Context, type Prepared, type RawEdit, replay, type Undo } from '../define/edit.ts'
 import { clash, type Touch } from '../define/place.ts'
-import { isRefusal, refuse, type Refusal } from '../define/refusal.ts'
+import { isRefusal, type Refusal, refuse } from '../define/refusal.ts'
+import type { ArtifactType, EditPrincipal, SettleContext, Settled, SettledMidway } from '../define/type.ts'
 import type { Recorded, StoredEdit } from './change.ts'
 
 export interface Unsettled extends Pick<Recorded, 'edits' | 'undo' | 'touched'> {

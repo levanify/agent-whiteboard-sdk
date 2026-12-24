@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 import { BoardPage } from './board-page.tsx'
 import { Home } from './home.tsx'
-import { Resource, messageOf, useResource } from './resource.ts'
-import { ask, me, nothing, type Me } from './server.ts'
+import { messageOf, Resource, useResource } from './resource.ts'
+import { ask, type Me, me, nothing } from './server.ts'
 import { SignIn } from './sign-in.tsx'
 
 type Shown =
@@ -27,7 +27,9 @@ async function look(): Promise<Shown> {
   if (invite !== null) {
     history.replaceState(null, '', `/${location.hash}`)
     // Somebody who has just signed up with this invitation has used it already.
-    const joined = await ask('POST', '/api/invites/accept', z.object({ board: z.string() }), { invite }).catch(() => undefined)
+    const joined = await ask('POST', '/api/invites/accept', z.object({ board: z.string() }), { invite }).catch(
+      () => undefined,
+    )
     if (joined !== undefined) history.replaceState(null, '', `/#${joined.board}`)
   }
   const id = location.hash.slice(1)
@@ -55,7 +57,9 @@ export function App(): ReactNode {
       <main className="ao aw-door">
         <h1>Agent Whiteboard</h1>
         <p role="alert">{error}</p>
-        <button type="button" className="ao-press" data-look="main" onClick={again}>Try again</button>
+        <button type="button" className="ao-press" data-look="main" onClick={again}>
+          Try again
+        </button>
       </main>
     )
   if (value === undefined) return null
@@ -63,7 +67,9 @@ export function App(): ReactNode {
     case 'door':
       return <SignIn isNew={value.isNew} invite={value.invite} done={again} />
     case 'home':
-      return <Home me={value.person} signOut={() => void ask('POST', '/api/sign-out', nothing, {}).then(again, again)} />
+      return (
+        <Home me={value.person} signOut={() => void ask('POST', '/api/sign-out', nothing, {}).then(again, again)} />
+      )
     case 'board':
       return <BoardPage key={value.board.view().id} board={value.board} fonts={value.fonts} />
     case 'nowhere':

@@ -5,7 +5,9 @@
   "type": "module",
   "private": true,
   "license": "Apache-2.0",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "dependencies": {
     "@agent-whiteboard/engine": "workspace:*",
     "@hono/node-server": "^2.1.13",
@@ -13,5 +15,7 @@
     "hono": "5.0.5",
     "zod": "4.6.7"
   },
-  "devDependencies": { "@modelcontextprotocol/client": "2.6.0" }
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  }
 }

@@ -1,13 +1,17 @@
 import { z } from 'zod'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
-import { type Board, type BoardReader } from '../../model/frame.ts'
+import type { Board, BoardReader } from '../../model/frame.ts'
 import { lock } from '../../model/frame-change.ts'
 import { objectId } from '../../model/spatial-index.ts'
 import { frameChange } from '../undo/restore-frame.ts'
 
 export const lockFrame = defineEdit<BoardReader, Board>()({
-  ...frameChange, name: 'lockFrame', role: 'editor', says: 'Lock or unlock movement and edits', stored: lock,
+  ...frameChange,
+  name: 'lockFrame',
+  role: 'editor',
+  says: 'Lock or unlock movement and edits',
+  stored: lock,
   input: z.strictObject({ id: z.string(), locked: z.boolean() }),
   example: { id: 'b_1', locked: true },
   resolve: (state, input) => {

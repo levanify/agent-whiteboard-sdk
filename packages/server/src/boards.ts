@@ -1,23 +1,23 @@
 import {
-  Change,
-  OpenArtifact,
-  SentChange,
-  atLeast,
-  board as boardType,
-  copyBoard,
-  isRefusal,
-  refuse,
-  roles,
   type Attempt,
+  atLeast,
   type Board,
   type BoardReader,
+  board as boardType,
+  Change,
   type Context,
+  copyBoard,
   type Guard,
+  isRefusal,
   type LiveEvent,
+  OpenArtifact,
   type RawEdit,
   type Recorded,
   type Refusal,
   type Role,
+  refuse,
+  roles,
+  type SentChange,
   type SentUndo,
 } from '@agent-whiteboard/engine'
 import { z } from 'zod'
@@ -167,7 +167,11 @@ export class Boards {
       if (next === undefined) this.#store.run('DELETE FROM members WHERE board = ? AND person = ?', board, person)
       else this.#store.run('INSERT OR REPLACE INTO members VALUES (?, ?, ?)', board, person, next)
       const title = this.title(board)
-      this.#tell(board, next === undefined ? { kind: 'closed', why: 'no_access' } : { kind: 'board', title, role: next }, person)
+      this.#tell(
+        board,
+        next === undefined ? { kind: 'closed', why: 'no_access' } : { kind: 'board', title, role: next },
+        person,
+      )
       return undefined
     })
   }
@@ -194,7 +198,11 @@ export class Boards {
     return held
   }
   /** Callers have checked access. */
-  read(board: string): { readonly reader: BoardReader; readonly revision: number; readonly snapshot: () => Uint8Array } {
+  read(board: string): {
+    readonly reader: BoardReader
+    readonly revision: number
+    readonly snapshot: () => Uint8Array
+  } {
     const { file, revision } = this.#held(board)
     return { reader: file.reader, revision, snapshot: () => file.save() }
   }
@@ -224,14 +232,23 @@ export class Boards {
         signedByAnother(file.reader, sent.edits, { id: actor.person.id, name: actor.shownAs }, may) ??
         this.#roleFor(sent.edits, may)
       if (no !== undefined) return no
-      return file.accept(sent.edits, settle(), this.#guard(file, board, sent.baseRevision, (by) => by.session === sent.connection))
+      return file.accept(
+        sent.edits,
+        settle(),
+        this.#guard(file, board, sent.baseRevision, (by) => by.session === sent.connection),
+      )
     })
   }
   /** Named edits, as an agent writes them. */
   edit(
     actor: Actor,
     board: string,
-    { changeId, says, edits, baseRevision }: { changeId: string; says: string; edits: readonly RawEdit[]; baseRevision: number },
+    {
+      changeId,
+      says,
+      edits,
+      baseRevision,
+    }: { changeId: string; says: string; edits: readonly RawEdit[]; baseRevision: number },
   ): Change | Refusal {
     return this.#write(actor, board, { changeId, says, connection: 'agent' }, (file, may) => {
       const context: Context = {
@@ -242,7 +259,15 @@ export class Boards {
         now: new Date().toISOString(),
         upload: (id) => this.#uploads(actor.person.id, id),
       }
-      return this.#roleFor(edits, may) ?? file.request(edits, context, settle(), this.#guard(file, board, baseRevision, () => false))
+      return (
+        this.#roleFor(edits, may) ??
+        file.request(
+          edits,
+          context,
+          settle(),
+          this.#guard(file, board, baseRevision, () => false),
+        )
+      )
     })
   }
   undo(actor: Actor, board: string, sent: SentUndo): Change | Refusal {
@@ -251,9 +276,11 @@ export class Boards {
       const row = this.#store.one('SELECT content FROM changes WHERE board = ? AND id = ?', board, sent.undoes),
         change = row === undefined ? undefined : changeIn(row)
       if (change === undefined) return refuse('deleted', 'There is no such change')
-      if (change.by !== actor.person.id) return refuse('not_allowed', `${change.byName} made this change. You can undo your own`)
+      if (change.by !== actor.person.id)
+        return refuse('not_allowed', `${change.byName} made this change. You can undo your own`)
       const later = this.changesAfter(board, change.revision)
-      if (later.some((one) => one.undoes.includes(change.id))) return refuse('changed_since', 'This change is undone already')
+      if (later.some((one) => one.undoes.includes(change.id)))
+        return refuse('changed_since', 'This change is undone already')
       const guard = this.#guard(file, board, change.revision, (by) => by.by === actor.person.id)
       const no = this.#roleFor(change.recorded.edits, may)
       if (no !== undefined) return no
@@ -265,13 +292,18 @@ export class Boards {
   }
   /** Puts the board back as it was, as one new change that can be undone. */
   restore(actor: Actor, board: string, revision: number, changeId: string): Change | Refusal {
-    return this.#write(actor, board, { changeId, connection: 'restore', says: `Restore version ${revision}` }, (file, may) => {
-      if (!atLeast(may, 'editor')) return refuse('not_allowed', 'Only editors can restore an earlier version')
-      const undone = [...this.changesAfter(board, revision)].reverse().flatMap((change) => change.recorded.undo)
-      return undone.length === 0
-        ? refuse('invalid', 'The board is at this version already')
-        : file.accept(undone, settle(), {}, 'undo')
-    })
+    return this.#write(
+      actor,
+      board,
+      { changeId, connection: 'restore', says: `Restore version ${revision}` },
+      (file, may) => {
+        if (!atLeast(may, 'editor')) return refuse('not_allowed', 'Only editors can restore an earlier version')
+        const undone = [...this.changesAfter(board, revision)].reverse().flatMap((change) => change.recorded.undo)
+        return undone.length === 0
+          ? refuse('invalid', 'The board is at this version already')
+          : file.accept(undone, settle(), {}, 'undo')
+      },
+    )
   }
 
   #roleFor(edits: readonly { readonly edit: string }[], may: Role): Refusal | undefined {
@@ -323,12 +355,35 @@ export class Boards {
           at = new Date().toISOString(),
           id = newId('h_')
         const change = Change.parse({
-          id, revision, changeId, by: person, byName: actor.shownAs, via: actor.via, session: connection, at, undoes, says, recorded,
+          id,
+          revision,
+          changeId,
+          by: person,
+          byName: actor.shownAs,
+          via: actor.via,
+          session: connection,
+          at,
+          undoes,
+          says,
+          recorded,
         })
-        this.#store.run('INSERT INTO changes VALUES (?, ?, ?, ?, ?, ?)', board, revision, id, changeId, person, JSON.stringify(change))
+        this.#store.run(
+          'INSERT INTO changes VALUES (?, ?, ?, ?, ?, ?)',
+          board,
+          revision,
+          id,
+          changeId,
+          person,
+          JSON.stringify(change),
+        )
         this.#store.run('UPDATE boards SET revision = ?, updated = ? WHERE id = ?', revision, at, board)
         if (revision % snapshotEvery === 0)
-          this.#store.run('UPDATE boards SET snapshot = ?, snapshot_at = ? WHERE id = ?', held.file.save(), revision, board)
+          this.#store.run(
+            'UPDATE boards SET snapshot = ?, snapshot_at = ? WHERE id = ?',
+            held.file.save(),
+            revision,
+            board,
+          )
         held.revision = revision
         return { change, isNew: true }
       })

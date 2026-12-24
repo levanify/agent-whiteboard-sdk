@@ -1,8 +1,8 @@
-import { expect, test } from 'vitest'
-import { boards, contentMarks, isRefusal, scaleFor, scene, vector, type BoardEdit, type Refusal } from '../index.ts'
-import { loadFonts } from '../drawing/fonts/font-book.ts'
-import { textOfBytes } from '../xml/encoding.ts'
 import { readFile } from 'node:fs/promises'
+import { expect, test } from 'vitest'
+import { loadFonts } from '../drawing/fonts/font-book.ts'
+import { type BoardEdit, boards, contentMarks, isRefusal, type Refusal, scaleFor, scene, vector } from '../index.ts'
+import { textOfBytes } from '../xml/encoding.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -27,7 +27,8 @@ function sample(...edits: readonly BoardEdit[]) {
     context: () => ({
       ids: { next: () => String(++id) },
       author: 'u_1',
-      now: '2026-01-01T00:00:00Z',      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
     }),
   })
   value(session.edit([{ edit: 'addFrame', label: 'Deliveries', x: 0, y: 0, width: 400, height: 240, clip: true }]))
@@ -69,11 +70,16 @@ test('a scale covers zero in round steps', () => {
 })
 
 test('the SVG of a board holds its tables, charts and schedules', async () => {
-  const fonts = await loadFonts((file) => readFile(new URL('../../fonts/' + file, import.meta.url)), ['Liberation Sans'])
+  const fonts = await loadFonts(
+    (file) => readFile(new URL('../../fonts/' + file, import.meta.url)),
+    ['Liberation Sans'],
+  )
   const svg = (...edits: readonly BoardEdit[]) =>
     textOfBytes(value(vector(sample(...edits).reader, { x: 0, y: 0, width: 400, height: 240 }, fonts)).bytes)
   expect(svg(table)).toContain('Orders')
   expect(svg(table, plot('line'))).toContain('<polyline')
   const tasks = [{ id: 'r_1', label: 'Build & test', start: '2026-07-01', end: '2026-07-03', lane: 0 }]
-  expect(svg({ edit: 'setCalendar', id: 'b_1', calendar: { kind: 'standalone', tasks, links: [] } })).toContain('Build &amp; test')
+  expect(svg({ edit: 'setCalendar', id: 'b_1', calendar: { kind: 'standalone', tasks, links: [] } })).toContain(
+    'Build &amp; test',
+  )
 })

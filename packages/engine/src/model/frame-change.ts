@@ -1,16 +1,30 @@
-import { arrangement, checkArrangement, arrangementTouches, applyArrangement } from './arrangement.ts'
-import { calendar } from './calendar.ts'
-import { replaceBranches } from './branch-change.ts'
-import { artwork, fits } from './media.ts'
-import { matrix, type Matrix } from './matrix.ts'
-import { divider, applyLane, checkLane, laneTouches } from './lane.ts'
-import { style } from './style.ts'
-import { isRefusal, refuse } from '../kernel/define/refusal.ts'
-import { listOf, record, type NonEmpty } from '../kernel/define/ids.ts'
-import { placeFrom, type Touch } from '../kernel/define/place.ts'
 import { z } from 'zod'
-import { ancestry, extent, noteOwner, frame, siblings, subtreeSize, label, origin, position, type Board, type BoardReader, type Frame, type FrameId } from './frame.ts'
+import { listOf, type NonEmpty, record } from '../kernel/define/ids.ts'
+import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { isRefusal, refuse } from '../kernel/define/refusal.ts'
+import { applyArrangement, arrangement, arrangementTouches, checkArrangement } from './arrangement.ts'
+import { replaceBranches } from './branch-change.ts'
+import { calendar } from './calendar.ts'
+import {
+  ancestry,
+  type Board,
+  type BoardReader,
+  extent,
+  type Frame,
+  type FrameId,
+  frame,
+  label,
+  noteOwner,
+  origin,
+  position,
+  siblings,
+  subtreeSize,
+} from './frame.ts'
+import { applyLane, checkLane, divider, laneTouches } from './lane.ts'
+import { type Matrix, matrix } from './matrix.ts'
+import { artwork, fits } from './media.ts'
 import { objectId } from './spatial-index.ts'
+import { style } from './style.ts'
 
 export const create = record({ kind: z.literal('create'), item: frame, order: listOf(objectId).optional() })
 export const remove = record({ kind: z.literal('remove'), item: frame })
@@ -173,7 +187,10 @@ export function checkFrame(state: BoardReader, edit: Change) {
         !fits(item.artwork, edit.after.width, edit.after.height) ||
         subtreeSize(state, { ...item, ...edit.after }, offset.x + item.x, offset.y + item.y) === undefined
       ) {
-        return refuse('invalid', 'Use a representable size that fits the content, and keep the proportions of a picture')
+        return refuse(
+          'invalid',
+          'Use a representable size that fits the content, and keep the proportions of a picture',
+        )
       }
       break
     }
@@ -281,12 +298,7 @@ export function applyFrame(state: Board, edit: Change): Change {
     state.restack(item.parent, edit.after)
     return { ...edit, before: edit.after, after: edit.before }
   }
-  if (
-    edit.kind === 'calendar' ||
-    edit.kind === 'branches' ||
-    edit.kind === 'matrix' ||
-    edit.kind === 'style'
-  ) {
+  if (edit.kind === 'calendar' || edit.kind === 'branches' || edit.kind === 'matrix' || edit.kind === 'style') {
     const { [edit.kind]: _prior, ...rest } = item
     state.put(frame.parse(edit.after === null ? rest : { ...rest, [edit.kind]: edit.after }))
     return change.parse({ ...edit, before: edit.after, after: edit.before })

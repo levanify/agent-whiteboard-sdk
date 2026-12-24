@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { boards, scene, type BoardEdit } from '../index.ts'
+import { type BoardEdit, boards, scene } from '../index.ts'
 
 const distant = {
   edit: 'addFrame',
@@ -17,7 +17,8 @@ function fixture(x: number, y: number) {
     context: () => ({
       now: '2026-12-01T00:00:00Z',
       author: 'u_1',
-      ids: { next: () => String(++next) },      upload: () => undefined,
+      ids: { next: () => String(++next) },
+      upload: () => undefined,
     }),
   })
   expect(session.edit([distant, { ...distant, x, y, label: 'Detail' }])).toMatchObject({ revision: 1 })

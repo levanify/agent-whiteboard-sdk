@@ -1,22 +1,22 @@
 import { readFile } from 'node:fs/promises'
 import {
-  SentChange,
-  SentUndo,
   fontFiles,
   isRefusal,
-  roles,
   type LiveEvent,
   type Refusal,
+  roles,
+  SentChange,
+  SentUndo,
 } from '@agent-whiteboard/engine'
-import { Hono, type Context } from 'hono'
+import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { secureHeaders } from 'hono/secure-headers'
 import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
+import { apiFor } from './api.ts'
 import type { Boards } from './boards.ts'
 import type { Rooms } from './live.ts'
-import { apiFor } from './api.ts'
 import { handleMcp } from './mcp.ts'
 import type { Actor, People } from './people.ts'
 import { fontAt, svgOf } from './picture.ts'
@@ -72,7 +72,12 @@ export function createApp(parts: Parts): Hono<Env> {
       strictTransportSecurity: secure,
     }),
   )
-  app.use(bodyLimit({ maxSize: 12 * 1024 * 1024, onError: (c) => c.json({ refused: 'too_large', message: 'Send less at a time' }, 413) }))
+  app.use(
+    bodyLimit({
+      maxSize: 12 * 1024 * 1024,
+      onError: (c) => c.json({ refused: 'too_large', message: 'Send less at a time' }, 413),
+    }),
+  )
   app.get('/healthz', (c) => c.text('ok'))
   app.all('/mcp', (c) => handleMcp(parts, c.req.raw))
   app.route('/v1', apiFor(parts))
@@ -132,7 +137,9 @@ export function createApp(parts: Parts): Hono<Env> {
     return c.json({})
   })
 
-  app.get('/api/boards', (c) => c.json({ boards: boards.list(c.get('actor')), deleted: boards.deleted(c.get('actor')) }))
+  app.get('/api/boards', (c) =>
+    c.json({ boards: boards.list(c.get('actor')), deleted: boards.deleted(c.get('actor')) }),
+  )
   app.post('/api/boards', async (c) => {
     const made = boards.create(c.get('actor'), (await body(c, z.object({ title }))).title)
     return answer(c, isRefusal(made) ? made : { id: made })

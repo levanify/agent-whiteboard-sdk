@@ -1,11 +1,11 @@
-import { fixed } from './fixed.ts'
-import type { Place, Overlap, Gap, Touch } from './place.ts'
-import { inNewestShape, type InShape } from './older-shape.ts'
-import type { PersonId } from './ids.ts'
-import type { Role } from './role.ts'
-import type { Refusal } from './refusal.ts'
 import type { AnyStep, ListedEdit, ListedInverse } from './edit.ts'
+import { fixed } from './fixed.ts'
+import type { PersonId } from './ids.ts'
+import { type InShape, inNewestShape } from './older-shape.ts'
+import type { Gap, Overlap, Place, Touch } from './place.ts'
 import type { MustBeReadonly } from './recordable.ts'
+import type { Refusal } from './refusal.ts'
+import type { Role } from './role.ts'
 
 export type ResultState = 'calculated' | 'saved' | 'may_be_old' | 'out_of_date' | 'missing'
 export interface Settled {
@@ -77,11 +77,8 @@ export interface SettleContext {
   readonly atMost?: number
 }
 
-export interface ArtifactType<Name extends string, Reader, Writer extends Reader> extends TypeDefinition<
-  Name,
-  Reader,
-  Writer
-> {
+export interface ArtifactType<Name extends string, Reader, Writer extends Reader>
+  extends TypeDefinition<Name, Reader, Writer> {
   readonly step: (name: string) => AnyStep<Reader, Writer> | undefined
   readonly listed: (name: string) => ListedEdit<Reader, Writer> | undefined
   readonly inNewestShape: (stored: InShape) => InShape | Refusal

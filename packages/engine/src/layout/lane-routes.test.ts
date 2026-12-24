@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { boards, routes, type BoardEdit } from '../index.ts'
+import { type BoardEdit, boards, routes } from '../index.ts'
+
 const lane = { edit: 'addFrame', x: 0, y: 0, width: 180, height: 100, label: 'Lane', clip: true } satisfies BoardEdit
 const card = { ...lane, x: 30, y: 20, width: 80, height: 40, label: 'Card' }
 
@@ -9,7 +10,8 @@ test('routes between nested cards through only their own lane boundaries', () =>
     context: () => ({
       ids: { next: () => String(++next) },
       author: 'u_1',
-      now: '2026-01-01T00:00:00Z',      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
     }),
   })
   expect(

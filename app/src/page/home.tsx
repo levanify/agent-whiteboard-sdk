@@ -1,9 +1,9 @@
 import { Press } from '@agent-whiteboard/react'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { AgentKeys } from './agent-keys.tsx'
-import { Form, Wrong, useAction, when } from './parts.tsx'
+import { Form, useAction, Wrong, when } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
-import { ask, list, made, nothing, type Boards, type Person } from './server.ts'
+import { ask, type Boards, list, made, nothing, type Person } from './server.ts'
 
 const boards = new Resource<Boards>(() => ask('GET', '/api/boards', list))
 export const openBoard = (id: string): void => {
@@ -29,12 +29,23 @@ export function Home({ me, signOut }: { readonly me: Person; readonly signOut: (
       </header>
       <Form
         onSend={(fields) =>
-          void action.run(async () => openBoard((await ask('POST', '/api/boards', made, { title: fields.get('title') })).id))
+          void action.run(async () =>
+            openBoard((await ask('POST', '/api/boards', made, { title: fields.get('title') })).id),
+          )
         }
       >
         <span className="aw-row">
-          <input name="title" className="ao-input aw-title" required maxLength={200} aria-label="Name of the new board" placeholder="Name of a new board" />
-          <button type="submit" className="ao-press" data-look="main" disabled={action.busy}>Create board</button>
+          <input
+            name="title"
+            className="ao-input aw-title"
+            required
+            maxLength={200}
+            aria-label="Name of the new board"
+            placeholder="Name of a new board"
+          />
+          <button type="submit" className="ao-press" data-look="main" disabled={action.busy}>
+            Create board
+          </button>
         </span>
       </Form>
       <Wrong error={action.error ?? error} />
@@ -44,21 +55,40 @@ export function Home({ me, signOut }: { readonly me: Person; readonly signOut: (
         <ul className="aw-boards">
           {value.boards.map(({ id, title, updated, role }) => (
             <li key={id}>
-              <a href={`#${id}`}><b>{title}</b><span>{when(updated)}{role === 'owner' ? '' : ` · ${role}`}</span></a>
-              <Press says="Copy" onPress={() => void change('POST', `/api/boards/${id}/duplicate`, { title: `${title} (copy)`.slice(-200) })} />
-              {role === 'owner' ? <Press says="Delete" onPress={() => void change('DELETE', `/api/boards/${id}`)} /> : null}
+              <a href={`#${id}`}>
+                <b>{title}</b>
+                <span>
+                  {when(updated)}
+                  {role === 'owner' ? '' : ` · ${role}`}
+                </span>
+              </a>
+              <Press
+                says="Copy"
+                onPress={() =>
+                  void change('POST', `/api/boards/${id}/duplicate`, { title: `${title} (copy)`.slice(-200) })
+                }
+              />
+              {role === 'owner' ? (
+                <Press says="Delete" onPress={() => void change('DELETE', `/api/boards/${id}`)} />
+              ) : null}
             </li>
           ))}
         </ul>
       )}
       {value === undefined || value.deleted.length === 0 ? null : (
         <section>
-          <Press says={shows === 'deleted' ? 'Hide deleted boards' : `Deleted boards (${value.deleted.length})`} onPress={() => show(shows === 'deleted' ? undefined : 'deleted')} />
+          <Press
+            says={shows === 'deleted' ? 'Hide deleted boards' : `Deleted boards (${value.deleted.length})`}
+            onPress={() => show(shows === 'deleted' ? undefined : 'deleted')}
+          />
           {shows !== 'deleted' ? null : (
             <ul className="aw-boards">
               {value.deleted.map(({ id, title, deleted }) => (
                 <li key={id}>
-                  <span><b>{title}</b><span>Deleted {when(deleted)}</span></span>
+                  <span>
+                    <b>{title}</b>
+                    <span>Deleted {when(deleted)}</span>
+                  </span>
                   <Press says="Bring back" onPress={() => void change('POST', `/api/boards/${id}/bring-back`)} />
                 </li>
               ))}

@@ -10,7 +10,12 @@ export class ServerError extends Error {
   }
 }
 const said = z.object({ message: z.string() })
-export async function ask<T extends z.ZodType>(method: string, path: string, shape: T, body?: unknown): Promise<z.output<T>> {
+export async function ask<T extends z.ZodType>(
+  method: string,
+  path: string,
+  shape: T,
+  body?: unknown,
+): Promise<z.output<T>> {
   const response = await fetch(path, {
     method,
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
@@ -18,7 +23,8 @@ export async function ask<T extends z.ZodType>(method: string, path: string, sha
     throw new ServerError(0, 'There is no connection to the server')
   })
   const answer: unknown = await response.json().catch(() => undefined)
-  if (!response.ok) throw new ServerError(response.status, said.safeParse(answer).data?.message ?? 'Something went wrong')
+  if (!response.ok)
+    throw new ServerError(response.status, said.safeParse(answer).data?.message ?? 'Something went wrong')
   return shape.parse(answer)
 }
 export const nothing = z.object({})
@@ -36,10 +42,25 @@ export const made = z.object({ id: z.string() })
 export const members = z.object({ members: z.array(person.extend({ role })) })
 export const invited = z.object({ invite: z.string().optional() })
 export const keys = z.object({
-  keys: z.array(z.object({ id: z.string(), name: z.string(), edits: z.boolean(), created: z.string(), used: z.string().nullable() })),
+  keys: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      edits: z.boolean(),
+      created: z.string(),
+      used: z.string().nullable(),
+    }),
+  ),
 })
 export const history = z.object({
   changes: z.array(
-    z.object({ id: z.string(), revision: z.number(), byName: z.string(), via: z.string(), at: z.string(), says: z.string() }),
+    z.object({
+      id: z.string(),
+      revision: z.number(),
+      byName: z.string(),
+      via: z.string(),
+      at: z.string(),
+      says: z.string(),
+    }),
   ),
 })

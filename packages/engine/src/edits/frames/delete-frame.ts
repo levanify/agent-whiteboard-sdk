@@ -1,7 +1,7 @@
+import { z } from 'zod'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
-import { z } from 'zod'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { remove } from '../../model/frame-change.ts'
 import { objectId } from '../../model/spatial-index.ts'

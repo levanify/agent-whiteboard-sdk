@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
-import { loadFonts } from '../drawing/fonts/font-book.ts'
-import { everyElement, textOf } from '../xml/element.ts'
-import { readXml } from '../xml/read.ts'
-import { textOfBytes } from '../xml/encoding.ts'
 import { expect, test } from 'vitest'
-import { boards, copyBoard, scene, vector, type BoardEdit } from '../index.ts'
+import { loadFonts } from '../drawing/fonts/font-book.ts'
+import { type BoardEdit, boards, copyBoard, scene, vector } from '../index.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
+import { everyElement, textOf } from '../xml/element.ts'
+import { textOfBytes } from '../xml/encoding.ts'
+import { readXml } from '../xml/read.ts'
 
 function value<T>(input: T | Refusal): T {
   if (isRefusal(input)) throw Error(input.message)
@@ -18,7 +18,7 @@ function host(start: number) {
       ids: { next: () => String(++id) },
       author: 'u_1',
       now: '2026-04-01T00:00:00Z',
-            upload: () => undefined,
+      upload: () => undefined,
     }),
   }
 }

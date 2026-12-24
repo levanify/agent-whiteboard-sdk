@@ -1,4 +1,4 @@
-import { refuse, type Refusal, type Role } from '@agent-whiteboard/engine'
+import { type Refusal, type Role, refuse } from '@agent-whiteboard/engine'
 import type { Store } from './store.ts'
 import { hashPassword, newId, newToken, passwordMatches, printOf } from './tokens.ts'
 
@@ -37,31 +37,49 @@ export class People {
     return this.#store.together(() => {
       const invitation = invite === undefined ? undefined : this.#invitation(invite)
       if (!this.isEmpty) {
-        if (invitation === undefined) return refuse('not_allowed', 'Ask somebody who uses this whiteboard for an invitation')
-        if (invitation['email'] !== address) return refuse('not_allowed', 'This invitation is for another email address')
+        if (invitation === undefined)
+          return refuse('not_allowed', 'Ask somebody who uses this whiteboard for an invitation')
+        if (invitation['email'] !== address)
+          return refuse('not_allowed', 'This invitation is for another email address')
       }
       if (this.#store.one('SELECT 1 FROM people WHERE email = ?', address) !== undefined)
         return refuse('invalid', 'There is an account with this address. Sign in instead')
       const id = newId('u_')
-      this.#store.run('INSERT INTO people VALUES (?, ?, ?, ?, ?)', id, address, name.trim(), hash, new Date().toISOString())
+      this.#store.run(
+        'INSERT INTO people VALUES (?, ?, ?, ?, ?)',
+        id,
+        address,
+        name.trim(),
+        hash,
+        new Date().toISOString(),
+      )
       if (invite !== undefined && invitation !== undefined) this.#join(id, invite)
       return this.#startSession(id)
     })
   }
 
   #invitation(token: string) {
-    return this.#store.one('SELECT email, board FROM invites WHERE token = ? AND expires > ?', printOf(token), Date.now())
+    return this.#store.one(
+      'SELECT email, board FROM invites WHERE token = ? AND expires > ?',
+      printOf(token),
+      Date.now(),
+    )
   }
   /** Only the board of this link: nobody has checked that the address is really theirs. */
   #join(person: string, token: string): void {
-    this.#store.run('INSERT OR IGNORE INTO members SELECT board, ?, role FROM invites WHERE token = ?', person, printOf(token))
+    this.#store.run(
+      'INSERT OR IGNORE INTO members SELECT board, ?, role FROM invites WHERE token = ?',
+      person,
+      printOf(token),
+    )
     this.#store.run('DELETE FROM invites WHERE token = ?', printOf(token))
   }
   accept(person: Person, token: string): string | Refusal {
     return this.#store.together(() => {
       const invitation = this.#invitation(token)
       if (invitation === undefined) return refuse('deleted', 'This invitation is used or has ended. Ask for a new one')
-      if (invitation['email'] !== person.email) return refuse('not_allowed', 'This invitation is for another email address')
+      if (invitation['email'] !== person.email)
+        return refuse('not_allowed', 'This invitation is for another email address')
       this.#join(person.id, token)
       return String(invitation['board'])
     })
@@ -120,7 +138,13 @@ export class People {
   keys(person: string) {
     return this.#store
       .all('SELECT id, name, edits, created, used FROM keys WHERE person = ? ORDER BY created', person)
-      .map((row) => ({ id: row['id'], name: row['name'], edits: row['edits'] === 1, created: row['created'], used: row['used'] }))
+      .map((row) => ({
+        id: row['id'],
+        name: row['name'],
+        edits: row['edits'] === 1,
+        created: row['created'],
+        used: row['used'],
+      }))
   }
   /** The key itself is shown this once. */
   addKey(person: string, name: string, edits: boolean): string {

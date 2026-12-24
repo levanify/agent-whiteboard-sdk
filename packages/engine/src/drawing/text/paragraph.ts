@@ -33,7 +33,8 @@ export interface Bullet {
 export interface Paragraph {
   readonly runs: readonly TextRun[]
   readonly hyphenation?:
-    { readonly language: 'en-US'; readonly zone: number; readonly exceptions: readonly string[] } | undefined
+    | { readonly language: 'en-US'; readonly zone: number; readonly exceptions: readonly string[] }
+    | undefined
   readonly empty: { readonly font: FontKey; readonly size: number }
   readonly align: 'left' | 'center' | 'right' | 'justify' | 'distributed'
   readonly left: number

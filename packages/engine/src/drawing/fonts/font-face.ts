@@ -1,4 +1,4 @@
-import type { Buffer as ShapingBuffer, Face, Font } from 'harfbuzzjs'
+import type { Face, Font, Buffer as ShapingBuffer } from 'harfbuzzjs'
 import type { FontKey } from '../model/drawing.ts'
 
 export type Harfbuzz = typeof import('harfbuzzjs')
@@ -10,7 +10,13 @@ export interface FontMetrics {
   readonly strike: { readonly up: number; readonly thick: number }
   readonly capital: number
 }
-export interface ShapedGlyph { readonly id: number; readonly advance: number; readonly right: number; readonly up: number; readonly from: number }
+export interface ShapedGlyph {
+  readonly id: number
+  readonly advance: number
+  readonly right: number
+  readonly up: number
+  readonly from: number
+}
 
 const fewGlyphs = 0x3000
 
@@ -54,7 +60,7 @@ export class FontFace {
     return advance
   }
   readonly widthOf = (codePoint: number): number => {
-    const known = codePoint < fewGlyphs ? this.#widths[codePoint] ?? Number.NaN : Number.NaN
+    const known = codePoint < fewGlyphs ? (this.#widths[codePoint] ?? Number.NaN) : Number.NaN
     if (known >= 0) return known
     const glyph = this.glyphOf(codePoint)
     if (glyph === 0) return Number.NaN
@@ -70,25 +76,39 @@ export class FontFace {
     return path
   }
   readonly shape = (text: string, from: number, rightToLeft: boolean, kerning: boolean): readonly ShapedGlyph[] => {
-    const hb = this.#hb, buffer = this.#buffer
+    const hb = this.#hb,
+      buffer = this.#buffer
     buffer.reset()
     buffer.addText(text)
     buffer.guessSegmentProperties()
     buffer.setDirection(rightToLeft ? hb.Direction.RTL : hb.Direction.LTR)
-    hb.shape(this.#font, buffer, [new hb.Feature('kern', kerning ? 1 : 0), new hb.Feature('liga', 0), new hb.Feature('clig', 0)])
+    hb.shape(this.#font, buffer, [
+      new hb.Feature('kern', kerning ? 1 : 0),
+      new hb.Feature('liga', 0),
+      new hb.Feature('clig', 0),
+    ])
     const places = buffer.getGlyphPositions()
     return buffer.getGlyphInfos().map((glyph, i) => {
-      const at = places[i], scale = this.unitsPerEm
-      return { id: glyph.codepoint, advance: (at?.xAdvance ?? 0) / scale, right: (at?.xOffset ?? 0) / scale, up: (at?.yOffset ?? 0) / scale, from: from + glyph.cluster }
+      const at = places[i],
+        scale = this.unitsPerEm
+      return {
+        id: glyph.codepoint,
+        advance: (at?.xAdvance ?? 0) / scale,
+        right: (at?.xOffset ?? 0) / scale,
+        up: (at?.yOffset ?? 0) / scale,
+        from: from + glyph.cluster,
+      }
     })
   }
 }
 
 type Tables = Pick<Face, 'upem' | 'referenceTable'>
 export function readMetrics(face: Tables): FontMetrics {
-  const unit = face.upem, os2 = view(face, 'OS/2')
+  const unit = face.upem,
+    os2 = view(face, 'OS/2')
   const typo = (os2.getUint16(62) & 0x80) !== 0
-  const ascent = typo ? os2.getInt16(68) : os2.getUint16(74), descent = typo ? -os2.getInt16(70) : os2.getUint16(76)
+  const ascent = typo ? os2.getInt16(68) : os2.getUint16(74),
+    descent = typo ? -os2.getInt16(70) : os2.getUint16(76)
   const strike = { up: os2.getInt16(28) / unit, thick: os2.getInt16(26) / unit }
   const capital = (os2.byteLength >= 90 ? os2.getInt16(88) : ascent * 0.75) / unit
   const typoGap = typo ? os2.getInt16(72) : undefined
@@ -96,8 +116,12 @@ export function readMetrics(face: Tables): FontMetrics {
   const gap = typoGap ?? Math.max(0, hhea.getInt16(8) - (ascent + descent - (hhea.getInt16(4) - hhea.getInt16(6))))
   const post = view(face, 'post')
   return {
-    ascent: ascent / unit, descent: descent / unit, gap: gap / unit,
-    underline: { down: -post.getInt16(8) / unit, thick: post.getInt16(10) / unit }, strike, capital,
+    ascent: ascent / unit,
+    descent: descent / unit,
+    gap: gap / unit,
+    underline: { down: -post.getInt16(8) / unit, thick: post.getInt16(10) / unit },
+    strike,
+    capital,
   }
 }
 function view(face: Tables, table: string): DataView {

@@ -1,6 +1,6 @@
-import { CommentId, listOf, record, type NonEmpty } from '../../kernel/define/ids.ts'
-import { placeFrom, type Touch } from '../../kernel/define/place.ts'
 import type { z } from 'zod'
+import { CommentId, listOf, type NonEmpty, record } from '../../kernel/define/ids.ts'
+import { placeFrom, type Touch } from '../../kernel/define/place.ts'
 import { Comment, type HasMargin, type WritesMargin } from '../model/margin.ts'
 
 export const MarginChange = record({

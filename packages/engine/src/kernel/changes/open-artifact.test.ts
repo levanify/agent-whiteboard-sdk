@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { defineEdit, defineInverse, undoWith, type Context, type Inverse } from '../define/edit.ts'
+import { type Context, defineEdit, defineInverse, type Inverse, undoWith } from '../define/edit.ts'
 import { Amount, lastingText, record, UserText } from '../define/ids.ts'
 import { olderShape } from '../define/older-shape.ts'
 import { placeFrom, type Touch } from '../define/place.ts'
@@ -94,7 +94,8 @@ const type = defineType<Reader, Lines>()({
 const context: Context = {
   ids: { next: () => 'x' },
   author: 'ana',
-  now: '2026-12-19T00:00:00Z',  upload: () => undefined,
+  now: '2026-12-19T00:00:00Z',
+  upload: () => undefined,
 }
 const opened = () => new OpenArtifact(type, new TextEncoder().encode('["first"]')),
   settling = { now: context.now, fresh: 'no' } as const

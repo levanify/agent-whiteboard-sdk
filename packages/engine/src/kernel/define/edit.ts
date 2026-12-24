@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import type { MustBeReadonly, MustBeRecordable } from './recordable.ts'
-import type { Touch } from './place.ts'
-import type { NonEmpty } from './ids.ts'
 import { fixed } from './fixed.ts'
+import type { NonEmpty } from './ids.ts'
 import { problemWith } from './input-problem.ts'
-import { frozen, isRefusal, refuse, type OldNumber, type Refusal } from './refusal.ts'
-import { unbroken, type OlderShape } from './older-shape.ts'
+import { type OlderShape, unbroken } from './older-shape.ts'
+import type { Touch } from './place.ts'
+import type { MustBeReadonly, MustBeRecordable } from './recordable.ts'
+import { frozen, isRefusal, type OldNumber, type Refusal, refuse } from './refusal.ts'
 
 export type EditRole = 'commenter' | 'editor' | 'owner'
 export interface Context {

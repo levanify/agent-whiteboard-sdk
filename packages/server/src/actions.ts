@@ -42,7 +42,13 @@ const framesAtOnce = 200
 
 export const actions: readonly Action[] = [
   action(
-    { name: 'list_boards', says: 'The boards this person can open, newest change first.', reads: true, method: 'GET', path: '/boards' },
+    {
+      name: 'list_boards',
+      says: 'The boards this person can open, newest change first.',
+      reads: true,
+      method: 'GET',
+      path: '/boards',
+    },
     {},
     ({ boards, origin }, actor) => ({
       boards: boards.list(actor).map((one) => ({ ...one, address: `${origin}/#${one.id}` })),
@@ -94,9 +100,13 @@ export const actions: readonly Action[] = [
         yourRole: role,
         revision,
         frames,
-        connectors: isWhole ? found.connectors : found.connectors.filter(({ from, to }) => shown.has(from.id) || shown.has(to.id)),
+        connectors: isWhole
+          ? found.connectors
+          : found.connectors.filter(({ from, to }) => shown.has(from.id) || shown.has(to.id)),
         comments: isWhole ? found.comments : found.comments.filter(({ at }) => shown.has(at.split('/')[0] ?? '')),
-        ...(after + framesAtOnce < found.frames.length ? { next: after + framesAtOnce, frameCount: found.frames.length } : {}),
+        ...(after + framesAtOnce < found.frames.length
+          ? { next: after + framesAtOnce, frameCount: found.frames.length }
+          : {}),
       }
     },
   ),
@@ -116,7 +126,9 @@ export const actions: readonly Action[] = [
           edit: edit.name,
           says: edit.says,
           example: { edit: edit.name, ...(edit.example as object) },
-          ...(names === undefined ? {} : { input: z.toJSONSchema(edit.input, { io: 'input', unrepresentable: 'any' }) }),
+          ...(names === undefined
+            ? {}
+            : { input: z.toJSONSchema(edit.input, { io: 'input', unrepresentable: 'any' }) }),
         })),
     }),
   ),
@@ -131,7 +143,10 @@ export const actions: readonly Action[] = [
     {
       board,
       revision: revision.describe('From read_board, create_board or your last edit_board'),
-      edits: z.array(z.looseObject({ edit: z.string().max(60) })).min(1).max(1_000),
+      edits: z
+        .array(z.looseObject({ edit: z.string().max(60) }))
+        .min(1)
+        .max(1_000),
       says: z.string().trim().min(1).max(300).describe('What you did, in a few words. People see it in the history'),
       changeId,
     },
@@ -161,7 +176,13 @@ export const actions: readonly Action[] = [
     },
   ),
   action(
-    { name: 'board_history', says: 'Who changed what, newest first.', reads: true, method: 'GET', path: '/boards/:board/history' },
+    {
+      name: 'board_history',
+      says: 'Who changed what, newest first.',
+      reads: true,
+      method: 'GET',
+      path: '/boards/:board/history',
+    },
     { board, before: revision.optional().describe('Only changes before this revision') },
     ({ boards }, actor, { board, before }) => {
       const role = boards.access(actor, board)

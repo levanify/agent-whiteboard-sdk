@@ -1,6 +1,6 @@
-import { isRefusal } from '../kernel/define/refusal.ts'
 import { expect, test } from 'vitest'
 import { viewport } from '../index.ts'
+import { isRefusal } from '../kernel/define/refusal.ts'
 
 test('preserves finite pixel and world results across opposite extreme origins', () => {
   const camera = viewport({ center: { x: 1e308, y: -1e308 }, width: 10, height: 10, zoom: 1e-307 })

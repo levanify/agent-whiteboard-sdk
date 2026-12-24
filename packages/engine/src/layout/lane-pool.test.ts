@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { boards, scene, type BoardEdit } from '../index.ts'
+import { type BoardEdit, boards, scene } from '../index.ts'
 
 const lane = { edit: 'addFrame', label: 'First', clip: true, x: 0, y: 0, width: 100, height: 120 } satisfies BoardEdit
 const resize = {
@@ -16,7 +16,8 @@ function pool() {
     context: () => ({
       ids: { next: () => String(++next) },
       author: 'u_1',
-      now: '2026-01-01T00:00:00Z',      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
     }),
   })
   expect(

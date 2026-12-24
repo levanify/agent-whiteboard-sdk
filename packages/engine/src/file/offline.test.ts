@@ -1,9 +1,9 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
-import { OpenArtifact } from '../kernel/changes/open-artifact.ts'
-import { type Context } from '../kernel/define/edit.ts'
-import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 import { expect, test } from 'vitest'
-import { board, boards, scene, type BoardEdit } from '../index.ts'
+import { type BoardEdit, board, boards, scene } from '../index.ts'
+import { OpenArtifact } from '../kernel/changes/open-artifact.ts'
+import type { Context } from '../kernel/define/edit.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
+import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -12,7 +12,12 @@ function value<T>(result: T | Refusal): T {
 
 function host(start = 0) {
   let current = start
-  const context = (): Context => ({ ids: { next: () => String(++current) }, author: 'u_1', now: '2026-01-01T00:00:00Z',upload: () => undefined })
+  const context = (): Context => ({
+    ids: { next: () => String(++current) },
+    author: 'u_1',
+    now: '2026-01-01T00:00:00Z',
+    upload: () => undefined,
+  })
   return { context }
 }
 const access = () => ({ artifact: 'a_1', subject: 'u_1', role: 'editor' })
@@ -31,7 +36,10 @@ test('reopens private queued edits with stable IDs and preserves their original 
   const copy = value(boards.resume(checkpoint, host(30), access))
   expect(copy.checkpoint()).toEqual(checkpoint)
   expect(scene(value(copy.read()))).toMatchObject([{ id: 'b_1' }, { id: 'b_2', parent: 'b_1', x: 210 }])
-  expect(copy.pending()).toMatchObject([{ changeId: 'q_1', base: 3 }, { changeId: 'q_2', base: 3 }])
+  expect(copy.pending()).toMatchObject([
+    { changeId: 'q_1', base: 3 },
+    { changeId: 'q_2', base: 3 },
+  ])
   value(copy.edit('q_3', [add]))
   expect(scene(value(copy.read())).at(-1)).toMatchObject({ id: 'b_31' })
   expect(scene(value(local.read()))).toHaveLength(2)
@@ -77,8 +85,19 @@ test('checks current artifact and editor identity before disclosing local change
   const local = value(boards.offline(base, 0, host(), () => grant))
   value(local.edit('q_1', [add]))
   const checkpoint = value(local.checkpoint())
-  for (grant of [{ ...access(), role: 'viewer' }, { ...access(), artifact: 'a_2' }, { ...access(), subject: 'u_2' }]) {
-    for (const result of [local.edit('q_2', [rename]), local.reload(base, 1, []), local.read(), local.pending(), local.checkpoint(), boards.resume(checkpoint, host(), () => grant)]) {
+  for (grant of [
+    { ...access(), role: 'viewer' },
+    { ...access(), artifact: 'a_2' },
+    { ...access(), subject: 'u_2' },
+  ]) {
+    for (const result of [
+      local.edit('q_2', [rename]),
+      local.reload(base, 1, []),
+      local.read(),
+      local.pending(),
+      local.checkpoint(),
+      boards.resume(checkpoint, host(), () => grant),
+    ]) {
       expect(result).toMatchObject({ refused: 'not_allowed' })
     }
   }

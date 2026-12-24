@@ -1,4 +1,4 @@
-import { deletionOf, type BoardReader } from '@agent-whiteboard/engine'
+import { type BoardReader, deletionOf } from '@agent-whiteboard/engine'
 import type { Command, WorldFrame } from './frame-properties.tsx'
 
 interface Point {
@@ -20,7 +20,7 @@ const sizes: Readonly<Record<Kind, { readonly width: number; readonly height: nu
   diamond: { width: 200, height: 130 },
   table: { width: 360, height: 124 },
   schedule: { width: 480, height: 160 },
-  mindMap: { width: 720, height: 420 },
+  mindMap: { width: 168, height: 60 },
 }
 const names: Readonly<Record<Kind, string>> = {
   box: 'Box',
@@ -28,7 +28,7 @@ const names: Readonly<Record<Kind, string>> = {
   diamond: 'Decision',
   table: 'Table',
   schedule: 'Schedule',
-  mindMap: 'Mind map',
+  mindMap: 'Main topic',
 }
 const inkColour = '#192738'
 const look = { colour: inkColour, bold: false, italic: false }
@@ -60,7 +60,7 @@ function filling(kind: Kind, id: string): readonly Command[] {
       return [{ edit: 'setCalendar', id, calendar: { kind: 'standalone', tasks, links: [] } }]
     }
     case 'mindMap':
-      return [{ edit: 'addBranch', id, parent: null, position: 0, label: 'Topic' }]
+      return [{ edit: 'addBranch', id, parent: null, position: 0, label: 'First branch' }]
   }
 }
 /** The first free place at a point or to the right of it. */
@@ -80,13 +80,20 @@ function freePlace(box: Box, taken: readonly Box[]): Point {
   }
 }
 /** A new thing with its middle at a point, or beside what is there already, as one step. */
-export function adding(kind: Kind, { x, y }: Point, taken: readonly Box[]): { readonly id: string; readonly edits: readonly Command[] } {
+export function adding(
+  kind: Kind,
+  { x, y }: Point,
+  taken: readonly Box[],
+): { readonly id: string; readonly edits: readonly Command[] } {
   const id = newFrameId(),
     { width, height } = sizes[kind]
   const size = { width, height },
     middle = { x: Math.round(x - width / 2), y: Math.round(y - height / 2) },
     at = { ...freePlace({ ...middle, ...size }, taken), ...size }
-  return { id, edits: [{ edit: 'addFrame', id, ...at, label: names[kind], clip: true }, ...filling(kind, id)] }
+  return {
+    id,
+    edits: [{ edit: 'addFrame', id, ...at, label: names[kind], clip: kind !== 'mindMap' }, ...filling(kind, id)],
+  }
 }
 
 /** The side of a box that faces a point. */
@@ -113,7 +120,16 @@ export function connecting(from: WorldFrame, side: Side, to: WorldFrame | undefi
   const id = newFrameId(),
     { width, height, style } = from
   const edits: readonly Command[] = [
-    { edit: 'addFrame', id, x: at.x - width / 2, y: at.y - height / 2, width, height, label: '', clip: true },
+    {
+      edit: 'addFrame',
+      id,
+      x: Math.round(at.x - width / 2),
+      y: Math.round(at.y - height / 2),
+      width,
+      height,
+      label: '',
+      clip: true,
+    },
     ...(style === undefined ? [] : [{ edit: 'styleFrame' as const, id, ...style }]),
     { edit: 'connectFrames', label: '', from: { id: from.id, side }, to: { id, side: opposite[side] } },
   ]
@@ -122,7 +138,8 @@ export function connecting(from: WorldFrame, side: Side, to: WorldFrame | undefi
 export function beside(frame: Box, side: Side): Point {
   const gap = 80,
     middle = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
-  if (side === 'left' || side === 'right') return { ...middle, x: middle.x + (side === 'left' ? -1 : 1) * (frame.width + gap) }
+  if (side === 'left' || side === 'right')
+    return { ...middle, x: middle.x + (side === 'left' ? -1 : 1) * (frame.width + gap) }
   return { ...middle, y: middle.y + (side === 'top' ? -1 : 1) * (frame.height + gap) }
 }
 
@@ -132,8 +149,8 @@ const least = 16
 export function resized(box: Box, corner: Corner, by: Point, ratio: number | undefined): Box {
   const west = corner === 'nw' || corner === 'sw',
     north = corner === 'nw' || corner === 'ne'
-  const width = Math.max(least, box.width + (west ? -by.x : by.x))
-  const height = ratio === undefined ? Math.max(least, box.height + (north ? -by.y : by.y)) : width / ratio
+  const width = Math.max(least, Math.round(box.width + (west ? -by.x : by.x)))
+  const height = ratio === undefined ? Math.max(least, Math.round(box.height + (north ? -by.y : by.y))) : width / ratio
   return { x: west ? box.x + box.width - width : box.x, y: north ? box.y + box.height - height : box.y, width, height }
 }
 export function resizing(frame: WorldFrame, box: Box): readonly Command[] {
@@ -141,7 +158,9 @@ export function resizing(frame: WorldFrame, box: Box): readonly Command[] {
     { x, y, width, height } = box
   const moves = x !== frame.x || y !== frame.y
   return [
-    frame.artwork?.kind === 'picture' ? { edit: 'resizePicture', id, width } : { edit: 'resizeFrame', id, width, height },
+    frame.artwork?.kind === 'picture'
+      ? { edit: 'resizePicture', id, width }
+      : { edit: 'resizeFrame', id, width, height },
     ...(moves ? [{ edit: 'moveFrame' as const, id, x, y }] : []),
   ]
 }

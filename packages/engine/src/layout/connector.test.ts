@@ -1,7 +1,7 @@
+import { expect, test } from 'vitest'
+import { type BoardEdit, board, boards, routes } from '../index.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
-import { expect, test } from 'vitest'
-import { board, boards, routes, type BoardEdit } from '../index.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -9,11 +9,23 @@ function value<T>(result: T | Refusal): T {
 }
 function host() {
   let next = 0
-  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1',upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
+  return {
+    context: () => ({
+      ids: { next: () => String(++next) },
+      author: 'u_1',
+      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',
+    }),
+  }
 }
 
 const box = { edit: 'addFrame', x: 0, y: 0, width: 50, height: 40, clip: false, label: 'A' } satisfies BoardEdit
-const edge = { edit: 'connectFrames', from: { id: 'b_1', side: 'right' }, to: { id: 'b_2', side: 'left' }, label: 'Review' } satisfies BoardEdit
+const edge = {
+  edit: 'connectFrames',
+  from: { id: 'b_1', side: 'right' },
+  to: { id: 'b_2', side: 'left' },
+  label: 'Review',
+} satisfies BoardEdit
 function sample() {
   expect(board.listed('connectFrames')?.role).toBe('editor')
   const session = boards.create('Route', host())
@@ -34,8 +46,12 @@ test('detours around an obstacle and recomputes the labeled arrow after a move',
     const next = first.points[i + 1]
     if (next === undefined) continue
     expect(next.x === point.x || next.y === point.y).toBe(true)
-    expect(Math.max(next.x, point.x) <= 110 || Math.min(next.x, point.x) >= 160 ||
-      Math.max(next.y, point.y) <= 0 || Math.min(next.y, point.y) >= 40).toBe(true)
+    expect(
+      Math.max(next.x, point.x) <= 110 ||
+        Math.min(next.x, point.x) >= 160 ||
+        Math.max(next.y, point.y) <= 0 ||
+        Math.min(next.y, point.y) >= 40,
+    ).toBe(true)
   }
   value(session.edit([{ edit: 'moveFrame', id: 'b_2', x: 300, y: 100 }]))
   const after = value(routes(session.reader))

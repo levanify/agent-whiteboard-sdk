@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { boards, deletionOf, isRefusal, scene, type BoardEdit, type Refusal } from '../../index.ts'
+import { type BoardEdit, boards, deletionOf, isRefusal, type Refusal, scene } from '../../index.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -8,7 +8,12 @@ function value<T>(result: T | Refusal): T {
 function sample() {
   let id = 0
   const session = boards.create('Plan', {
-    context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', now: '2026-01-01T00:00:00Z', upload: () => undefined }),
+    context: () => ({
+      ids: { next: () => String(++id) },
+      author: 'u_1',
+      now: '2026-01-01T00:00:00Z',
+      upload: () => undefined,
+    }),
   })
   const box = { edit: 'addFrame', label: 'Box', x: 0, y: 0, width: 200, height: 100, clip: true } satisfies BoardEdit
   value(session.edit([box, { ...box, x: 20, width: 50 }, { ...box, x: 500 }]))

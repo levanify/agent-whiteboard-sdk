@@ -1,22 +1,43 @@
+import { expect, test } from 'vitest'
+import { type BoardEdit, board, boards, routes, scene } from '../index.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
-import { expect, test } from 'vitest'
-import { board, boards, routes, scene, type BoardEdit } from '../index.ts'
 
 function host() {
   let next = 0
-  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1',upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
+  return {
+    context: () => ({
+      ids: { next: () => String(++next) },
+      author: 'u_1',
+      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',
+    }),
+  }
 }
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
   return result
 }
 const sequence = {
-  edit: 'insertDiagram', kind: 'sequence', x: 0, y: 20,
-  participants: [{ key: 'a', label: 'App' }, { key: 'b', label: 'Service' }],
-  relations: [{ from: 'a', to: 'b', label: 'Fetch', kind: 'message' }, { from: 'b', to: 'a', label: 'Result', kind: 'message' }],
+  edit: 'insertDiagram',
+  kind: 'sequence',
+  x: 0,
+  y: 20,
+  participants: [
+    { key: 'a', label: 'App' },
+    { key: 'b', label: 'Service' },
+  ],
+  relations: [
+    { from: 'a', to: 'b', label: 'Fetch', kind: 'message' },
+    { from: 'b', to: 'a', label: 'Result', kind: 'message' },
+  ],
 } satisfies BoardEdit
-const uml = { edit: 'importDiagram', x: 0, y: 0, source: 'classDiagram; class Animal; Animal <|-- Dog; Dog --> Owner : trusts' } satisfies BoardEdit
+const uml = {
+  edit: 'importDiagram',
+  x: 0,
+  y: 0,
+  source: 'classDiagram; class Animal; Animal <|-- Dog; Dog --> Owner : trusts',
+} satisfies BoardEdit
 const er = { ...uml, y: 300, source: 'erDiagram\nCUSTOMER ||--o{ ORDER : places\nORDER }|--o| INVOICE : billed' }
 
 test('orders directed messages down lifelines and undoes a complete diagram', () => {
@@ -42,12 +63,25 @@ test('preserves typed class ends and ER cardinalities after a rename and reopen'
   const session = boards.create('Models', host())
   value(session.edit([uml, er]))
   const frames = scene(session.reader)
-  expect(frames.map(item => item.label)).toEqual(['Animal', 'Dog', 'Owner', 'CUSTOMER', 'ORDER', 'INVOICE'])
+  expect(frames.map((item) => item.label)).toEqual(['Animal', 'Dog', 'Owner', 'CUSTOMER', 'ORDER', 'INVOICE'])
   const [animal, dog, , customer] = frames
-  if (animal === undefined || dog === undefined || customer === undefined) throw new Error('Missing diagram participants')
-  value(session.edit([{ edit: 'renameFrame', id: dog.id, label: 'Hound' }, { edit: 'renameFrame', id: customer.id, label: 'CLIENT' }]))
+  if (animal === undefined || dog === undefined || customer === undefined)
+    throw new Error('Missing diagram participants')
+  value(
+    session.edit([
+      { edit: 'renameFrame', id: dog.id, label: 'Hound' },
+      { edit: 'renameFrame', id: customer.id, label: 'CLIENT' },
+    ]),
+  )
   const reopened = value(boards.open(value(session.save()), host()))
-  expect(scene(reopened.reader).map(item => item.label)).toEqual(['Animal', 'Hound', 'Owner', 'CLIENT', 'ORDER', 'INVOICE'])
+  expect(scene(reopened.reader).map((item) => item.label)).toEqual([
+    'Animal',
+    'Hound',
+    'Owner',
+    'CLIENT',
+    'ORDER',
+    'INVOICE',
+  ])
   expect(Array.from(reopened.reader?.edges.values() ?? [])).toMatchObject([
     { from: { id: dog.id }, to: { id: animal.id }, semantic: { kind: 'inheritance' } },
     { label: 'trusts', semantic: { kind: 'association' } },
@@ -64,10 +98,20 @@ test('rejects mixed endpoint kinds and refuses invalid imported structures atomi
   const edge = Array.from(session.reader?.edges.values() ?? []).at(0)
   const entity = scene(session.reader).at(3)
   if (edge === undefined || entity === undefined) throw new Error('Missing association')
-  expect(session.edit([{ edit: 'reconnectFrames', id: edge.id, from: edge.from, to: { id: entity.id, side: 'left' } }])).toMatchObject({ refused: 'invalid' })
-  expect(boards.open(bytesOfText(textOfBytes(saved).replace('"entity":"class"', '"entity":"er"')), host())).toMatchObject({ refused: 'invalid' })
-  expect(session.edit([{ ...sequence, relations: [{ from: 'a', to: 'z', kind: 'message', label: 'Missing' }] }])).toMatchObject({ refused: 'invalid' })
-  for (const source of ['classDiagram; class A { +name }', 'erDiagram; PERSON ??--|| ORDER : claims', 'classDiagram; click Item fn']) {
+  expect(
+    session.edit([{ edit: 'reconnectFrames', id: edge.id, from: edge.from, to: { id: entity.id, side: 'left' } }]),
+  ).toMatchObject({ refused: 'invalid' })
+  expect(
+    boards.open(bytesOfText(textOfBytes(saved).replace('"entity":"class"', '"entity":"er"')), host()),
+  ).toMatchObject({ refused: 'invalid' })
+  expect(
+    session.edit([{ ...sequence, relations: [{ from: 'a', to: 'z', kind: 'message', label: 'Missing' }] }]),
+  ).toMatchObject({ refused: 'invalid' })
+  for (const source of [
+    'classDiagram; class A { +name }',
+    'erDiagram; PERSON ??--|| ORDER : claims',
+    'classDiagram; click Item fn',
+  ]) {
     expect(session.edit([sequence, { ...uml, source }])).toMatchObject({ refused: 'unsupported' })
   }
   expect(session.save()).toEqual(saved)

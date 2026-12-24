@@ -1,11 +1,11 @@
 import {
-  OpenArtifact,
-  board as boardType,
   type Attempt,
   type Board,
   type BoardReader,
+  board as boardType,
   type FileHost,
   type FileView,
+  OpenArtifact,
   type RawEdit,
   type Recorded,
 } from '@agent-whiteboard/engine'

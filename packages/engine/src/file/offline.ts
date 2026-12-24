@@ -1,20 +1,21 @@
+import { z } from 'zod'
+import { StoredEdit } from '../kernel/changes/change.ts'
+import { LocalCopy, type Waiting } from '../kernel/changes/local-copy.ts'
+import type { SessionHost } from '../kernel/changes/local-session.ts'
+import type { RawEdit } from '../kernel/define/edit.ts'
 import { ArtifactId, PersonId, RequestId, Revision } from '../kernel/define/ids.ts'
-import { atLeast, roles } from '../kernel/define/role.ts'
 import { clash } from '../kernel/define/place.ts'
 import { frozen, isRefusal, refuse } from '../kernel/define/refusal.ts'
-import { LocalCopy, type Waiting } from '../kernel/changes/local-copy.ts'
-import { StoredEdit } from '../kernel/changes/change.ts'
-import { type ArtifactType } from '../kernel/define/type.ts'
-import { type RawEdit } from '../kernel/define/edit.ts'
-import { type SessionHost } from '../kernel/changes/local-session.ts'
-import { bytesOfText, strictUtf8, textOfBytes } from '../xml/encoding.ts'
-import { z } from 'zod'
+import { atLeast, roles } from '../kernel/define/role.ts'
+import type { ArtifactType } from '../kernel/define/type.ts'
 import type { Board, BoardReader } from '../model/frame.ts'
+import { bytesOfText, strictUtf8, textOfBytes } from '../xml/encoding.ts'
 import { readBoard, saveBoard } from './snapshot.ts'
 
 const access = z.strictObject({ artifact: ArtifactId, subject: PersonId, role: z.enum(roles) })
 export type BoardAccess = () =>
-  { readonly artifact: string; readonly subject: string; readonly role: string } | undefined
+  | { readonly artifact: string; readonly subject: string; readonly role: string }
+  | undefined
 const limit = 256
 const commands = z
   .array(z.object({ edit: z.string() }).catchall(z.json()))

@@ -2,7 +2,7 @@ import type { FontBook } from '../fonts/font-book.ts'
 import type { FontFace, ShapedGlyph } from '../fonts/font-face.ts'
 import { upper } from '../locale/letters.ts'
 import { levelsOf } from './directions.ts'
-import { raisedSize, smallCapital, type Paragraph, type TextRun } from './paragraph.ts'
+import { type Paragraph, raisedSize, smallCapital, type TextRun } from './paragraph.ts'
 
 export interface ShapedItem {
   readonly from: number
@@ -112,7 +112,7 @@ function partsOf(run: TextRun, start: number, levels: Uint8Array | undefined): r
       small: run.caps === 'small' && upper(c) !== c,
     }
   }
-  for (let i = 0; i < text.length;) {
+  for (let i = 0; i < text.length; ) {
     const here = kind(i)
     let end = i + 1
     while (!here.blank && end < text.length) {

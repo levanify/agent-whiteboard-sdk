@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CommentId, Moment, PersonId, UserText, listOf, record } from '../../kernel/define/ids.ts'
+import { CommentId, listOf, Moment, PersonId, record, UserText } from '../../kernel/define/ids.ts'
 
 const Reply = record({ id: CommentId, by: PersonId, byName: UserText, when: Moment, text: UserText })
 export const Comment = record({

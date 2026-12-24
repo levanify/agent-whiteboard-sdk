@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { board as boardType, LocalCopy, type Change, type LiveEvent, type RawEdit } from '@agent-whiteboard/engine'
+import { board as boardType, type Change, type LiveEvent, LocalCopy, type RawEdit } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
 import { createWhiteboard } from './index.ts'
 
@@ -34,13 +34,21 @@ class Browser {
     return { status: response.status, body: await response.json() }
   }
   async signUp(name: string, invite?: string): Promise<this> {
-    const reply = await this.send('POST', '/api/sign-up', { name, email: `${name}@example.com`, password: 'long enough 1', invite })
+    const reply = await this.send('POST', '/api/sign-up', {
+      name,
+      email: `${name}@example.com`,
+      password: 'long enough 1',
+      invite,
+    })
     expect(reply.status).toBe(200)
     return this
   }
   async live(board: string, after = 0) {
     const stop = new AbortController()
-    const response = await this.#app.request(`/api/boards/${board}/live?after=${after}`, { headers: { Cookie: this.cookie }, signal: stop.signal })
+    const response = await this.#app.request(`/api/boards/${board}/live?after=${after}`, {
+      headers: { Cookie: this.cookie },
+      signal: stop.signal,
+    })
     const reader = response.body!.getReader()
     closing.push(() => {
       stop.abort()
@@ -140,7 +148,8 @@ test('one person sees what another does, and undo takes back only their own step
   expect(frame).toMatchObject({ label: 'Box' })
   const moved = await theirs.edit({ edit: 'moveFrame', id: frame.id, x: 50, y: 60 })
   expect(moved.body.change).toMatchObject({ revision: 2, byName: 'bob' })
-  const undo = (who: Browser, undoes: string) => who.send('POST', `/api/boards/${board}/undo`, { changeId: `undo-${++turn}xx`, connection: 'c', undoes })
+  const undo = (who: Browser, undoes: string) =>
+    who.send('POST', `/api/boards/${board}/undo`, { changeId: `undo-${++turn}xx`, connection: 'c', undoes })
   expect((await undo(ann, moved.body.change.id)).status).toBe(403)
   expect((await undo(ann, change.id)).body.message).toContain('changed this afterwards')
   expect((await undo(bob, moved.body.change.id)).status).toBe(200)
@@ -178,12 +187,22 @@ test('viewers only look, commenters only comment, strangers learn nothing', asyn
   expect((await asBob(comment)).status).toBe(200)
   expect((await asBob(box)).status).toBe(403)
   expect((await bob.send('DELETE', `/api/boards/${board}`)).status).toBe(403)
-  expect((await bob.send('POST', `/api/boards/${board}/members`, { email: 'eve@example.com', role: 'owner' })).status).toBe(403)
+  expect(
+    (await bob.send('POST', `/api/boards/${board}/members`, { email: 'eve@example.com', role: 'owner' })).status,
+  ).toBe(403)
 
   const other = (await bob.send('POST', '/api/boards', { title: 'Mine' })).body.id
   expect(await ann.send('GET', `/api/boards/${other}`)).toEqual(await ann.send('GET', '/api/boards/a_none'))
   expect((await new Browser(app).send('GET', '/api/boards')).status).toBe(401)
-  expect((await new Browser(app).send('POST', '/api/sign-up', { name: 'eve', email: 'eve@example.com', password: 'long enough 1' })).status).toBe(403)
+  expect(
+    (
+      await new Browser(app).send('POST', '/api/sign-up', {
+        name: 'eve',
+        email: 'eve@example.com',
+        password: 'long enough 1',
+      })
+    ).status,
+  ).toBe(403)
 })
 
 test('nobody can sign with another name or rewrite the words of others', async () => {
@@ -196,11 +215,27 @@ test('nobody can sign with another name or rewrite the words of others', async (
   const theirs = await Copy.open(bob, board)
   const forged = theirs.prepare({ edit: 'addComment', at: frame.id, text: 'From Bob' })
   const [step] = forged.edits
-  const asAnn = { ...forged, edits: [{ ...step, recorded: { ...(step?.recorded as object), by: words.by, byName: 'ann' } }] }
+  const asAnn = {
+    ...forged,
+    edits: [{ ...step, recorded: { ...(step?.recorded as object), by: words.by, byName: 'ann' } }],
+  }
   expect((await bob.send('POST', `/api/boards/${board}/changes`, asAnn)).status).toBe(403)
-  const rewritten = { ...forged, edits: [{ edit: 'editComment', version: 1, recorded: { comment: words.id, part: words.id, text: 'No' } }] }
+  const rewritten = {
+    ...forged,
+    edits: [{ edit: 'editComment', version: 1, recorded: { comment: words.id, part: words.id, text: 'No' } }],
+  }
   expect((await bob.send('POST', `/api/boards/${board}/changes`, rewritten)).status).toBe(403)
-  const note = { edit: 'styleFrame', id: frame.id, preset: 'note', fill: '#ffdd66', colour: '#102040', size: 16, bold: false, italic: false, note: { width: 200, height: 100, owner: 'self' } }
+  const note = {
+    edit: 'styleFrame',
+    id: frame.id,
+    preset: 'note',
+    fill: '#ffdd66',
+    colour: '#102040',
+    size: 16,
+    bold: false,
+    italic: false,
+    note: { width: 200, height: 100, owner: 'self' },
+  }
   const claim = theirs.prepare(note)
   const text = JSON.stringify(claim).replaceAll(/u_[0-9a-f]{24}/g, words.by)
   expect((await bob.send('POST', `/api/boards/${board}/changes`, JSON.parse(text))).status).toBe(403)
@@ -212,7 +247,9 @@ test('an invitation opens its own board only, and only for its address', async (
   const other = (await ann.send('POST', '/api/boards', { title: 'Secret' })).body.id
   await ann.send('POST', `/api/boards/${other}/members`, { email: 'cat@example.com', role: 'viewer' })
   const theirs = (await bob.send('POST', '/api/boards', { title: 'Bait' })).body.id
-  const { invite } = (await bob.send('POST', `/api/boards/${theirs}/members`, { email: 'cat@example.com', role: 'viewer' })).body
+  const { invite } = (
+    await bob.send('POST', `/api/boards/${theirs}/members`, { email: 'cat@example.com', role: 'viewer' })
+  ).body
   const token = new URL(invite).searchParams.get('invite') ?? ''
   const wrong = { name: 'dan', email: 'dan@example.com', password: 'long enough 1', invite: token }
   expect((await new Browser(app).send('POST', '/api/sign-up', wrong)).status).toBe(403)
@@ -262,7 +299,8 @@ test('boards survive a restart, and an earlier version can be brought back and u
     again.cookie = ann.cookie
     const at = async () => (await Copy.open(again, board)).frames.map((one) => one.x)
     expect(await at()).toEqual([60])
-    const restore = (revision: number) => again.send('POST', `/api/boards/${board}/restore`, { revision, changeId: `restore-${revision}` })
+    const restore = (revision: number) =>
+      again.send('POST', `/api/boards/${board}/restore`, { revision, changeId: `restore-${revision}` })
     const back = await restore(11)
     expect(back.body.change).toMatchObject({ revision: 62 })
     expect(await at()).toEqual([10])
@@ -283,7 +321,11 @@ test('an agent works through its key, is named, and is held to the same rules', 
   const call = async (name: string, input: object, token = key) => {
     const response = await app.request('/mcp', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } }),
     })
     const { result } = (await response.json()) as any
@@ -298,12 +340,21 @@ test('an agent works through its key, is named, and is held to the same rules', 
     { byName: 'Claude for bob', via: 'agent', says: 'Start a plan' },
   ])
   await (await Copy.open(ann, board)).edit({ edit: 'renameFrame', id: made[0], label: 'By Ann' })
-  const over = await call('edit_board', { board, revision: 1, says: 'Rename', edits: [{ edit: 'renameFrame', id: made[0], label: 'Mine' }] })
+  const over = await call('edit_board', {
+    board,
+    revision: 1,
+    says: 'Rename',
+    edits: [{ edit: 'renameFrame', id: made[0], label: 'Mine' }],
+  })
   expect(over).toMatchObject({ failed: true })
   expect(over.text).toContain('ann changed this')
-  expect((await call('edit_board', { board, revision: 2, says: 'More', edits: [box] }, reading)).text).toContain('reading only')
+  expect((await call('edit_board', { board, revision: 2, says: 'More', edits: [box] }, reading)).text).toContain(
+    'reading only',
+  )
   expect((await call('export_svg', { board })).text).toContain('By Ann')
-  expect(JSON.parse((await call('list_edits', { names: ['addFrame'] })).text).edits[0].input.properties).toHaveProperty('width')
+  expect(JSON.parse((await call('list_edits', { names: ['addFrame'] })).text).edits[0].input.properties).toHaveProperty(
+    'width',
+  )
   const direct = await app.request('/api/boards', { headers: { Authorization: `Bearer ${key}` } })
   expect(direct.status).toBe(401)
 })
@@ -326,18 +377,35 @@ test('a program does the same over plain HTTP', async () => {
     edits: [
       { ...box, id: 'b_first', label: 'First' },
       { ...box, id: 'b_second', label: 'Second', x: 400 },
-      { edit: 'connectFrames', from: { id: 'b_first', side: 'right' }, to: { id: 'b_second', side: 'left' }, label: 'then' },
+      {
+        edit: 'connectFrames',
+        from: { id: 'b_first', side: 'right' },
+        to: { id: 'b_second', side: 'left' },
+        label: 'then',
+      },
     ],
   }
   const done = await send('POST', `/boards/${board}/edits`, batch)
   expect(done.body.made).toEqual(['b_first', 'b_second', expect.stringMatching(/^e_/)])
   expect((await send('POST', `/boards/${board}/edits`, batch)).body.change).toBe(done.body.change)
-  const read = await send('GET', `/boards/${board}?region=${encodeURIComponent('{"x":300,"y":0,"width":200,"height":50}')}`)
+  const read = await send(
+    'GET',
+    `/boards/${board}?region=${encodeURIComponent('{"x":300,"y":0,"width":200,"height":50}')}`,
+  )
   expect(read.body).toMatchObject({ revision: 1, frames: [{ id: 'b_second' }], connectors: [{ label: 'then' }] })
-  expect((await send('POST', `/boards/${board}/edits`, { ...batch, changeId: 'another-change', edits: [] })).status).toBe(400)
-  const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  expect(
+    (await send('POST', `/boards/${board}/edits`, { ...batch, changeId: 'another-change', edits: [] })).status,
+  ).toBe(400)
+  const picture = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  )
   const { upload } = (await send('POST', '/uploads', { data: picture.toString('base64') })).body
-  const pasted = { revision: 1, says: 'Add a picture', edits: [{ edit: 'insertPicture', upload, label: 'Dot', x: 0, y: 300, width: 50 }] }
+  const pasted = {
+    revision: 1,
+    says: 'Add a picture',
+    edits: [{ edit: 'insertPicture', upload, label: 'Dot', x: 0, y: 300, width: 50 }],
+  }
   expect((await send('POST', `/boards/${board}/edits`, pasted)).status).toBe(200)
   expect((await send('GET', `/boards/${board}/svg`)).body.svg).toContain('data:image/png')
   expect((await send('POST', `/boards/${board}/undo`, { change: done.body.change })).status).toBe(200)

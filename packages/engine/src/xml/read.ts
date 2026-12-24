@@ -25,7 +25,7 @@ function entity(whole: string, word: string | undefined, ten: string | undefined
   if (!allowed(code)) throw new BrokenXml(`${whole.slice(0, 20)} means nothing`)
   return String.fromCodePoint(code)
 }
-export const unescape = (text: string): string =>
+export const unescaped = (text: string): string =>
   text.includes('&') ? text.replace(/&(?:([a-z]+);|#(\d+);|#x([\da-f]+);)?/gi, entity) : text
 
 class Open implements Element {
@@ -85,7 +85,7 @@ function attributesIn(
     if (end < 0) throw new BrokenXml(`The attribute ${name.slice(0, 40)} never ends`)
     if (gap === i || (name in attributes && (name === '__proto__' || Object.hasOwn(attributes, name))))
       throw new BrokenXml(`The attribute ${name.slice(0, 40)} stands where it cannot stand`)
-    attributes[name] = unescape(text.slice(at + 1, end))
+    attributes[name] = unescaped(text.slice(at + 1, end))
     i = end + 1
   }
 }
@@ -110,7 +110,7 @@ export function readXml(text: string): Element {
       break
     }
     if (tag > i) {
-      if (stack.length > 0) add(unescape(text.slice(i, tag)))
+      if (stack.length > 0) add(unescaped(text.slice(i, tag)))
       else outside(text.slice(i, tag))
     }
     const next = text[tag + 1]

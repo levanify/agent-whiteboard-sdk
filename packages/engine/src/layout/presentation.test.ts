@@ -1,6 +1,6 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { expect, test } from 'vitest'
-import { board, boards, present, scene, viewport, vote, timer, type BoardEdit } from '../index.ts'
+import { type BoardEdit, board, boards, present, scene, timer, viewport, vote } from '../index.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -8,12 +8,34 @@ function value<T>(result: T | Refusal): T {
 }
 function host() {
   let id = 0
-  return { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', now: '2026-04-01T00:00:00Z',upload: () => undefined }) }
+  return {
+    context: () => ({
+      ids: { next: () => String(++id) },
+      author: 'u_1',
+      now: '2026-04-01T00:00:00Z',
+      upload: () => undefined,
+    }),
+  }
 }
 function setup() {
   const session = boards.create('Brief', host())
-  const frame = { edit: 'addFrame', x: 0, y: 0, width: 200, height: 100, label: 'Scene', clip: true } satisfies BoardEdit
-  value(session.edit([frame, { ...frame, x: 400 }, { ...frame, width: 40 }, { edit: 'reparentFrame', id: 'b_3', parent: 'b_1' }]))
+  const frame = {
+    edit: 'addFrame',
+    x: 0,
+    y: 0,
+    width: 200,
+    height: 100,
+    label: 'Scene',
+    clip: true,
+  } satisfies BoardEdit
+  value(
+    session.edit([
+      frame,
+      { ...frame, x: 400 },
+      { ...frame, width: 40 },
+      { edit: 'reparentFrame', id: 'b_3', parent: 'b_1' },
+    ]),
+  )
   return session
 }
 const screen = { width: 800, height: 600 }
@@ -76,7 +98,11 @@ test('counts one allocated ballot per participant and reveals only a final tally
   expect(poll.results()).toMatchObject({ refused: 'not_allowed' })
   value(poll.cast('b', ['x']))
   poll.close()
-  expect(poll.results()).toEqual([{ option: 'x', count: 2 }, { option: 'y', count: 0 }, { option: 'z', count: 1 }])
+  expect(poll.results()).toEqual([
+    { option: 'x', count: 2 },
+    { option: 'y', count: 0 },
+    { option: 'z', count: 1 },
+  ])
   expect(poll.cast('b', ['x'])).toMatchObject({ refused: 'not_allowed' })
 })
 

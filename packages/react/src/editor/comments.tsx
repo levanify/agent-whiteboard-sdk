@@ -1,5 +1,14 @@
-import { atLeast, isRefusal, type boards, type Refusal, type BoardReader, type FileHost, type FileView, type Viewport } from '@agent-whiteboard/engine'
-import { useState, type ReactNode } from 'react'
+import {
+  atLeast,
+  type BoardReader,
+  type boards,
+  type FileHost,
+  type FileView,
+  isRefusal,
+  type Refusal,
+  type Viewport,
+} from '@agent-whiteboard/engine'
+import { type ReactNode, useState } from 'react'
 import { IconPress, Press } from '../controls/press.tsx'
 import type { WorldFrame } from './frame-properties.tsx'
 
@@ -46,20 +55,36 @@ export function CommentsPanel({ host, view, comments, frames, chosen, select, is
             </button>
             {[comment, ...comment.replies].map((part) => (
               <div key={part.id} className="ao-said-by">
-                <b>{part.byName}</b> <time className="ao-quiet" dateTime={part.when}>{new Date(part.when).toLocaleString()}</time>
+                <b>{part.byName}</b>{' '}
+                <time className="ao-quiet" dateTime={part.when}>
+                  {new Date(part.when).toLocaleString()}
+                </time>
                 {mine(part.by) ? (
-                  <IconPress icon="bin" says="Delete" onPress={() => send({ edit: 'deleteComment', comment: part.id }, 'Delete comment')} />
+                  <IconPress
+                    icon="bin"
+                    says="Delete"
+                    onPress={() => send({ edit: 'deleteComment', comment: part.id }, 'Delete comment')}
+                  />
                 ) : null}
                 <p>{part.text}</p>
               </div>
             ))}
             {may && comment.open ? (
-              <Words says="Reply" button="Reply" send={(text) => send({ edit: 'replyToComment', comment: comment.id, text }, 'Reply')} />
+              <Words
+                says="Reply"
+                button="Reply"
+                send={(text) => send({ edit: 'replyToComment', comment: comment.id, text }, 'Reply')}
+              />
             ) : null}
             {may ? (
               <Press
                 says={comment.open ? 'Resolve' : 'Open again'}
-                onPress={() => send({ edit: 'resolveComment', comment: comment.id, open: !comment.open }, comment.open ? 'Resolve comment' : 'Open comment again')}
+                onPress={() =>
+                  send(
+                    { edit: 'resolveComment', comment: comment.id, open: !comment.open },
+                    comment.open ? 'Resolve comment' : 'Open comment again',
+                  )
+                }
               />
             ) : null}
           </article>
@@ -72,7 +97,15 @@ export function CommentsPanel({ host, view, comments, frames, chosen, select, is
     </section>
   )
 }
-function Words({ says, button, send }: { readonly says: string; readonly button: string; readonly send: (text: string) => boolean }): ReactNode {
+function Words({
+  says,
+  button,
+  send,
+}: {
+  readonly says: string
+  readonly button: string
+  readonly send: (text: string) => boolean
+}): ReactNode {
   const [text, setText] = useState('')
   return (
     <form
@@ -93,7 +126,9 @@ function Words({ says, button, send }: { readonly says: string; readonly button:
       />
       {text.trim() === '' ? null : (
         <div className="ao-panel-buttons">
-          <button type="submit" className="ao-press" data-look="main">{button}</button>
+          <button type="submit" className="ao-press" data-look="main">
+            {button}
+          </button>
         </div>
       )}
     </form>
@@ -101,7 +136,15 @@ function Words({ says, button, send }: { readonly says: string; readonly button:
 }
 
 /** A mark on the canvas for each open discussion. */
-export function CommentPins({ pins, viewport, open }: { readonly pins: readonly Pin[]; readonly viewport: Viewport; readonly open: (frame: string) => void }): ReactNode {
+export function CommentPins({
+  pins,
+  viewport,
+  open,
+}: {
+  readonly pins: readonly Pin[]
+  readonly viewport: Viewport
+  readonly open: (frame: string) => void
+}): ReactNode {
   return pins
     .filter(({ comment }) => comment.open)
     .map(({ comment, x, y }) => {

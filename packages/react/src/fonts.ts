@@ -1,4 +1,4 @@
-import { fontsAsNeeded, type FontBook } from '@agent-whiteboard/engine'
+import { type FontBook, fontsAsNeeded } from '@agent-whiteboard/engine'
 
 /** Loads the fonts the labels need, from the address where the fonts folder is served. */
 export async function loadBoardFonts(folder = '/fonts'): Promise<FontBook> {

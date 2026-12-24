@@ -1,7 +1,7 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
-import { type Context } from '../kernel/define/edit.ts'
 import { expect, test } from 'vitest'
-import { board, boards, type BoardEdit } from '../index.ts'
+import { type BoardEdit, board, boards } from '../index.ts'
+import type { Context } from '../kernel/define/edit.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function value<T>(input: T | Refusal) {
   if (isRefusal(input)) throw new Error(input.message)
@@ -10,7 +10,12 @@ function value<T>(input: T | Refusal) {
 
 test('keeps independent requests on the current base while dependent requests retain the earlier revision', () => {
   let next = 0
-  const context = (): Context => ({ ids: { next: () => String(++next) }, author: 'u_1', now: '2026-01-01T00:00:00Z',upload: () => undefined })
+  const context = (): Context => ({
+    ids: { next: () => String(++next) },
+    author: 'u_1',
+    now: '2026-01-01T00:00:00Z',
+    upload: () => undefined,
+  })
   const access = () => ({ artifact: 'a_1', subject: 'u_1', role: 'editor' })
   const initial = board.empty('Private')
   const add = { edit: 'addFrame', label: 'Plan', x: 0, y: 0, width: 300, height: 200, clip: true } satisfies BoardEdit

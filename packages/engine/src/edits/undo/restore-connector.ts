@@ -1,11 +1,11 @@
-import { compatible } from '../../model/semantic.ts'
-import { defineInverse, undoWith, type Inverse } from '../../kernel/define/edit.ts'
-import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
+import type { z } from 'zod'
+import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
+import { type NonEmpty, record } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
-import { record, type NonEmpty } from '../../kernel/define/ids.ts'
-import { z } from 'zod'
+import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
+import { type Connector, connector } from '../../model/connector.ts'
 import { ancestry, type Board, type BoardReader } from '../../model/frame.ts'
-import { connector, type Connector } from '../../model/connector.ts'
+import { compatible } from '../../model/semantic.ts'
 
 const change = record({ before: connector.nullable(), after: connector.nullable() })
 type Change = z.output<typeof change>

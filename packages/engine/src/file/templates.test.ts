@@ -1,6 +1,6 @@
-import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { expect, test } from 'vitest'
-import { board, boards, interact, routes, scene, viewport, type BoardEdit } from '../index.ts'
+import { type BoardEdit, board, boards, interact, routes, scene, viewport } from '../index.ts'
+import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -8,14 +8,27 @@ function value<T>(result: T | Refusal): T {
 }
 function host(start = 0) {
   let id = start
-  return { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', now: '2026-04-01T00:00:00Z',upload: () => undefined }) }
+  return {
+    context: () => ({
+      ids: { next: () => String(++id) },
+      author: 'u_1',
+      now: '2026-04-01T00:00:00Z',
+      upload: () => undefined,
+    }),
+  }
 }
 const frame = { edit: 'addFrame', x: 0, y: 0, width: 100, height: 60, clip: true, label: 'Left' } satisfies BoardEdit
 function example() {
   const session = boards.create('Plan', host())
-  value(session.edit([frame, { ...frame, x: 300, label: 'Right' }, { ...frame, width: 20, height: 20, label: 'Child' },
-    { edit: 'reparentFrame', id: 'b_3', parent: 'b_1' },
-    { edit: 'connectFrames', from: { id: 'b_1', side: 'right' }, to: { id: 'b_2', side: 'left' }, label: 'Next' }]))
+  value(
+    session.edit([
+      frame,
+      { ...frame, x: 300, label: 'Right' },
+      { ...frame, width: 20, height: 20, label: 'Child' },
+      { edit: 'reparentFrame', id: 'b_3', parent: 'b_1' },
+      { edit: 'connectFrames', from: { id: 'b_1', side: 'right' }, to: { id: 'b_2', side: 'left' }, label: 'Next' },
+    ]),
+  )
   return session
 }
 
@@ -36,8 +49,10 @@ test('remaps frame parents and connector identities in a detached editable copy'
 
 test('publishes once to a local library and instantiates isolated searchable templates', () => {
   expect(boards.library).toBeTypeOf('function')
-  const library = boards.library(), other = boards.library()
-  const session = example(), bytes = value(session.save())
+  const library = boards.library(),
+    other = boards.library()
+  const session = example(),
+    bytes = value(session.save())
   const entry = { key: 'plan', title: 'Project plan', tags: ['Team'] }
   value(library.publish(entry, bytes))
   value(library.publish(entry, bytes))
@@ -66,6 +81,8 @@ test('selects by sibling stack before and after reordering nested frames', () =>
   expect(hit()).toBe('b_2')
   value(session.redo())
   const reopened = value(boards.open(value(session.save()), host(10)))
-  expect(scene(reopened.reader).map(item => item.id)).toEqual(['b_2', 'b_1', 'b_3'])
-  expect(session.edit([{ edit: 'stackFrame', id: 'b_2', relativeTo: 'b_3', position: 'above' }])).toMatchObject({ refused: 'invalid' })
+  expect(scene(reopened.reader).map((item) => item.id)).toEqual(['b_2', 'b_1', 'b_3'])
+  expect(session.edit([{ edit: 'stackFrame', id: 'b_2', relativeTo: 'b_3', position: 'above' }])).toMatchObject({
+    refused: 'invalid',
+  })
 })

@@ -1,9 +1,9 @@
-import { Comment } from '../drawing/model/margin.ts'
-import { refuse, type Refusal } from '../kernel/define/refusal.ts'
-import { bytesOfText, strictUtf8 } from '../xml/encoding.ts'
 import { z } from 'zod'
+import { Comment } from '../drawing/model/margin.ts'
+import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { connector } from '../model/connector.ts'
-import { frame, Board, boardTemplate, validTree, type BoardReader } from '../model/frame.ts'
+import { Board, type BoardReader, boardTemplate, frame, validTree } from '../model/frame.ts'
+import { bytesOfText, strictUtf8 } from '../xml/encoding.ts'
 
 const snapshot = z.strictObject({
   version: z.literal(1),
@@ -32,7 +32,7 @@ export function readBoard(bytes: Uint8Array): Board | Refusal {
   const invalid = () => refuse('invalid', 'Supply a version 1 board with unique frames and an acyclic parent tree')
   const text = strictUtf8(bytes)
   if (text === undefined) return invalid()
-  let parsed
+  let parsed: ReturnType<typeof snapshot.safeParse>
   try {
     parsed = snapshot.safeParse(JSON.parse(text))
   } catch (error) {
@@ -43,8 +43,7 @@ export function readBoard(bytes: Uint8Array): Board | Refusal {
   const state = new Board(parsed.data.title, parsed.data.frames, parsed.data.comments, parsed.data.template)
   if (
     state.template !== undefined &&
-    (state.margin.comments.length > 0 ||
-      parsed.data.frames.some((f) => f.noteOwner !== undefined))
+    (state.margin.comments.length > 0 || parsed.data.frames.some((f) => f.noteOwner !== undefined))
   )
     return invalid()
   for (const edge of parsed.data.edges ?? []) {

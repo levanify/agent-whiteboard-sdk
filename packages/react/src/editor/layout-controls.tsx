@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
-import { BranchControls } from './mind-map.tsx'
+import { type ReactNode, useState } from 'react'
 import { Press } from '../controls/press.tsx'
 import type { Command, Controls, WorldFrame } from './frame-properties.tsx'
+import { BranchControls } from './mind-map.tsx'
 
 interface Input extends Controls {
   readonly actor: string | undefined

@@ -96,7 +96,7 @@ export function describeApi(origin: string) {
     openapi: '3.1.0',
     info: {
       title: 'Agent Whiteboard',
-      version: '0.1.0',
+      version: '0.1.1',
       description: 'Read and change boards. The MCP server at /mcp does the same.',
     },
     servers: [{ url: `${origin}/v1` }],

@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A whiteboard that runs by itself: the page, and the server that serves it.",
   "type": "module",
   "private": true,

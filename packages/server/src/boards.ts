@@ -258,7 +258,7 @@ export class Boards {
       const no = this.#roleFor(change.recorded.edits, may)
       if (no !== undefined) return no
       const undone = file.accept(change.recorded.undo, settle(), guard, 'undo')
-      return isRefusal(undone) && undone.refused === 'changed_since'
+      return 'refusal' in undone && undone.refusal.refused === 'changed_since'
         ? refuse('changed_since', 'Somebody changed this afterwards, so it can no longer be undone')
         : undone
     })

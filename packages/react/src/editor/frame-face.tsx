@@ -1,5 +1,5 @@
-import { type Artwork as Media, type FontBook, segments } from '@agent-whiteboard/engine'
-import type { PointerEvent, ReactNode } from 'react'
+import { type Artwork as Media, type FontBook, contentMarks, segments } from '@agent-whiteboard/engine'
+import { createElement, type PointerEvent, type ReactNode } from 'react'
 import { FrameLabel } from './frame-label.tsx'
 import type { WorldFrame } from './frame-properties.tsx'
 interface Box {
@@ -34,7 +34,8 @@ export function FrameFace({
   begin,
   select,
 }: Face): ReactNode {
-  const { style, id, artwork } = item
+  const { style, id, artwork } = item,
+    marks = contentMarks(item)
   const box = { left, top, width: width * zoom, height: height * zoom }
   const button = (
     <button
@@ -67,16 +68,7 @@ export function FrameFace({
         if (event.detail === 0) select(item, false)
       }}
     >
-      {artwork === undefined ? (
-        <FrameLabel
-          key={faces}
-          item={item}
-          fonts={fonts}
-          left={style === undefined ? (item.x - x) * zoom : 0}
-          top={style === undefined ? (item.y - y) * zoom : 0}
-          zoom={zoom}
-        />
-      ) : (
+      {artwork !== undefined ? (
         <Artwork
           artwork={artwork}
           width={item.width}
@@ -84,6 +76,24 @@ export function FrameFace({
           zoom={zoom}
           left={style === undefined ? (item.x - x) * zoom : 0}
           top={style === undefined ? (item.y - y) * zoom : 0}
+        />
+      ) : marks !== undefined ? (
+        <Content
+          marks={marks}
+          width={item.width}
+          height={item.height}
+          zoom={zoom}
+          left={style === undefined ? (item.x - x) * zoom : 0}
+          top={style === undefined ? (item.y - y) * zoom : 0}
+        />
+      ) : (
+        <FrameLabel
+          key={faces}
+          item={item}
+          fonts={fonts}
+          left={style === undefined ? (item.x - x) * zoom : 0}
+          top={style === undefined ? (item.y - y) * zoom : 0}
+          zoom={zoom}
         />
       )}
     </button>
@@ -94,6 +104,21 @@ export function FrameFace({
     <div key={id} style={{ ...box, position: 'absolute', overflow: 'hidden', pointerEvents: 'none' }}>
       {button}
     </div>
+  )
+}
+const inReact = (name: string): string => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+/** Tables, charts and schedules, drawn from the same marks as the SVG export. */
+function Content({ marks, width, height, left, top, zoom }: Box & { readonly marks: NonNullable<ReturnType<typeof contentMarks>> }): ReactNode {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox={`0 0 ${width} ${height}`}
+      style={{ position: 'absolute', pointerEvents: 'none', left, top, width: width * zoom, height: height * zoom }}
+    >
+      {marks.map(({ tag, at, text }, key) =>
+        createElement(tag, { key, ...Object.fromEntries(Object.entries(at).map(([name, value]) => [inReact(name), value])) }, text),
+      )}
+    </svg>
   )
 }
 function Artwork({ artwork, width, height, left, top, zoom }: Box & { readonly artwork: Media }): ReactNode {

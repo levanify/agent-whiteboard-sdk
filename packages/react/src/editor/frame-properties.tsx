@@ -1,4 +1,4 @@
-import type { EditCommand, Frame, Region, addBranch, addFrame, arrangeFrames, connectFrames, drawStroke, hideFrame, importDiagram, importFlow, insertDiagram, insertPicture, lockFrame, moveBranch, moveFrame, reconnectFrames, renameFrame, reparentFrame, resizeLane, resizePicture, setCalendar, setInkPoint, stackFrame, styleFrame } from '@agent-whiteboard/engine'
+import type { BoardEdit, Frame, Region } from '@agent-whiteboard/engine'
 import { useState, type ReactNode } from 'react'
 import { Press } from '../controls/press.tsx'
 
@@ -23,30 +23,7 @@ export type WorldFrame = Pick<
   readonly x: number
   readonly y: number
 }
-export type Command = EditCommand<
-  | typeof importFlow
-  | typeof importDiagram
-  | typeof insertDiagram
-  | typeof setCalendar
-  | typeof addBranch
-  | typeof moveBranch
-  | typeof connectFrames
-  | typeof reconnectFrames
-  | typeof drawStroke
-  | typeof setInkPoint
-  | typeof insertPicture
-  | typeof resizePicture
-  | typeof addFrame
-  | typeof lockFrame
-  | typeof moveFrame
-  | typeof renameFrame
-  | typeof reparentFrame
-  | typeof resizeLane
-  | typeof arrangeFrames
-  | typeof styleFrame
-  | typeof stackFrame
-  | typeof hideFrame
->
+export type Command = BoardEdit
 export interface Controls {
   readonly can: (edit: Command['edit']) => boolean
   readonly send: (edits: readonly Command[], message: string, since?: number) => boolean
@@ -163,20 +140,6 @@ export function FrameProperties({ frame, frames, blocked, send, can, actor }: In
       ) : null}
     </form>
   )
-}
-
-export function newFrame(center: { readonly x: number; readonly y: number }, count: number): Command {
-  const width = 240,
-    height = 140
-  return {
-    edit: 'addFrame',
-    x: center.x - width / 2,
-    y: center.y - height / 2,
-    width,
-    height,
-    label: 'Frame ' + String(count + 1),
-    clip: true,
-  }
 }
 
 export function middle(frame: WorldFrame | undefined) {

@@ -62,7 +62,7 @@ export function AddMedia({ host, revision, center, issue, brush, ink, can, send 
       {can('insertPicture') ? (
         <ChooseFiles
           says="Insert picture"
-          shown={sending ? 'Sending picture' : 'Insert picture'}
+          shown={sending ? 'Adding' : 'Picture'}
           accept="image/png,image/jpeg,image/gif,image/bmp"
           off={sending}
           onFiles={([image]) => {
@@ -72,7 +72,7 @@ export function AddMedia({ host, revision, center, issue, brush, ink, can, send 
       ) : null}
       {can('drawStroke') ? (
         <Press
-          says={brush === undefined ? 'Draw stroke' : 'Cancel stroke'}
+          says={brush === undefined ? 'Draw' : 'Stop drawing'}
           onPress={() => ink(brush === undefined ? { width: 4, colour: '#214263' } : undefined)}
         />
       ) : null}

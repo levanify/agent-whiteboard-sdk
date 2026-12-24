@@ -47,6 +47,8 @@ function port(box: Box, side: Connector['from']['side']) {
   }
 }
 
+/** More than any way round could cost. */
+const overObstacle = 1e9
 function crosses(a: Point, b: Point, box: Box) {
   return (
     Math.min(a.x, b.x) < box.x + box.width &&
@@ -56,7 +58,7 @@ function crosses(a: Point, b: Point, box: Box) {
   )
 }
 
-function route(edge: Connector, source: Box, target: Box, obstacles: readonly Box[]): Route | Refusal {
+function route(edge: Connector, source: Box, target: Box, obstacles: readonly Box[]): Route {
   const link = edge.semantic
   const attach = (box: Box, side: Connector['from']['side']) => {
     if (link?.kind !== 'message') return port(box, side)
@@ -91,7 +93,7 @@ function route(edge: Connector, source: Box, target: Box, obstacles: readonly Bo
       { x, y: b.y },
     ]),
   ]
-  let best: readonly Point[] | undefined,
+  let best: readonly Point[] = [start, finish],
     score = Infinity
   let middle: Point = a
   for (const path of paths) {
@@ -103,10 +105,8 @@ function route(edge: Connector, source: Box, target: Box, obstacles: readonly Bo
       const prior = points.at(-1) ?? start
       const distance = Math.abs(prior.x - point.x) + Math.abs(prior.y - point.y)
       if (distance === 0) continue
-      if (link?.kind !== 'message' && obstacles.some((box) => crosses(prior, point, box))) {
-        cost = Infinity
-        break
-      }
+      // An arrow goes round what is in its way. With no way round it goes straight over it, but it always shows.
+      if (link?.kind !== 'message') cost += overObstacle * obstacles.filter((box) => crosses(prior, point, box)).length
       if (distance > longest) {
         longest = distance
         label = { x: (prior.x + point.x) / 2, y: (prior.y + point.y) / 2 }
@@ -120,7 +120,6 @@ function route(edge: Connector, source: Box, target: Box, obstacles: readonly Bo
       middle = label
     }
   }
-  if (best === undefined) return refuse('unsupported', 'Move the frames to leave room for an orthogonal route')
   const path = best.map((p, i) => (i === 0 ? 'M' : 'L') + (p.x - start.x) + ' ' + (p.y - start.y)).join('')
   const arrow = withHeads(path, 2, undefined, { kind: 'triangle', width: 'med', length: 'med' })
   return { id: edge.id, semantic: link, origin: start, points: best, arrow, label: { ...middle, text: edge.label } }

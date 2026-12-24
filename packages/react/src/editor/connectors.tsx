@@ -1,5 +1,6 @@
 import { type Connector, type Viewport, isRefusal, routeEach, semanticLabels } from '@agent-whiteboard/engine'
 import { useState, type ReactNode } from 'react'
+import { Press } from '../controls/press.tsx'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
 
 interface Layer {
@@ -7,8 +8,10 @@ interface Layer {
   readonly edges: readonly Connector[]
   readonly omitted: ReadonlySet<string>
   readonly viewport: Viewport
+  readonly chosen: string | undefined
+  readonly choose: ((id: string) => void) | undefined
 }
-export function ConnectorLayer({ edges, frames, omitted, viewport }: Layer): ReactNode {
+export function ConnectorLayer({ edges, frames, omitted, viewport, chosen, choose }: Layer): ReactNode {
   if (edges.length === 0) return null
   const selected = edges.filter((e) => !omitted.has(e.from.id) && !omitted.has(e.to.id))
   const layout = routeEach(selected, omitted.size > 0 ? frames.filter((f) => !omitted.has(f.id)) : frames)
@@ -26,9 +29,22 @@ export function ConnectorLayer({ edges, frames, omitted, viewport }: Layer): Rea
               role="img"
               aria-label={edge.label === '' ? edge.id : edge.label}
               transform={'translate(' + start.x + ' ' + start.y + ') scale(' + viewport.camera.zoom + ')'}
-              fill="#192738"
+              fill={edge.id === chosen ? '#1f5eff' : '#192738'}
             >
-              <path d={path.arrow.path} stroke="#192738" strokeWidth={2} fill="none" />
+              <path d={path.arrow.path} stroke={edge.id === chosen ? '#1f5eff' : '#192738'} strokeWidth={2} fill="none" />
+              {choose === undefined ? null : (
+                <path
+                  d={path.arrow.path}
+                  stroke="transparent"
+                  strokeWidth={14 / viewport.camera.zoom}
+                  fill="none"
+                  style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+                  onPointerDown={(event) => {
+                    event.stopPropagation()
+                    choose(edge.id)
+                  }}
+                />
+              )}
               {semanticLabels(path).map(({ x, y, text }, i) => (
                 <text x={x} y={y} key={i} textAnchor="middle" fontSize={12} fontFamily="Arial">
                   {text}
@@ -67,18 +83,18 @@ interface Options extends Controls {
   readonly frames: readonly WorldFrame[]
   readonly edges: readonly Connector[]
   readonly blocked: ReadonlySet<string>
-  readonly initial: string | undefined
+  readonly chosen: string | undefined
+  readonly choose: (id: string | undefined) => void
 }
 export function ConnectorControls(props: Options): ReactNode {
-  const { frames, edges, can, initial, blocked } = props
+  const { frames, edges, can, chosen, choose, blocked } = props
   const add = can('connectFrames'),
     change = can('reconnectFrames')
-  const [choice, choose] = useState(initial ?? '')
   if ((!add && !change) || frames.length < 2) return null
   const open = frames.filter((item) => !item.locked && !blocked.has(item.id))
   const editable = new Set<string>(open.map((item) => item.id))
   const candidates = change ? edges.filter((item) => editable.has(item.from.id) && editable.has(item.to.id)) : []
-  const current = candidates.find((e) => e.id === choice) ?? (add ? undefined : candidates[0])
+  const current = candidates.find((e) => e.id === chosen) ?? (add ? undefined : candidates[0])
   if (open.length < 2 || (!add && !current)) return null
   return (
     <div className="ao-board-fields">
@@ -87,7 +103,7 @@ export function ConnectorControls(props: Options): ReactNode {
           className="ao-input"
           aria-label="Choose a connector"
           value={current?.id ?? ''}
-          onChange={(e) => choose(e.currentTarget.value)}
+          onChange={(e) => choose(e.currentTarget.value === '' ? undefined : e.currentTarget.value)}
         >
           {add ? <option value="">New connector</option> : null}
           {candidates.map((e) => (
@@ -104,6 +120,15 @@ export function ConnectorControls(props: Options): ReactNode {
         send={props.send}
         revision={props.revision}
       />
+      {current === undefined || !can('disconnectFrames') ? null : (
+        <Press
+          icon="bin"
+          says="Delete connector"
+          onPress={() => {
+            if (props.send([{ edit: 'disconnectFrames', id: current.id }], 'Delete connector', props.revision)) choose(undefined)
+          }}
+        />
+      )}
     </div>
   )
 }

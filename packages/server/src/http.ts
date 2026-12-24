@@ -1,14 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import {
   SentChange,
   SentUndo,
   fontFiles,
   isRefusal,
-  loadFonts,
   roles,
-  scene,
-  vector,
   type LiveEvent,
   type Refusal,
 } from '@agent-whiteboard/engine'
@@ -20,8 +16,11 @@ import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import type { Boards } from './boards.ts'
 import type { Rooms } from './live.ts'
+import { apiFor } from './api.ts'
 import { handleMcp } from './mcp.ts'
 import type { Actor, People } from './people.ts'
+import { fontAt, svgOf } from './picture.ts'
+import { statusOf } from './refusals.ts'
 import type { UploadShelf } from './uploads.ts'
 
 export interface Parts {
@@ -33,52 +32,21 @@ export interface Parts {
   readonly origin: string
 }
 type Env = { Variables: { actor: Actor } }
-type Status = 400 | 403 | 404 | 409 | 413 | 429
 
 const cookie = 'agent_whiteboard'
-const statuses: Readonly<Record<string, Status>> = {
-  not_allowed: 403,
-  not_yours: 403,
-  not_there: 404,
-  deleted: 404,
-  changed_since: 409,
-  locked: 409,
-  too_large: 413,
-  too_many: 429,
-}
 const name = z.string().trim().min(1).max(120),
   title = z.string().trim().min(1).max(200),
   email = z.email().max(200),
   password = z.string().min(10, 'Use a password of at least 10 characters').max(200)
 const revision = z.coerce.number().int().nonnegative()
 
-const fontAt = (file: string) => fileURLToPath(import.meta.resolve(`@agent-whiteboard/engine/fonts/${file}`))
-let fonts: ReturnType<typeof loadFonts> | undefined
-const allFonts = () => (fonts ??= loadFonts((file) => readFile(fontAt(file))))
-/** The whole board, or one part of it, as one SVG picture. */
-export async function svgOf(reader: ReturnType<Boards['read']>['reader'], region?: { x: number; y: number; width: number; height: number }) {
-  const seen = scene(reader).flatMap(({ paint }) => (paint === null ? [] : [paint]))
-  const left = Math.min(...seen.map((box) => box.left)) - 24,
-    top = Math.min(...seen.map((box) => box.top)) - 24
-  const all =
-    seen.length === 0
-      ? { x: 0, y: 0, width: 400, height: 300 }
-      : {
-          x: left,
-          y: top,
-          width: Math.max(...seen.map((box) => box.right)) + 24 - left,
-          height: Math.max(...seen.map((box) => box.bottom)) + 24 - top,
-        }
-  return vector(reader, region ?? all, await allFonts())
-}
-
 export function createApp(parts: Parts): Hono<Env> {
-  const { people, boards, rooms, uploads, origin } = parts
+  const { people, boards, rooms, origin } = parts
   const app = new Hono<Env>()
   const secure = origin.startsWith('https:')
   const answer = (c: Context, result: object | undefined | Refusal) =>
     isRefusal(result)
-      ? c.json({ refused: result.refused, message: result.message }, statuses[result.refused] ?? 400)
+      ? c.json({ refused: result.refused, message: result.message }, statusOf(result))
       : c.json(result ?? {})
   const start = (c: Context, token: string | Refusal) => {
     if (isRefusal(token)) return answer(c, token)
@@ -107,6 +75,7 @@ export function createApp(parts: Parts): Hono<Env> {
   app.use(bodyLimit({ maxSize: 12 * 1024 * 1024, onError: (c) => c.json({ refused: 'too_large', message: 'Send less at a time' }, 413) }))
   app.get('/healthz', (c) => c.text('ok'))
   app.all('/mcp', (c) => handleMcp(parts, c.req.raw))
+  app.route('/v1', apiFor(parts))
   app.get('/fonts/:file', async (c) => {
     const file = c.req.param('file')
     if (!fontFiles.some((font) => font.file === file)) return c.notFound()
@@ -118,8 +87,7 @@ export function createApp(parts: Parts): Hono<Env> {
 
   // A page on another site can make a browser send the cookie. It cannot make it send our Origin.
   app.use('/api/*', async (c, next) => {
-    const hasKey = c.req.header('Authorization') !== undefined
-    if (c.req.method !== 'GET' && !hasKey && c.req.header('Origin') !== origin)
+    if (c.req.method !== 'GET' && c.req.header('Origin') !== origin)
       return c.json({ refused: 'not_allowed', message: `Open the whiteboard at ${origin}` }, 403)
     c.header('Cache-Control', 'no-store')
     return next()
@@ -138,12 +106,8 @@ export function createApp(parts: Parts): Hono<Env> {
   })
 
   app.use('/api/*', async (c, next) => {
-    const key = /^Bearer (.+)$/.exec(c.req.header('Authorization') ?? '')?.[1]
-    const actor = key === undefined ? people.bySession(getCookie(c, cookie) ?? '') : people.byKey(key)
+    const actor = people.bySession(getCookie(c, cookie) ?? '')
     if (actor === undefined) return c.json({ refused: 'signed_out', message: 'Sign in first' }, 401)
-    // A key reaches boards through /mcp. Here it only brings pictures for it.
-    if (actor.via === 'agent' && c.req.path !== '/api/uploads')
-      return c.json({ refused: 'not_allowed', message: 'Use the tools at /mcp with this key' }, 403)
     c.set('actor', actor)
     return next()
   })
@@ -152,9 +116,6 @@ export function createApp(parts: Parts): Hono<Env> {
     deleteCookie(c, cookie, { path: '/', secure })
     return c.json({})
   })
-  app.post('/api/uploads', async (c) =>
-    answer(c, uploads.add(c.get('actor').person.id, new Uint8Array(await c.req.arrayBuffer()))),
-  )
   app.post('/api/invites/accept', async (c) => {
     const { invite } = await body(c, z.object({ invite: z.string() }))
     const board = people.accept(c.get('actor').person, invite)

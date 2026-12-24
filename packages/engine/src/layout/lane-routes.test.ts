@@ -48,7 +48,8 @@ test('routes between nested cards through only their own lane boundaries', () =>
     },
   ])
   expect(file.edit([{ ...card, x: 90 }])).toMatchObject({ revision: 3 })
-  expect(routes(file.reader)).toHaveProperty('refused', 'unsupported')
+  // The card now covers the start, so there is no way round it. The arrow still shows.
+  expect(routes(file.reader)).toMatchObject([{ id: 'e_5' }])
   expect(file.undo()).toMatchObject({ revision: 4 })
   expect(routes(file.reader)).toMatchObject([
     {

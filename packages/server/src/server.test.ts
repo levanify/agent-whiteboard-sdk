@@ -303,7 +303,46 @@ test('an agent works through its key, is named, and is held to the same rules', 
   expect(over.text).toContain('ann changed this')
   expect((await call('edit_board', { board, revision: 2, says: 'More', edits: [box] }, reading)).text).toContain('reading only')
   expect((await call('export_svg', { board })).text).toContain('By Ann')
-  expect(JSON.parse((await call('list_edits', { names: ['addFrame'] })).text)[0].input.properties).toHaveProperty('width')
+  expect(JSON.parse((await call('list_edits', { names: ['addFrame'] })).text).edits[0].input.properties).toHaveProperty('width')
   const direct = await app.request('/api/boards', { headers: { Authorization: `Bearer ${key}` } })
-  expect(direct.status).toBe(403)
+  expect(direct.status).toBe(401)
+})
+
+test('a program does the same over plain HTTP', async () => {
+  const { app, ann, board } = await shared()
+  const key = (await ann.send('POST', '/api/keys', { name: 'Script', edits: true })).body.key
+  const send = async (method: string, path: string, body?: unknown): Promise<Reply> => {
+    const response = await app.request(`/v1${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${key}` },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+    return { status: response.status, body: await response.json() }
+  }
+  const batch = {
+    revision: 0,
+    says: 'Draw two steps',
+    changeId: 'my-first-change',
+    edits: [
+      { ...box, id: 'b_first', label: 'First' },
+      { ...box, id: 'b_second', label: 'Second', x: 400 },
+      { edit: 'connectFrames', from: { id: 'b_first', side: 'right' }, to: { id: 'b_second', side: 'left' }, label: 'then' },
+    ],
+  }
+  const done = await send('POST', `/boards/${board}/edits`, batch)
+  expect(done.body.made).toEqual(['b_first', 'b_second', expect.stringMatching(/^e_/)])
+  expect((await send('POST', `/boards/${board}/edits`, batch)).body.change).toBe(done.body.change)
+  const read = await send('GET', `/boards/${board}?region=${encodeURIComponent('{"x":300,"y":0,"width":200,"height":50}')}`)
+  expect(read.body).toMatchObject({ revision: 1, frames: [{ id: 'b_second' }], connectors: [{ label: 'then' }] })
+  expect((await send('POST', `/boards/${board}/edits`, { ...batch, changeId: 'another-change', edits: [] })).status).toBe(400)
+  const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  const { upload } = (await send('POST', '/uploads', { data: picture.toString('base64') })).body
+  const pasted = { revision: 1, says: 'Add a picture', edits: [{ edit: 'insertPicture', upload, label: 'Dot', x: 0, y: 300, width: 50 }] }
+  expect((await send('POST', `/boards/${board}/edits`, pasted)).status).toBe(200)
+  expect((await send('GET', `/boards/${board}/svg`)).body.svg).toContain('data:image/png')
+  expect((await send('POST', `/boards/${board}/undo`, { change: done.body.change })).status).toBe(200)
+  // The cookie of a browser is not enough, so a page elsewhere cannot use it.
+  expect((await ann.send('GET', '/v1/boards')).status).toBe(401)
+  const described = (await send('GET', '/openapi.json')).body
+  expect(Object.keys(described.paths)).toContain('/boards/{board}/edits')
 })

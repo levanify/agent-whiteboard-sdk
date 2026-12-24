@@ -29,6 +29,11 @@ export const addFrame = defineEdit<BoardReader, Board>()({
     .describe('A new root frame with geometry, clipping and a label')
     .refine(({ item }) => ordinaryFrame(item), 'Create a plain frame before adding content'),
   input: z.strictObject({
+    id: z
+      .string()
+      .regex(/^b_[A-Za-z0-9]{1,60}$/)
+      .optional()
+      .describe('Your own ID for it, so that later edits in the same batch can use it'),
     x: z.number(),
     y: z.number(),
     width: z.number().positive(),
@@ -38,7 +43,7 @@ export const addFrame = defineEdit<BoardReader, Board>()({
   }),
   example: { x: 0, y: 0, width: 320, height: 200, label: 'Plan', clip: true },
   resolve: (_state, input, context) => {
-    const id = 'b_' + context.ids.next().replace(/[^a-zA-Z0-9]/g, '')
+    const id = input.id ?? 'b_' + context.ids.next().replace(/[^a-zA-Z0-9]/g, '')
     const item = frame.safeParse({ ...input, id, parent: null, locked: false })
     return item.success
       ? create.parse({ kind: 'create', item: item.data })

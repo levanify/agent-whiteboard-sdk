@@ -15,6 +15,8 @@ export interface FileView<Reader> {
   /** Changes of this browser that the server has not saved yet. */
   readonly waiting: number
   readonly connected: boolean
+  /** Set once the board can no longer be used here. */
+  readonly closed?: 'no_access' | 'deleted' | 'signed_out' | undefined
   readonly canUndo: boolean
   readonly canRedo: boolean
   readonly notices: readonly { readonly id: string; readonly message: string }[]

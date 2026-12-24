@@ -5,8 +5,8 @@ import type { HasMargin, WritesMargin } from '../../model/margin.ts'
 
 export const putMarginBack: Inverse<HasMargin, WritesMargin, 'putMarginBack', MarginChange> = defineInverse<HasMargin, WritesMargin>()({
   name: 'putMarginBack', version: 1, stored: MarginChange, refuses: ['deleted'],
-  check: (file, { comments = [], links = [], sources = [] }) => {
-    const gone = [...comments, ...links, ...sources].some(({ to }) => to !== null && file.addressOf(to.at) === undefined)
+  check: (file, { comments = [] }) => {
+    const gone = comments.some(({ to }) => to !== null && file.addressOf(to.at) === undefined)
     return gone ? refuse('deleted', 'The place it belongs to is not there any more') : undefined
   },
   touches: marginTouches,

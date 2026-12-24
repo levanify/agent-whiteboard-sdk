@@ -17,9 +17,7 @@ function fixture(x: number, y: number) {
     context: () => ({
       now: '2026-12-01T00:00:00Z',
       author: 'u_1',
-      ids: { next: () => String(++next) },
-      linked: () => undefined,
-      upload: () => undefined,
+      ids: { next: () => String(++next) },      upload: () => undefined,
     }),
   })
   expect(session.edit([distant, { ...distant, x, y, label: 'Detail' }])).toMatchObject({ revision: 1 })

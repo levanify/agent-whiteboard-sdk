@@ -12,7 +12,7 @@ function value<T>(result: T | Refusal): T {
 }
 function host() {
   let id = 0
-  return { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', now: '2026-01-01T00:00:00Z', linked: () => undefined, upload: () => undefined }) }
+  return { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', now: '2026-01-01T00:00:00Z',upload: () => undefined }) }
 }
 const box = { edit: 'addFrame', label: 'Box', x: 0, y: 0, width: 10, height: 10, clip: false } satisfies BoardEdit
 const turned = { edit: 'styleFrame', id: 'b_2', preset: 'rect', fill: '#eeee00', colour: '#000000', size: 8, bold: false, italic: false, degrees: 90 } satisfies BoardEdit

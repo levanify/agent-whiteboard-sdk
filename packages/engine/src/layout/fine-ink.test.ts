@@ -8,7 +8,7 @@ function value<T>(result: T | Refusal): T {
 }
 
 test('reopens a fractional brush with its original endpoint padding', () => {
-  const host = { context: () => ({ ids: { next: () => '1' }, author: 'u_1', now: '2026-01-01T00:00:00Z', linked: () => undefined, upload: () => undefined }) }
+  const host = { context: () => ({ ids: { next: () => '1' }, author: 'u_1', now: '2026-01-01T00:00:00Z',upload: () => undefined }) }
   const session = boards.create('Fine line', host)
   const samples = [{ x: 100, y: 100, pressure: 1 }, { x: 110, y: 100, pressure: 1 }]
   expect(session.edit([{ edit: 'drawStroke', width: 0.2, colour: '#220088', samples }])).toMatchObject({ revision: 1 })

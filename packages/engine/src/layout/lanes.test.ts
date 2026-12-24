@@ -8,7 +8,7 @@ function value<T>(result: T | Refusal): T {
 }
 function host() {
   let next = 0
-  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1', linked: () => undefined, upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
+  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1',upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
 }
 const lane = { edit: 'addFrame', x: 20, y: 10, width: 150, height: 80, clip: true, label: 'Plan' } satisfies BoardEdit
 const resize = { edit: 'resizeLane', lanes: ['b_1', 'b_2'], index: 0, axis: 'y', size: 100, minimum: 32 } satisfies BoardEdit

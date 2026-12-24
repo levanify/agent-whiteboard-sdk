@@ -49,6 +49,10 @@ import { connectFrames } from './edits/connectors/connect-frames.ts'
 import { reconnectFrames } from './edits/connectors/reconnect-frames.ts'
 import { restoreConnector } from './edits/undo/restore-connector.ts'
 import { addFrame } from './edits/frames/add-frame.ts'
+import { deleteFrame } from './edits/frames/delete-frame.ts'
+import { resizeFrame } from './edits/frames/resize-frame.ts'
+import { disconnectFrames } from './edits/connectors/disconnect-frames.ts'
+export { deletionOf } from './read/deletion.ts'
 import { lockFrame } from './edits/frames/lock-frame.ts'
 import { moveFrame } from './edits/frames/move-frame.ts'
 import { renameFrame } from './edits/frames/rename-frame.ts'
@@ -56,6 +60,7 @@ import { reparentFrame } from './edits/frames/reparent-frame.ts'
 import { restoreFrame } from './edits/undo/restore-frame.ts'
 
 export { copyBoard }
+export type { Board } from './model/frame.ts'
 export { ancestry, frameInWorld, scene, type BoardReader, type Frame } from './model/frame.ts'
 const edits = Object.freeze([
   arrangeFrames,
@@ -68,6 +73,8 @@ const edits = Object.freeze([
   resolveComment,
   deleteComment,
   addFrame,
+  deleteFrame,
+  resizeFrame,
   setInkPoint,
   drawStroke,
   resizePicture,
@@ -84,6 +91,7 @@ const edits = Object.freeze([
   hideFrame,
   stackFrame,
   connectFrames,
+  disconnectFrames,
   reconnectFrames,
   lockFrame,
   moveFrame,
@@ -182,3 +190,13 @@ export { type FileHost, type FileView } from './kernel/messages/file-host.ts'
 export { type FontBook } from './drawing/fonts/font-book.ts'
 export { shapePath } from './drawing/layout/shape-path.ts'
 export { pictureSize } from './drawing/pictures/picture-size.ts'
+export { LiveEvent, SentChange, SentUndo, Change, type PersonHere } from './kernel/messages/live.ts'
+export { LocalCopy, type Lost, type Waiting } from './kernel/changes/local-copy.ts'
+export { OpenArtifact, type Attempt, type Guard } from './kernel/changes/open-artifact.ts'
+export type { Recorded, StoredEdit } from './kernel/changes/change.ts'
+export type { Context, RawEdit } from './kernel/define/edit.ts'
+export { refuse }
+export { roles, type Role } from './kernel/define/role.ts'
+export { describeBoard, type BoardPart } from './read/describe.ts'
+export { fontsAsNeeded, loadFonts } from './drawing/fonts/font-book.ts'
+export { fontFiles } from './drawing/fonts/font-files.data.ts'

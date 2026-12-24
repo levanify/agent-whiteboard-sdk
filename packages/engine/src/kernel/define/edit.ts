@@ -1,41 +1,13 @@
 import { z } from 'zod'
 import type { MustBeReadonly, MustBeRecordable } from './recordable.ts'
 import type { Touch } from './place.ts'
-import type { Address, Amount, ArtifactId, NonEmpty, UserText } from './ids.ts'
+import type { NonEmpty } from './ids.ts'
 import { fixed } from './fixed.ts'
 import { problemWith } from './input-problem.ts'
 import { frozen, isRefusal, refuse, type OldNumber, type Refusal } from './refusal.ts'
 import { unbroken, type OlderShape } from './older-shape.ts'
 
 export type EditRole = 'commenter' | 'editor' | 'owner'
-export type LinkedValue =
-  | { readonly kind: 'number'; readonly number: Amount }
-  | { readonly kind: 'text'; readonly text: UserText }
-  | { readonly kind: 'missing' }
-export interface LinkedRange {
-  readonly artifact: ArtifactId
-  readonly address: Address
-  readonly at?: string
-  readonly hasMoved?: true
-  readonly revision: number
-  readonly mark: string
-  readonly format: string | undefined
-  readonly formats?: readonly (readonly (string | undefined)[])[]
-  readonly rows: readonly (readonly LinkedValue[])[]
-  readonly shown: readonly (readonly string[])[]
-  readonly old: boolean
-}
-export interface Cut {
-  readonly left: number
-  readonly top: number
-  readonly right: number
-  readonly bottom: number
-}
-export type PictureCutter = (picture: Uint8Array, cut: Cut) => Uint8Array | undefined
-export interface OtherFile {
-  readonly file: unknown
-  readonly allMayEdit: (artifact: string) => boolean
-}
 export interface Context {
   readonly baseRevision?: number
   readonly ids: { readonly next: () => string }
@@ -43,10 +15,7 @@ export interface Context {
   readonly authorName?: string
   readonly isOwner?: boolean
   readonly now: string
-  readonly linked: (artifact: string, address: string, since?: number) => LinkedRange | 'gone' | undefined
   readonly upload: (id: string) => Uint8Array | undefined
-  readonly source?: (artifact: string, revision: number) => OtherFile | undefined
-  readonly cut?: PictureCutter | undefined
   readonly leaveToServer?: () => void
   readonly letStand?: (old: OldNumber) => void
   readonly later?: readonly RawEdit[]

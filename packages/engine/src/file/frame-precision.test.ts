@@ -10,7 +10,7 @@ const settle: SettleContext = { now: '2026-12-01T00:00:00Z', fresh: 'no' }
 
 function host() {
   let next = 0
-  const context = (): Context => ({ now: settle.now, author: 'u_1', ids: { next: () => String(++next) }, upload: () => undefined, linked: () => undefined })
+  const context = (): Context => ({ now: settle.now, author: 'u_1', ids: { next: () => String(++next) }, upload: () => undefined })
   return { context }
 }
 

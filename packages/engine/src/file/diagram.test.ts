@@ -5,7 +5,7 @@ import { board, boards, routes, scene, type BoardEdit } from '../index.ts'
 
 function host() {
   let next = 0
-  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1', linked: () => undefined, upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
+  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1',upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
 }
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)

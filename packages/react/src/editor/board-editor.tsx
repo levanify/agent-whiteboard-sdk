@@ -110,8 +110,8 @@ function FrameCanvas(props: Canvas): ReactNode {
   if (isRefusal(current)) return <p role="alert">{current.message}</p>
   const { zoom, center } = current.camera,
     active = byId.get(selected ?? '')
-  const can: Controls['can'] = (edit) =>
-    tags === undefined && !presenting && atLeast(view.role, 'editor') && host.canDo?.(edit) === true
+  const can: Controls['can'] = () =>
+    tags === undefined && !presenting && atLeast(view.role, 'editor')
   const send: Controls['send'] = (edits, message, since) => {
     if (!edits.every(({ edit }) => can(edit))) return false
     if (since !== undefined && since !== host.view().revision) {

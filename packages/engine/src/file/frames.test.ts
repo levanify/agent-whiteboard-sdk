@@ -18,7 +18,7 @@ const savedScene = z.object({
 const now = '2026-01-01T00:00:00Z'
 function host() {
   let id = 0
-  const context = (): Context => ({ ids: { next: () => String(++id) }, author: 'u_1', now, linked: () => undefined, upload: () => undefined })
+  const context = (): Context => ({ ids: { next: () => String(++id) }, author: 'u_1', now,upload: () => undefined })
   return { context }
 }
 

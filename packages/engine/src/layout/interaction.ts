@@ -1,4 +1,4 @@
-import { FromServer, type FromBrowser } from '../kernel/messages/live.ts'
+import { LiveEvent } from '../kernel/messages/live.ts'
 import { isRefusal, refuse, type Refusal } from '../kernel/define/refusal.ts'
 import { record } from '../kernel/define/ids.ts'
 import { type SessionEvent } from '../kernel/changes/local-session.ts'
@@ -29,7 +29,10 @@ interface Peer {
 interface Pointer extends PixelPoint {
   readonly connection: string
 }
-type Here = Extract<FromBrowser, { readonly kind: 'here' }>
+interface Here {
+  readonly kind: 'here'
+  readonly place: string
+}
 const closed = () => refuse('deleted', 'Start a new gesture in an open board')
 
 function drag(session: BoardSession, camera: Viewport, at: PixelPoint, id: string, x: number, y: number) {
@@ -141,10 +144,10 @@ export function interact(session: BoardSession, initial: Viewport, local: string
       const { center, zoom } = camera.camera
       return { kind: 'here', place: JSON.stringify({ center, zoom, pointer }) }
     },
-    receive: (message: FromServer, at: number) => {
+    receive: (message: LiveEvent, at: number) => {
       if (session.reader === undefined) return closed()
       if (!Number.isSafeInteger(at) || at < 0) return refuse('invalid', 'Supply elapsed milliseconds')
-      const parsed = FromServer.safeParse(message)
+      const parsed = LiveEvent.safeParse(message)
       if (!parsed.success || parsed.data.kind !== 'people') return refuse('invalid', 'Supply a core people update')
       const next = new Map<string, Peer>()
       const { width, height } = camera.camera

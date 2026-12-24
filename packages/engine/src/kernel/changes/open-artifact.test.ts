@@ -94,9 +94,7 @@ const type = defineType<Reader, Lines>()({
 const context: Context = {
   ids: { next: () => 'x' },
   author: 'ana',
-  now: '2026-12-19T00:00:00Z',
-  linked: () => undefined,
-  upload: () => undefined,
+  now: '2026-12-19T00:00:00Z',  upload: () => undefined,
 }
 const opened = () => new OpenArtifact(type, new TextEncoder().encode('["first"]')),
   settling = { now: context.now, fresh: 'no' } as const

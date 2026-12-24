@@ -9,7 +9,7 @@ function value<T>(result: T | Refusal): T {
 }
 function host() {
   let next = 0
-  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1', linked: () => undefined, upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
+  return { context: () => ({ ids: { next: () => String(++next) }, author: 'u_1',upload: () => undefined, now: '2026-01-01T00:00:00Z' }) }
 }
 
 const box = { edit: 'addFrame', x: 0, y: 0, width: 50, height: 40, clip: false, label: 'A' } satisfies BoardEdit

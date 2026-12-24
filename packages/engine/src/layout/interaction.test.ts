@@ -1,4 +1,4 @@
-import { FromBrowser, FromServer } from '../kernel/messages/live.ts'
+import { LiveEvent } from '../kernel/messages/live.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { expect, test } from 'vitest'
 import { boards, interact, scene, viewport, type PixelPoint } from '../index.ts'
@@ -11,7 +11,7 @@ function value<T>(result: T | Refusal): T {
 function pixel(x: number, y: number): PixelPoint { return { space: 'pixel', x, y } }
 function setup() {
   let id = 0
-  const session = boards.create('Demo', { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', linked: () => undefined, upload: () => undefined, now: '2026-01-01T00:00:00Z' }) })
+  const session = boards.create('Demo', { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1',upload: () => undefined, now: '2026-01-01T00:00:00Z' }) })
   value(session.edit([{ edit: 'addFrame', x: 20, y: 10, width: 100, height: 60, label: 'A', clip: true }]))
   const camera = value(viewport({ center: { x: 0, y: 0 }, width: 800, height: 600, zoom: 2 }))
   expect(interact).toBeTypeOf('function')
@@ -47,15 +47,14 @@ test('rejects stale releases and ignores cancellation and clicks', () => {
   expect(scene(session.reader)).toMatchObject([{ x: 20, y: 10, label: 'New' }])
 })
 
-const peer = { id: 'u_2', name: 'Peer', connection: 'remote', colour: 'blue' }
+const peer = { id: 'u_2', name: 'Peer', connection: 'remote' }
 
 test('follows core presence until local pan and projects the remote pointer locally', () => {
   const { view: leader } = setup(), { session, view } = setup()
   const before = session.save()
   value(leader.pan(pixel(100, 50)))
-  const message = FromBrowser.parse(value(leader.here(pixel(400, 300))))
-  if (message.kind !== 'here') throw new Error('Missing core presence')
-  const people = FromServer.parse({ kind: 'people', people: [{ ...peer, place: message.place }, { ...peer, connection: 'other', place: 'cell' }] })
+  const message = value(leader.here(pixel(400, 300)))
+  const people = LiveEvent.parse({ kind: 'people', people: [{ ...peer, place: message.place }, { ...peer, connection: 'other', place: 'cell' }] })
   value(view.receive(people, 10))
   expect(view.pointers(20)).toMatchObject([{ connection: 'remote', x: 300, y: 250 }])
   value(view.follow('remote'))

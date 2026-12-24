@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { defineEdit, defineInverse, undoWith, type Context } from '../define/edit.ts'
 import { defineType } from '../define/type.ts'
-import { Amount, ChangeId, RequestId, Revision, UserText, record } from '../define/ids.ts'
+import { Amount, ChangeId, Revision, UserText, record } from '../define/ids.ts'
 import { placeFrom } from '../define/place.ts'
 import { refuse } from '../define/refusal.ts'
 import type { Change, Recorded } from './change.ts'
@@ -55,10 +55,10 @@ const page = defineType<Reader, Page>()({
   midway: { behind: (state) => state.total !== sum(state), joined: (state, early, last) => ({ before: early[0]?.before ?? last?.before, after: state.total, count: early.length }), putEarlier: (state, results, editsBefore) => { if (editsBefore === 0) state.putTotal(Total.parse(results)) }, settlingFirst: (state, settleNow) => ({ values: state.values, get total() { settleNow(); return state.total } }) },
 })
 const start = new TextEncoder().encode(JSON.stringify([[['a', 1], ['b', 2]], 3]))
-const context: Context = { ids: { next: () => 'x' }, author: 'ana', now: '2026-12-19T00:00:00Z', linked: () => undefined, upload: () => undefined }
+const context: Context = { ids: { next: () => 'x' }, author: 'ana', now: '2026-12-19T00:00:00Z',upload: () => undefined }
 const settle = { now: context.now, fresh: 'no' } as const
 const accepted = (recorded: Recorded, revision: number, changeId: string): Change => ({
-  id: ChangeId.parse(`h_${revision}`), revision: Revision.parse(revision), changeId, by: 'x', byName: 'X', via: 'web', session: 's', at: context.now, requestId: RequestId.parse('q_1'), undoes: [], says: '', recorded,
+  id: ChangeId.parse(`h_${revision}`), revision: Revision.parse(revision), changeId, by: 'x', byName: 'X', via: 'web', session: 's', at: context.now, undoes: [], says: '', recorded,
 })
 const text = (copy: { readonly reader: Reader }): string => new TextDecoder().decode(page.save(copy.reader))
 

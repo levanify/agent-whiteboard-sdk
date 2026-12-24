@@ -9,9 +9,7 @@ test('routes between nested cards through only their own lane boundaries', () =>
     context: () => ({
       ids: { next: () => String(++next) },
       author: 'u_1',
-      now: '2026-01-01T00:00:00Z',
-      linked: () => undefined,
-      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',      upload: () => undefined,
     }),
   })
   expect(

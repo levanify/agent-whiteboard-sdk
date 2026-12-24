@@ -22,7 +22,7 @@ export function AddMedia({ host, revision, center, issue, brush, ink, can, send 
     const data = new Uint8Array(await file.arrayBuffer()),
       size = pictureSize(data)
     if (!size || size.across * size.down > 200000000) return undefined
-    const upload = await host.sendFile({ name: file.name, size: file.size, bytes: async () => data })
+    const upload = await host.sendFile({ bytes: async () => data })
     return { size, upload }
   }
   function add(file: File) {

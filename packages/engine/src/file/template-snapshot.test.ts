@@ -12,9 +12,7 @@ function host(start = 0) {
     context: () => ({
       ids: { next: () => String(++id) },
       author: 'u_1',
-      now: '2026-04-01T00:00:00Z',
-      linked: () => undefined,
-      upload: () => undefined,
+      now: '2026-04-01T00:00:00Z',      upload: () => undefined,
     }),
   }
 }

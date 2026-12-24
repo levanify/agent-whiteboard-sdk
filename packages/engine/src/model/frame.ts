@@ -80,7 +80,7 @@ export class Board implements BoardReader {
   readonly #children = new Map<FrameId, Set<FrameId>>()
   constructor(title: string, frames: readonly Frame[], comments: readonly Comment[] = [], template?: BoardTemplate) {
     this.template = template
-    this.margin = new Margin({ comments, links: [], sources: [] })
+    this.margin = new Margin(comments)
     this.title = title
     for (const item of frames) this.put(item)
   }

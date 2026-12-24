@@ -27,9 +27,7 @@ function sample(...edits: readonly BoardEdit[]) {
     context: () => ({
       ids: { next: () => String(++id) },
       author: 'u_1',
-      now: '2026-01-01T00:00:00Z',
-      linked: () => undefined,
-      upload: () => undefined,
+      now: '2026-01-01T00:00:00Z',      upload: () => undefined,
     }),
   })
   value(session.edit([{ edit: 'addFrame', label: 'Deliveries', x: 0, y: 0, width: 400, height: 240, clip: true }]))

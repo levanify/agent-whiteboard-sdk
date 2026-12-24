@@ -8,7 +8,7 @@ function value<T>(result: T | Refusal): T {
 }
 function host() {
   let id = 0
-  return { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', now: '2026-04-01T00:00:00Z', linked: () => undefined, upload: () => undefined }) }
+  return { context: () => ({ ids: { next: () => String(++id) }, author: 'u_1', now: '2026-04-01T00:00:00Z',upload: () => undefined }) }
 }
 function setup() {
   const session = boards.create('Brief', host())

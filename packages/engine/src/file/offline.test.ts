@@ -12,7 +12,7 @@ function value<T>(result: T | Refusal): T {
 
 function host(start = 0) {
   let current = start
-  const context = (): Context => ({ ids: { next: () => String(++current) }, author: 'u_1', now: '2026-01-01T00:00:00Z', linked: () => undefined, upload: () => undefined })
+  const context = (): Context => ({ ids: { next: () => String(++current) }, author: 'u_1', now: '2026-01-01T00:00:00Z',upload: () => undefined })
   return { context }
 }
 const access = () => ({ artifact: 'a_1', subject: 'u_1', role: 'editor' })

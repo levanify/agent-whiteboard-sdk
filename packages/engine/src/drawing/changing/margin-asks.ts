@@ -2,9 +2,9 @@ import { CommentId, Moment, PersonId, UserText } from '../../kernel/define/ids.t
 import { refuse, type Refusal } from '../../kernel/define/refusal.ts'
 import { type Context } from '../../kernel/define/edit.ts'
 import { z } from 'zod'
-import type { Comment, HasMargin, Link } from '../model/margin.ts'
+import type { Comment, HasMargin } from '../model/margin.ts'
 
-export const At = z.string().min(1).max(2_000).describe('A place, as a reading of the file shows it: Revenue!C12, Slide 2/Title 1 or paragraph 3')
+export const At = z.string().min(1).max(2_000).describe('A place, as a reading of the board shows it: a frame ID, or b_1/0.25/0.5 for a point in it')
 export const CommentSaid = z.string().min(1).max(200).describe('The ID of the comment, as a reading shows it')
 export const Words = z.string().trim().min(1).max(10_000)
 export interface Signed { readonly by: PersonId; readonly byName: UserText; readonly when: Moment }
@@ -18,8 +18,3 @@ export function commentSaid({ margin }: Pick<HasMargin, 'margin'>, id: string): 
 }
 export const commentThere = ({ margin }: Pick<HasMargin, 'margin'>, id: CommentId): Refusal<'deleted'> | undefined => (margin.comments.some((c) => c.id === id) ? undefined : refuse('deleted', 'This comment is not there any more. Read the comments again'))
 export const newComment = (ids: Context['ids']): CommentId => CommentId.parse(`m_${ids.next()}`)
-export function linksAt(file: HasMargin, at: string): readonly Link[] {
-  const anchor = file.anchorFor(at), inside = (place: string | undefined, whole: string): boolean => place === whole || place?.startsWith(`${whole}/`) === true
-  return file.margin.links.filter((l) => l.id === at || inside(l.at, at) || inside(file.addressOf(l.at)?.toLowerCase(), at.toLowerCase()) || (anchor !== undefined && inside(l.at, anchor)))
-}
-export const linksThere = ({ margin }: Pick<HasMargin, 'margin'>, ids: readonly string[]): Refusal<'deleted'> | undefined => (ids.every((id) => margin.links.some((l) => l.id === id)) ? undefined : refuse('deleted', 'A linked number is not there any more. Read the file again'))

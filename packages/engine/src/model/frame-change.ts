@@ -12,7 +12,8 @@ import { z } from 'zod'
 import { ancestry, extent, noteOwner, frame, siblings, subtreeSize, label, origin, position, type Board, type BoardReader, type Frame, type FrameId } from './frame.ts'
 import { objectId } from './spatial-index.ts'
 
-export const create = record({ kind: z.literal('create'), item: frame })
+export const create = record({ kind: z.literal('create'), item: frame, order: listOf(objectId).optional() })
+export const remove = record({ kind: z.literal('remove'), item: frame })
 export const relocate = record({ kind: z.literal('position'), id: objectId, before: position, after: position })
 export const rename = record({ kind: z.literal('label'), id: objectId, before: label, after: label })
 export const lock = record({ kind: z.literal('locked'), id: objectId, before: z.boolean(), after: z.boolean() })
@@ -55,7 +56,7 @@ export const change = z.discriminatedUnion('kind', [
   redraw,
   divider,
   create,
-  record({ kind: z.literal('remove'), item: frame }),
+  remove,
   relocate,
   rename,
   lock,
@@ -108,8 +109,12 @@ export function checkFrame(state: BoardReader, edit: Change) {
   if (edit.kind === 'arrange') return checkArrangement(state, edit)
   if (edit.kind === 'divider') return checkLane(state, edit)
   if (edit.kind === 'create') {
-    if (edit.item.parent !== null || edit.item.locked) return refuse('invalid', 'Create an unlocked root frame')
-    if (subtreeSize(state, edit.item, edit.item.x, edit.item.y) === undefined)
+    if (edit.item.locked) return refuse('invalid', 'Create an unlocked frame')
+    const parents = ancestry(state, edit.item.parent)
+    if (isRefusal(parents)) return parents
+    if (parents.some((parent) => parent.locked)) return refuse('locked', 'Unlock the containing frame first')
+    const corner = origin(parents)
+    if (subtreeSize(state, edit.item, corner.x + edit.item.x, corner.y + edit.item.y) === undefined)
       return refuse('invalid', 'Use larger frame dimensions at this position')
     if (state.frames.has(edit.item.id)) return stale()
     return undefined
@@ -165,11 +170,10 @@ export function checkFrame(state: BoardReader, edit: Change) {
       if (item.width !== edit.before.width || item.height !== edit.before.height) return stale()
       const offset = origin(chain)
       if (
-        item.artwork?.kind !== 'picture' ||
         !fits(item.artwork, edit.after.width, edit.after.height) ||
         subtreeSize(state, { ...item, ...edit.after }, offset.x + item.x, offset.y + item.y) === undefined
       ) {
-        return refuse('invalid', 'Use a representable size with the original picture proportions')
+        return refuse('invalid', 'Use a representable size that fits the content, and keep the proportions of a picture')
       }
       break
     }
@@ -208,7 +212,11 @@ export function checkFrame(state: BoardReader, edit: Change) {
 export function frameTouches(state: BoardReader, edit: Change): NonEmpty<Touch> {
   if (edit.kind === 'arrange') return arrangementTouches(edit)
   if (edit.kind === 'divider') return laneTouches(state, edit)
-  if ('item' in edit) return [{ writes: placeFrom(edit.item.id), what: 'existence' }]
+  if ('item' in edit)
+    return [
+      { writes: placeFrom(edit.item.id), what: 'existence' },
+      ...(edit.item.parent === null ? [] : [{ uses: placeFrom(edit.item.parent), what: 'existence' } as const]),
+    ]
   const touches: Touch[] = []
   if (edit.kind === 'note')
     touches.push(
@@ -246,16 +254,26 @@ export function frameTouches(state: BoardReader, edit: Change): NonEmpty<Touch> 
   return [{ writes: placeFrom(edit.id + '/' + edit.kind), what: 'content' }, ...touches]
 }
 
+/** The layers with this frame below the one that was above it, if that one is still there. */
+function putBack(state: BoardReader, { id, parent }: Frame, order: readonly FrameId[]): readonly FrameId[] {
+  const others = siblings(state, parent).filter((other) => other !== id),
+    above = order.slice(order.indexOf(id) + 1).find((other) => others.includes(other)),
+    at = above === undefined ? others.length : others.indexOf(above)
+  return others.toSpliced(at, 0, id)
+}
+
 export function applyFrame(state: Board, edit: Change): Change {
   if (edit.kind === 'arrange') return applyArrangement(state, edit)
   if (edit.kind === 'divider') return applyLane(state, edit)
   if (edit.kind === 'create') {
     state.put(edit.item)
+    if (edit.order !== undefined) state.restack(edit.item.parent, putBack(state, edit.item, edit.order))
     return { kind: 'remove', item: edit.item }
   }
   if (edit.kind === 'remove') {
+    const order = siblings(state, edit.item.parent)
     state.remove(edit.item.id)
-    return { kind: 'create', item: edit.item }
+    return { kind: 'create', item: edit.item, order }
   }
   const item = state.frames.get(edit.id)
   if (item === undefined) throw new Error('Missing checked frame')

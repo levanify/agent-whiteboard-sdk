@@ -80,7 +80,7 @@ connects to one.
 import { BoardEditor, loadBoardFonts, MemoryBoard } from '@agent-whiteboard/react'
 import '@agent-whiteboard/react/editor.css'
 
-await loadBoardFonts('/fonts/')
+await loadBoardFonts() // served at /fonts, from packages/engine/fonts
 const board = new MemoryBoard()
 
 export const Whiteboard = () => <BoardEditor host={board} />

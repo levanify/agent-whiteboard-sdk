@@ -1,15 +1,16 @@
 # Changes
 
-## Next
+## 0.3.0
 
 **Agent Whiteboard no longer has accounts of its own.** Who people are now comes from Agent Access, from your
-own app, or from one owner key. See [Running a server](docs/running-a-server.md#who-your-people-are).
+own app, or from one owner key. [Set up Agent Access](README.md#set-up-agent-access) goes through it step by step.
 
 - Share a board with a group or with everybody in the organization, and not only with single people.
 - Agents sign in by themselves and ask what they may do. Each one can be removed on its own.
 - Gone: passwords, sign-up, invitation links, agent keys, and the routes `/api/sign-…`, `/api/keys`,
   `/api/invites` and `/api/boards/:id/members`.
 - A database of version 0.2 or older does not open. Save its boards as files first, and open them again.
+- Fixed: `pnpm dev` started again and again.
 
 ## 0.2.0
 

@@ -23,7 +23,7 @@ Agent Whiteboard has no accounts of its own. One of these settings says who come
 
 | Setting | For |
 | --- | --- |
-| `AGENT_ACCESS_URL`, `AGENT_ACCESS_ID`, `AGENT_ACCESS_SECRET` | **A team.** [Agent Access](https://github.com/levanify/agent-access-sdk) has the accounts, organizations, groups, invitations and agents. Connect the whiteboard on its *Projects* page, with `/access/callback` as sign-in address and `/mcp` as MCP address, and it shows you the three |
+| `AGENT_ACCESS_URL`, `AGENT_ACCESS_ID`, `AGENT_ACCESS_SECRET` | **A team.** [Agent Access](https://github.com/levanify/agent-access-sdk) has the accounts, organizations, groups, invitations and agents. [Set it up](../README.md#set-up-agent-access) step by step |
 | `HOST_APP_URL`, `HOST_APP_SECRET` | **Your own app**, whose people are signed in already. It signs a short token for each of them |
 | `OWNER_KEY` | **Just you.** A key of at least 16 characters that you make up. You sign in with it, and there is nobody to share with |
 

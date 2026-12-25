@@ -103,7 +103,7 @@ export class ImportWork {
         const source = await file.text()
         if (isTable(file.name)) this.#put(readTable(source, name, newId, { formulas }), 'Import a table')
         else if (file.name.endsWith(boardFileEnd) || isBoardFile(source)) {
-          location.hash = await openBoardFile(file)
+          location.hash = await openBoardFile(file, { beside: this.#board.view().id })
           this.close()
         } else if (!/\.(excalidraw|json)$/i.test(file.name) && !source.trimStart().startsWith('{'))
           throw new Error(phrase('A board cannot take in this kind of file'))

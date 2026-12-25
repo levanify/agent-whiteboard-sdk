@@ -11,7 +11,7 @@ import {
 } from '@agent-whiteboard/react'
 import { type ReactNode, useState } from 'react'
 import { Dialog, useAction, Wrong } from './parts.tsx'
-import { ask, nothing, type Person } from './server.ts'
+import type { Person } from './server.ts'
 
 /**
  * Signs out at once, unless there are changes that the server does not have. Then the person says what happens to them.
@@ -28,7 +28,8 @@ export function SignOut({
   const [news, setNews] = useState<readonly string[]>([])
   const action = useAction()
   const leave = async (): Promise<void> => {
-    await ask('POST', '/api/sign-out', nothing, {})
+    const { ok } = await fetch('/access/signout', { method: 'POST' }).catch(() => ({ ok: false }))
+    if (!ok) throw new Error(phrase('There is no connection to the server'))
     await forgetWaitingChanges(me.id)
     await forgetCopies(keptInBrowser, () => true)
     goToDoor()

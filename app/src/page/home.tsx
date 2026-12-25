@@ -10,7 +10,7 @@ import { fileOn, myBoards } from './my-boards.ts'
 import { OpenBoardFile } from './open-board-file.tsx'
 import { Form, useAction, Wrong } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
-import { ask, type Boards, found, type Listed, made, nothing, type Person } from './server.ts'
+import { ask, type Boards, found, type Listed, type Me, made, nothing, type Person } from './server.ts'
 import { SignOut } from './sign-out.tsx'
 import { ThemeChoice } from './theme.tsx'
 import { Trash } from './trash.tsx'
@@ -51,7 +51,13 @@ type Order = keyof typeof orders
 export const openBoard = (id: string): void => {
   location.hash = id
 }
-export function Home({ me }: { readonly me: Person }): ReactNode {
+export function Home({
+  me,
+  organizations,
+}: {
+  readonly me: Person
+  readonly organizations: Me['organizations']
+}): ReactNode {
   const { value, error } = useResource(boards)
   const search = useResource(onBoards).value
   const late = useSyncExternalStore(lateChanges.subscribe, lateChanges.read)
@@ -59,6 +65,7 @@ export function Home({ me }: { readonly me: Person }): ReactNode {
     [shelf, setShelf] = useState<Shelf>('all'),
     [order, setOrder] = useState<Order>('updated'),
     [isKeys, showKeys] = useState(false),
+    [organization, setOrganization] = useState(organizations[0]?.id),
     [thrown, setThrown] = useState<Listed>()
   const action = useAction()
   const change = (method: string, path: string, body?: unknown) =>
@@ -136,7 +143,7 @@ export function Home({ me }: { readonly me: Person }): ReactNode {
       <Form
         onSend={(fields) =>
           void action.run(async () =>
-            openNew((await ask('POST', '/api/boards', made, { title: fields.get('title') })).id),
+            openNew((await ask('POST', '/api/boards', made, { title: fields.get('title'), organization })).id),
           )
         }
       >
@@ -149,12 +156,26 @@ export function Home({ me }: { readonly me: Person }): ReactNode {
             aria-label={phrase('Name of the new board')}
             placeholder={phrase('Name of a new board')}
           />
+          {organizations.length < 2 ? null : (
+            <select
+              className="ao-input"
+              aria-label={phrase('Organization of the new board')}
+              value={organization}
+              onChange={(event) => setOrganization(event.currentTarget.value)}
+            >
+              {organizations.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
           <button type="submit" className="ao-press" data-look="main" disabled={action.busy}>
             {phrase('Create board')}
           </button>
         </span>
       </Form>
-      <OpenBoardFile open={openNew} />
+      <OpenBoardFile organization={organization} open={openNew} />
       <div className="aw-row">
         <input
           type="search"

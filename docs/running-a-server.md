@@ -1,5 +1,7 @@
 # Running a server
 
+Say first [who your people are](#who-your-people-are) in `.env`. Then:
+
 ```sh
 docker compose up --detach
 ```
@@ -15,23 +17,21 @@ Or without Docker: `pnpm install`, `pnpm build`, and then `node app/src/main.ts`
 Put a proxy that ends TLS in front. `GET /healthz` says `ok`. Run one server for a database, not
 more.
 
-## Accounts
+## Who your people are
 
-**Make the first account before anyone else can reach the server.** It needs no invitation. All
-later ones do.
+Agent Whiteboard has no accounts of its own. One of these settings says who comes in. Set exactly one:
 
-To invite somebody, an owner of a board presses "Share" and gives an email address. If that address
-has an account, the person can open the board at once. If not, you get a link to send them. The
-server sends no email. The link works once, for that address, for 14 days.
+| Setting | For |
+| --- | --- |
+| `AGENT_ACCESS_URL`, `AGENT_ACCESS_ID`, `AGENT_ACCESS_SECRET` | **A team.** [Agent Access](https://github.com/levanify/agent-access-sdk) has the accounts, organizations, groups, invitations and agents. [Set it up](../README.md#set-up-agent-access) step by step |
+| `HOST_APP_URL`, `HOST_APP_SECRET` | **Your own app**, whose people are signed in already. It signs a short token for each of them |
+| `OWNER_KEY` | **Just you.** A key of at least 16 characters that you make up. You sign in with it, and there is nobody to share with |
 
-"Share" lists the invitations that nobody has used yet. Only owners see them. "Take back" makes the
-link stop working. If you invite the same address to the same board again, only the new link works.
+On your own computer you need none of them. The server then makes an owner key, keeps it in
+`owner-key` beside the database and prints it at every start.
 
-Ten wrong passwords for an address lock it for 15 minutes, also for the right password. Anyone who
-knows the address can cause this. A restart of the server ends it. People who are signed in already
-are not affected.
-
-There is no way to reset a password yet.
+A new board belongs to an organization, and only the person who made it can open it. They share it
+with colleagues, groups, everybody in the organization, or somebody outside by their email address.
 
 ## What people can see
 
@@ -44,18 +44,20 @@ There is no way to reset a password yet.
 
 Two things that may surprise you:
 
-- **Everybody who can open a board sees the names and email addresses of all its members.** Agents
+- **Everybody who can open a board sees with whom it is shared, with their email addresses.** Agents
   get only names and roles.
 - **Everybody who can open a board can read its whole history, with all that was deleted.** Before
   you share a board that had secrets on it, make a new board from it and share that one. The new one
   starts without a history. Its cropped pictures still have their hidden parts.
 
-An agent has the role of its person, and with a key for reading only it changes nothing. It can put
+An agent has the role of its person, and one that may only read changes nothing. It can put
 a board that its person owns in the trash and bring it back. Only people can share a board, change
 who is on it, delete it for good and vote.
 
-Whoever runs the server can read everything in it, private notes too. Passwords and keys are stored
-only as hashes.
+Whoever runs the server can read everything in it, private notes too.
+
+Whoever is taken off a board loses it at once. Whoever leaves the organization, or loses their
+account, loses it within about a minute, also while they have it open.
 
 ## Disk
 
@@ -68,7 +70,7 @@ and history away.
 
 ## Backup and updates
 
-Everything is in the SQLite file: boards, accounts, keys, pictures and history. While the server
+Everything is in the SQLite file: boards, who has them, pictures and history. While the server
 runs, there are two more files beside it, `-wal` and `-shm`, and the newest changes can be in them.
 So stop the server before you copy the file, or use the `.backup` command of `sqlite3`.
 

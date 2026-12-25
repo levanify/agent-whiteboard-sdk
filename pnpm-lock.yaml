@@ -29,6 +29,9 @@ importers:
 
   app:
     dependencies:
+      '@agent-access/client':
+        specifier: file:../vendor/agent-access-client-0.1.0-730d183.tgz
+        version: file:vendor/agent-access-client-0.1.0-730d183.tgz
       '@agent-whiteboard/engine':
         specifier: workspace:*
         version: link:../packages/engine
@@ -102,6 +105,9 @@ importers:
 
   packages/server:
     dependencies:
+      '@agent-access/client':
+        specifier: file:../../vendor/agent-access-client-0.1.0-730d183.tgz
+        version: file:vendor/agent-access-client-0.1.0-730d183.tgz
       '@agent-whiteboard/engine':
         specifier: workspace:*
         version: link:../engine
@@ -129,6 +135,10 @@ importers:
         version: 2.6.0
 
 packages:
+
+  '@agent-access/client@file:vendor/agent-access-client-0.1.0-730d183.tgz':
+    resolution: {integrity: sha512-uo5r6YgBTIf7yfzlgI3dnT9ZK0krSno9WUk57mA+C7eSh7cWTizwct1d3uLze8+kQD+qGVotxQaThAKHqTVlHA==, tarball: file:vendor/agent-access-client-0.1.0-730d183.tgz}
+    version: 0.1.0
 
   '@babel/code-frame@8.1.8':
     resolution: {integrity: sha512-hGrKOLATDcAKhbZEZOvVCXmdPaDKNoD415hYBRtZ8uzfDmibQ9kYYOnemmQ/jQMrcocBrZc2cXuSyEjQB3+6nw==}
@@ -1318,6 +1328,8 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@agent-access/client@file:vendor/agent-access-client-0.1.0-730d183.tgz': {}
 
   '@babel/code-frame@8.1.8':
     dependencies:

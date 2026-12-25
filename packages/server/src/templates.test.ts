@@ -1,8 +1,5 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { afterEach, expect, test } from 'vitest'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 
 const origin = 'http://localhost:4400'
@@ -10,27 +7,25 @@ const closing: (() => void)[] = []
 afterEach(() => {
   for (const close of closing.splice(0)) close()
 })
+const staff = crew(origin)
 function start(database = ':memory:') {
-  const { app, close } = createWhiteboard({ database, origin })
+  const { app, close } = createWhiteboard({ database, origin, people: staff.people })
   closing.push(close)
   return app
 }
 /** Somebody in a browser, and the agent that works for them. */
-async function person(app: ReturnType<typeof start>, name: string, invite?: string) {
-  let cookie = ''
+function person(app: ReturnType<typeof start>, name: string) {
+  const who = staff.join(name)
   const send = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
     const response = await app.request(path, {
       method,
-      headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' },
+      headers: { Cookie: who.cookie, Origin: origin, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    cookie = response.headers.get('Set-Cookie')?.split(';')[0] ?? cookie
     return { status: response.status, body: await response.json() }
   }
-  const account = { name, email: `${name}@example.com`, password: 'long enough 1', invite }
-  expect((await send('POST', '/api/sign-up', account)).status).toBe(200)
-  const agent = async (edits = true) => {
-    const { key } = (await send('POST', '/api/keys', { name: 'Agent', edits })).body
+  const agent = (edits = true) => {
+    const key = staff.people.allow(who.id, { name: 'Agent', scopes: edits ? ['read', 'write'] : ['read'] })
     return async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
       const response = await app.request(`/v1${path}`, {
         method,
@@ -40,12 +35,12 @@ async function person(app: ReturnType<typeof start>, name: string, invite?: stri
       return { status: response.status, body: await response.json() }
     }
   }
-  return { send, agent }
+  return { who, send, agent }
 }
 
 test('an agent puts a template on a board beside what is there, and one undo takes it away', async () => {
-  const ann = await person(start(), 'ann'),
-    agent = await ann.agent()
+  const ann = person(start(), 'ann'),
+    agent = ann.agent()
   const { board } = (await agent('POST', '/boards', { title: 'Plan' })).body
   const { ready, kept } = (await agent('GET', '/templates')).body
   expect(ready.length).toBeGreaterThan(10)
@@ -69,9 +64,9 @@ test('an agent puts a template on a board beside what is there, and one undo tak
 
 test('people keep frames to use again, on any of their boards, and nobody else sees them', async () => {
   const app = start(),
-    ann = await person(app, 'ann'),
-    agent = await ann.agent(),
-    reader = await ann.agent(false)
+    ann = person(app, 'ann'),
+    agent = ann.agent(),
+    reader = ann.agent(false)
   const [from, to] = [
     (await ann.send('POST', '/api/boards', { title: 'From' })).body.id,
     (await ann.send('POST', '/api/boards', { title: 'To' })).body.id,
@@ -88,9 +83,8 @@ test('people keep frames to use again, on any of their boards, and nobody else s
   expect(copy.frames[0]).toMatchObject({ x: 50, y: 60 })
   expect(made).not.toContain(copy.frames[0].id)
 
-  const { invite } = (await ann.send('POST', `/api/boards/${to}/members`, { email: 'bob@example.com', role: 'viewer' }))
-    .body
-  const bob = await person(app, 'bob', new URL(invite).searchParams.get('invite') ?? '')
+  const bob = person(app, 'bob')
+  await staff.share(app, ann.who.cookie, to, bob.who, 'viewer')
   expect((await bob.send('GET', '/api/templates')).body.templates).toEqual([])
   expect((await bob.send('GET', `/api/templates/${kept.body.id}`)).status).toBe(404)
   expect((await bob.send('DELETE', `/api/templates/${kept.body.id}`)).status).toBe(404)
@@ -98,7 +92,7 @@ test('people keep frames to use again, on any of their boards, and nobody else s
   const frames = [copy.frames[0].id]
   expect((await bob.send('POST', '/api/templates', { board: to, frames, title: 'Mine' })).status).toBe(200)
   expect((await bob.send('POST', '/api/templates', { board: from, frames, title: 'Mine' })).status).toBe(404)
-  const bobs = await bob.agent()
+  const bobs = bob.agent()
   const refused = await bobs('POST', `/boards/${to}/templates`, { revision: 1, template: 'swot' })
   expect(refused.status).toBe(403)
 
@@ -109,7 +103,7 @@ test('people keep frames to use again, on any of their boards, and nobody else s
 })
 
 test('lines that are on no frame can be kept too, and a line between frames only with them', async () => {
-  const agent = await (await person(start(), 'ann')).agent()
+  const agent = await person(start(), 'ann').agent()
   const { board } = (await agent('POST', '/boards', { title: 'Plan' })).body
   const edits = [
     { edit: 'connectFrames', id: 'e_free', from: { x: 40, y: 60 }, to: { x: 300, y: 90 }, label: 'free' },
@@ -138,18 +132,4 @@ test('lines that are on no frame can be kept too, and a line between frames only
   const both = (await keep(['b_a'])).body.template
   const second = await agent('POST', `/boards/${board}/templates`, { revision: 2, template: both })
   expect(second.body.made).toHaveLength(2)
-})
-
-test('a database from before there were templates opens and can keep them', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'whiteboard-templates-')),
-    file = join(folder, 'old.db')
-  start(file)
-  closing.pop()?.()
-  const old = new DatabaseSync(file)
-  old.exec('DROP TABLE seen_comments; DROP TABLE previews; DROP TABLE versions; DROP TABLE filed; DROP TABLE folders;')
-  old.exec('DROP TABLE drafts; DROP TABLE rounds; DROP TABLE templates; PRAGMA user_version = 2')
-  old.close()
-  const ann = await person(start(file), 'ann')
-  expect((await ann.send('GET', '/api/templates')).body).toEqual({ templates: [] })
-  closing.push(() => rmSync(folder, { recursive: true }))
 })

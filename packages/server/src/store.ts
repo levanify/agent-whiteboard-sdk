@@ -1,31 +1,29 @@
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 
+/** Databases from before version 0.3 had accounts of their own, and nobody in them is anybody here. */
+const first = 7
 /** Each step runs once, in order. Add a step at the end; never change one that has been released. */
 const steps = [
-  `CREATE TABLE people (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, password TEXT NOT NULL, created TEXT NOT NULL) STRICT;
-   CREATE TABLE sessions (token TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, expires INTEGER NOT NULL) STRICT;
-   CREATE TABLE keys (id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, name TEXT NOT NULL, edits INTEGER NOT NULL, created TEXT NOT NULL, used TEXT) STRICT;
-   CREATE TABLE boards (id TEXT PRIMARY KEY, title TEXT NOT NULL, revision INTEGER NOT NULL, snapshot BLOB NOT NULL, snapshot_at INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, deleted TEXT) STRICT;
-   CREATE TABLE members (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, role TEXT NOT NULL, PRIMARY KEY (board, person)) STRICT;
-   CREATE INDEX members_person ON members (person);
-   CREATE TABLE invites (token TEXT PRIMARY KEY, email TEXT NOT NULL, board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, role TEXT NOT NULL, expires INTEGER NOT NULL, UNIQUE (email, board)) STRICT;
-   CREATE TABLE changes (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, revision INTEGER NOT NULL, id TEXT NOT NULL UNIQUE, change_id TEXT NOT NULL, by TEXT NOT NULL, content TEXT NOT NULL, PRIMARY KEY (board, revision), UNIQUE (board, by, change_id)) STRICT;`,
-  `CREATE TABLE timers (board TEXT PRIMARY KEY REFERENCES boards ON DELETE CASCADE, by_name TEXT NOT NULL, length INTEGER NOT NULL, ends INTEGER, remains INTEGER NOT NULL) STRICT;
+  // People are known elsewhere. Here they are only ids. A board without an organization belongs to one person alone.
+  `CREATE TABLE boards (id TEXT PRIMARY KEY, organization TEXT, title TEXT NOT NULL, revision INTEGER NOT NULL, snapshot BLOB NOT NULL, snapshot_at INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, deleted TEXT) STRICT;
+   CREATE TABLE shares (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, principal TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (board, principal)) STRICT;
+   CREATE INDEX shares_principal ON shares (principal);
+   CREATE TABLE changes (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, revision INTEGER NOT NULL, id TEXT NOT NULL UNIQUE, change_id TEXT NOT NULL, by TEXT NOT NULL, content TEXT NOT NULL, PRIMARY KEY (board, revision), UNIQUE (board, by, change_id)) STRICT;
+   CREATE TABLE timers (board TEXT PRIMARY KEY REFERENCES boards ON DELETE CASCADE, by_name TEXT NOT NULL, length INTEGER NOT NULL, ends INTEGER, remains INTEGER NOT NULL) STRICT;
    CREATE TABLE votes (id TEXT PRIMARY KEY, board TEXT NOT NULL UNIQUE REFERENCES boards ON DELETE CASCADE, by_name TEXT NOT NULL, frames TEXT NOT NULL, votes_each INTEGER NOT NULL, closed INTEGER NOT NULL) STRICT;
-   CREATE TABLE ballots (vote TEXT NOT NULL REFERENCES votes ON DELETE CASCADE, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, votes TEXT NOT NULL, PRIMARY KEY (vote, person)) STRICT;`,
-  `CREATE TABLE templates (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, title TEXT NOT NULL, content TEXT NOT NULL, created TEXT NOT NULL) STRICT;
-   CREATE INDEX templates_person ON templates (person);`,
-  `CREATE TABLE rounds (board TEXT PRIMARY KEY REFERENCES boards ON DELETE CASCADE, id TEXT NOT NULL, by_name TEXT NOT NULL) STRICT;
-   CREATE TABLE drafts (id TEXT PRIMARY KEY, board TEXT NOT NULL REFERENCES rounds ON DELETE CASCADE, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, by_name TEXT NOT NULL, words TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL) STRICT;
+   CREATE TABLE ballots (vote TEXT NOT NULL REFERENCES votes ON DELETE CASCADE, person TEXT NOT NULL, votes TEXT NOT NULL, PRIMARY KEY (vote, person)) STRICT;
+   CREATE TABLE templates (id TEXT PRIMARY KEY, person TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, created TEXT NOT NULL) STRICT;
+   CREATE INDEX templates_person ON templates (person);
+   CREATE TABLE rounds (board TEXT PRIMARY KEY REFERENCES boards ON DELETE CASCADE, id TEXT NOT NULL, by_name TEXT NOT NULL) STRICT;
+   CREATE TABLE drafts (id TEXT PRIMARY KEY, board TEXT NOT NULL REFERENCES rounds ON DELETE CASCADE, person TEXT NOT NULL, by_name TEXT NOT NULL, words TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL) STRICT;
    CREATE INDEX drafts_board ON drafts (board);`,
-  // Folders and stars belong to one person. They say nothing about who may open a board.
-  `CREATE TABLE folders (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, name TEXT NOT NULL) STRICT;
+  // Folders, stars and what somebody has seen belong to one person. They say nothing about who may open a board.
+  `CREATE TABLE folders (id TEXT PRIMARY KEY, person TEXT NOT NULL, name TEXT NOT NULL) STRICT;
    CREATE INDEX folders_person ON folders (person);
-   CREATE TABLE filed (person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, starred INTEGER NOT NULL, folder TEXT REFERENCES folders ON DELETE SET NULL, PRIMARY KEY (person, board)) STRICT;
+   CREATE TABLE filed (person TEXT NOT NULL, board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, starred INTEGER NOT NULL, folder TEXT REFERENCES folders ON DELETE SET NULL, PRIMARY KEY (person, board)) STRICT;
+   CREATE TABLE seen_comments (person TEXT NOT NULL, board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, ids TEXT NOT NULL, PRIMARY KEY (person, board)) STRICT;
    CREATE TABLE versions (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, revision INTEGER NOT NULL, name TEXT NOT NULL, by_name TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (board, revision)) STRICT;
    CREATE TABLE previews (board TEXT PRIMARY KEY REFERENCES boards ON DELETE CASCADE, revision INTEGER NOT NULL, preview TEXT NOT NULL, words TEXT NOT NULL, searched TEXT NOT NULL) STRICT;`,
-  // Which comments and replies each person has seen.
-  `CREATE TABLE seen_comments (person TEXT NOT NULL REFERENCES people ON DELETE CASCADE, board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, ids TEXT NOT NULL, PRIMARY KEY (person, board)) STRICT;`,
 ]
 
 type Row = Record<string, SQLOutputValue>
@@ -58,9 +56,12 @@ export function openStore(path: string): Store {
   }
   together(() => {
     const at = Number(db.prepare('PRAGMA user_version').get()?.['user_version'] ?? 0)
-    if (at > steps.length) throw new Error('This database was written by a newer version of Agent Whiteboard')
-    for (const step of steps.slice(at)) db.exec(step)
-    db.exec(`PRAGMA user_version = ${steps.length}`)
+    if (at > 0 && at < first)
+      throw new Error('This database is from before version 0.3, which knows people in another way. Use a new file')
+    const done = at === 0 ? 0 : at - first + 1
+    if (done > steps.length) throw new Error('This database was written by a newer version of Agent Whiteboard')
+    for (const step of steps.slice(done)) db.exec(step)
+    db.exec(`PRAGMA user_version = ${first + steps.length - 1}`)
   })
   return {
     all: (sql, ...values) => db.prepare(sql).all(...values),

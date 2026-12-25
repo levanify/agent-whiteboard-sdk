@@ -30,7 +30,7 @@ the history says who did what.
 | [Import and export](docs/files.md) | Which files, and what does not come along |
 | [Agents and programs](docs/agents.md) | Every action and edit |
 | [For developers](docs/developers.md) | The editor, the engine, fonts and dependencies |
-| [Running a server](docs/running-a-server.md) | Accounts, what people can see, disk, backup |
+| [Running a server](docs/running-a-server.md) | Who your people are, what they can see, disk, backup |
 
 ## Try it
 
@@ -41,11 +41,11 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:4400 and make the first account. Then make a key on the Agents page and connect
-an agent. For Claude Code:
+Open http://localhost:4400 and sign in with the key that the server prints. The Agents page has the
+command that connects an agent. For Claude Code:
 
 ```sh
-claude mcp add --transport http agent-whiteboard http://localhost:4400/mcp --header "Authorization: Bearer awb_..."
+claude mcp add --transport http agent-whiteboard http://localhost:4400/mcp --header "Authorization: Bearer me_..."
 ```
 
 Then ask for something:
@@ -53,14 +53,84 @@ Then ask for something:
 > Use Agent Whiteboard to draw how an order moves through our shop, with one lane each for the
 > customer, the shop and the warehouse.
 
+## Set up Agent Access
+
+[Agent Access](https://github.com/levanify/agent-access-sdk) is a small server of its own. It keeps the accounts, groups and
+invitations for every Agent Kit product, so people sign in once for all of them. You need it to share boards with other people. Alone, an owner key is enough.
+
+**1. Start Agent Access**
+
+```sh
+git clone https://github.com/levanify/agent-access-sdk.git
+cd agent-access-sdk
+pnpm install
+pnpm dev
+```
+
+It prints its address, http://localhost:8788, and an owner key. Sign in with the key, and give your name and
+email address. You now run this server.
+
+**2. Connect Agent Whiteboard**
+
+In Agent Access open **Projects**, and fill in **Connect a project**:
+
+| Field | On your own computer | On a server |
+| --- | --- | --- |
+| Name | Agent Whiteboard | Agent Whiteboard |
+| Address | `http://localhost:4400` | `https://boards.example.com` |
+| Sign-in address | `http://localhost:4400/access/callback` | `https://boards.example.com/access/callback` |
+| MCP address | `http://localhost:4400/mcp` | `https://boards.example.com/mcp` |
+| Agents may be allowed to | `read`, `write` | the same |
+
+Press **Connect**. It shows three settings, and the secret only this once.
+
+**3. Give Agent Whiteboard the three settings**
+
+In the folder of Agent Whiteboard, with the values you got:
+
+```sh
+export AGENT_ACCESS_URL=http://localhost:8788
+export AGENT_ACCESS_ID=project_…
+export AGENT_ACCESS_SECRET=secret_…
+pnpm dev
+```
+
+Open http://localhost:4400 and sign in. You go to Agent Access, and come back signed in.
+
+**4. Bring people in**
+
+In Agent Access, make an organization and invite people to it by email address. Then open a board here, press **Share**, and choose a person, a group or everybody in the organization.
+
+**5. Connect an agent**
+
+Agents sign in by themselves. For Claude Code:
+
+```sh
+claude mcp add --transport http agent-whiteboard http://localhost:4400/mcp
+```
+
+Start Claude Code, type `/mcp`, choose agent-whiteboard and sign in. A page of Agent Access asks what the agent may do. Under
+**Your agents** there, you can take that back, or make a key for a script that cannot open a browser.
+
+**Good to know**
+
+- Set only one of `AGENT_ACCESS_…`, `HOST_APP_…` and `OWNER_KEY`. With two of them the server does not start.
+- Decide before you begin to work. With another one of the three, people get other IDs, and cannot open what they
+  made before.
+- Outside your own computer both servers need an `https://` address. Set `ORIGIN` to the one of the whiteboard.
+  [Run Agent Access](https://github.com/levanify/agent-access-sdk/blob/main/docs/self-hosting.md) has its settings, with sign-in by Google or a company account.
+- With `docker compose`, put the three settings in `.env`. In Docker, `localhost` is the container itself, so give
+  Agent Access an address that the container can reach too.
+- Whoever is removed in Agent Access loses access here within about a minute.
+
 ## For programs
 
 Everything the MCP tools do is also at `/v1`, with the same key:
 
 ```sh
-curl http://localhost:4400/v1/boards -H "Authorization: Bearer awb_..." -d '{"title": "Launch plan"}'
+curl http://localhost:4400/v1/boards -H "Authorization: Bearer me_..." -d '{"title": "Launch plan"}'
 
-curl http://localhost:4400/v1/boards/a_.../edits -H "Authorization: Bearer awb_..." -d '{
+curl http://localhost:4400/v1/boards/a_.../edits -H "Authorization: Bearer me_..." -d '{
   "revision": 0,
   "says": "Draw the first two steps",
   "edits": [
@@ -99,31 +169,31 @@ The packages are not on npm yet. Use them from a checkout of this repository.
 ## Run it for real
 
 ```sh
+echo "OWNER_KEY=$(openssl rand -base64 18)" >> .env
 docker compose up --detach
 ```
 
-Everything is in one SQLite file, in the `data` volume. Make the first account before you let anyone
-else reach the server: the first one needs no invitation, and all later ones do.
+Everything is in one SQLite file, in the `data` volume. Set `OWNER_KEY` to use it alone, or connect
+[Agent Access](#set-up-agent-access) to use it with others.
 
 | Setting | |
 | --- | --- |
 | `ORIGIN` | The address people open, such as `https://boards.example.com`. Put a proxy that ends TLS in front |
 | `PORT`, `HOST` | Where it listens. 4400 and 127.0.0.1, or 0.0.0.0 in Docker |
 | `DATABASE` | The SQLite file |
+| `OWNER_KEY`, `AGENT_ACCESS_…` or `HOST_APP_…` | [Who your people are](docs/running-a-server.md#who-your-people-are). Exactly one of them |
 
 Before you let others in, read [Running a server](docs/running-a-server.md). In short:
 
 - There is no limit to the disk that boards and their history use.
-- Everybody who can open a board sees the email addresses of its members, and its history with all
+- Everybody who can open a board sees with whom it is shared, and its history with all
   that was deleted.
-- Ten wrong passwords lock an address for 15 minutes.
 
 ## Status
 
 This is version 0.2 and has not had production use.
 
-Not there yet: signing in with Google or Entra ID, a way to reset a password, OAuth for agents,
-and more than one server for the same boards.
+Not there yet: more than one server for the same boards.
 
 ## How it is built
 
@@ -131,7 +201,7 @@ and more than one server for the same boards.
 | --- | --- |
 | [`packages/engine`](packages/engine) | What a board is, and every edit it takes. Runs in browsers and on servers |
 | [`packages/react`](packages/react) | The editor, and the live connection to a server |
-| [`packages/server`](packages/server) | Accounts, sharing, live changes, MCP and HTTP, on SQLite |
+| [`packages/server`](packages/server) | Sharing, live changes, MCP and HTTP, on SQLite |
 | [`app`](app) | The app that puts them together |
 
 [Agent Tables](https://github.com/levanify/agent-tables-sdk) and

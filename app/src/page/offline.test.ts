@@ -1,3 +1,4 @@
+import { pretendPeople } from '@agent-access/client/testing'
 import {
   boardCopies,
   forgetWaitingChanges,
@@ -9,12 +10,14 @@ import {
   sendLateChanges,
   waitingChanges,
 } from '@agent-whiteboard/react'
-import { createWhiteboard } from '@agent-whiteboard/server'
+import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { myBoards } from './my-boards.ts'
 
 const origin = 'http://localhost:4400'
 let whiteboard: ReturnType<typeof createWhiteboard>
+const people = pretendPeople(peopleOf(origin)),
+  studio = people.organization('Studio')
 let cookie = '',
   isOnline = true,
   /** The server gets what is sent, and what it says never arrives. */
@@ -101,14 +104,16 @@ const send = async (method: string, path: string, body?: unknown) =>
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
   ).json() as Promise<any>
-async function signUp(name: string, invite?: string): Promise<void> {
-  cookie = ''
-  const response = await request('/api/sign-up', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email: `${name}@example.com`, password: 'long enough 1', invite }),
-  })
-  cookie = response.headers.get('Set-Cookie')?.split(';')[0] ?? ''
+function signIn(name: string) {
+  const who = people.person(name, studio)
+  cookie = who.cookie
+  return who
+}
+/** Bob, who may edit this board. The browser stays with whoever has it. */
+async function withBob(id: string) {
+  const bob = people.person('bob', studio)
+  await send('POST', `/api/boards/${id}/sharing`, { principal: bob.in(studio), role: 'editor' })
+  return bob
 }
 const box = (label: string, x = 0) => ({
   edit: 'addFrame',
@@ -133,10 +138,10 @@ beforeEach(async () => {
   isOnline = true
   losesAnswers = false
   fromServer = (text) => text
-  whiteboard = createWhiteboard({ database: ':memory:', origin })
+  whiteboard = createWhiteboard({ database: ':memory:', origin, people })
   vi.stubGlobal('fetch', request)
   vi.stubGlobal('EventSource', Line)
-  await signUp('ann')
+  signIn('ann')
 })
 afterEach(() => {
   for (const live of open.splice(0)) live.close()
@@ -176,7 +181,7 @@ test('what the server refuses after a reload is named, with the reason, and the 
   const { id } = await send('POST', '/api/boards', { title: 'Plan' }),
     kept = disk(),
     ann = cookie
-  const { invite } = await send('POST', `/api/boards/${id}/members`, { email: 'bob@example.com', role: 'editor' })
+  const bob = await withBob(id)
   const mine = await visit(id, kept)
   mine.edit([box('one')], 'Add one')
   await settled(mine)
@@ -186,7 +191,7 @@ test('what the server refuses after a reload is named, with the reason, and the 
   mine.close()
   isOnline = true
 
-  await signUp('bob', new URL(invite).searchParams.get('invite') ?? '')
+  cookie = bob.cookie
   // Somebody else on the same computer does not send them.
   expect(await sendLateChanges(undefined, '', kept)).toEqual({ saved: 0, refused: [], left: 0 })
   const theirs = await visit(id, disk())
@@ -223,23 +228,19 @@ test('changes stay in the browser while the server cannot be reached', async () 
 
 const saysOf = async (id: string) =>
   (await send('GET', `/api/boards/${id}/history`)).changes.map((one: { says: string }) => one.says)
-const invitedTo = async (id: string): Promise<string> => {
-  const { invite } = await send('POST', `/api/boards/${id}/members`, { email: 'bob@example.com', role: 'editor' })
-  return new URL(invite).searchParams.get('invite') ?? ''
-}
 
 test('a page left open does not send its changes as the next person who signs in to this browser', async () => {
   const { id } = await send('POST', '/api/boards', { title: 'Plan' }),
     kept = disk(),
     ann = cookie,
     annId = (await send('GET', '/api/me')).person.id
-  const invite = await invitedTo(id)
+  const { cookie: bobs } = await withBob(id)
   const left = await visit(id, kept)
   isOnline = false
   left.edit([box('one')], 'Add one')
   await vi.waitFor(() => expect(left.isSafe).toBe(true))
   isOnline = true
-  await signUp('bob', invite)
+  cookie = bobs
 
   await vi.waitFor(() => expect(left.view().closed).toBe('signed_out'), 5_000)
   expect(await saysOf(id)).toEqual([])
@@ -259,13 +260,13 @@ test('waiting changes of one person can be thrown away without touching those of
   const { id } = await send('POST', '/api/boards', { title: 'Plan' }),
     kept = disk(),
     ann = (await send('GET', '/api/me')).person.id
-  const invite = await invitedTo(id)
+  const { cookie: bobs } = await withBob(id)
   const mine = await visit(id, kept)
   isOnline = false
   mine.edit([box('one')], 'Add one')
   mine.close()
   isOnline = true
-  await signUp('bob', invite)
+  cookie = bobs
   const bob = (await send('GET', '/api/me')).person.id
   const theirs = await visit(id, kept)
   isOnline = false
@@ -281,16 +282,15 @@ test('somebody who lost access is told what was not saved, also when the board d
   const { id } = await send('POST', '/api/boards', { title: 'Plan' }),
     kept = disk(),
     ann = cookie
-  await signUp('bob', await invitedTo(id))
-  const bob = cookie,
-    bobId = (await send('GET', '/api/me')).person.id
+  const { cookie: bob, id: bobId } = await withBob(id)
+  cookie = bob
   const theirs = await visit(id, kept)
   isOnline = false
   theirs.edit([box('two')], 'Add two')
   theirs.close()
   isOnline = true
   cookie = ann
-  await send('DELETE', `/api/boards/${id}/members/${bobId}`)
+  await send('DELETE', `/api/boards/${id}/sharing`, { principal: `member:${studio}:${bobId}` })
 
   cookie = bob
   await expect(LiveBoard.open(id, '', kept)).rejects.toThrow(/“Add two”, made without a connection, was not saved/)
@@ -326,10 +326,8 @@ const written = () => new Promise((done) => setTimeout(done, 30))
 async function shared() {
   const { id } = await send('POST', '/api/boards', { title: 'Plan' }),
     ann = cookie
-  await signUp('bob', await invitedTo(id))
-  const bob = cookie
-  cookie = ann
-  return { id, ann, bob, bobId: (await as(bob, () => send('GET', '/api/me'))).person.id as string }
+  const { cookie: bob, id: bobId } = await withBob(id)
+  return { id, ann, bob, bobId }
 }
 async function as<T>(who: string, work: () => Promise<T>): Promise<T> {
   const before = cookie
@@ -432,16 +430,18 @@ test('somebody whose access was taken away loses the copy as soon as there is a 
   isOnline = false
   const theirs = await visit(id, kept)
   isOnline = true
-  await as(ann, () => send('DELETE', `/api/boards/${id}/members/${bobId}`))
+  await as(ann, () => send('DELETE', `/api/boards/${id}/sharing`, { principal: `member:${studio}:${bobId}` }))
   await vi.waitFor(() => expect(theirs.view().closed).toBe('no_access'), 10_000)
   await vi.waitFor(async () => expect((await boardCopies(kept)).map(({ title }) => title)).toEqual(['Of Bob']))
 
   // Also one that is not open now, when the list of boards arrives.
-  await as(ann, () => send('POST', `/api/boards/${id}/members`, { email: 'bob@example.com', role: 'viewer' }))
+  await as(ann, () =>
+    send('POST', `/api/boards/${id}/sharing`, { principal: `member:${studio}:${bobId}`, role: 'viewer' }),
+  )
   ;(await visit(id, kept)).close()
   await written()
   expect(await boardCopies(kept)).toHaveLength(2)
-  await as(ann, () => send('DELETE', `/api/boards/${id}/members/${bobId}`))
+  await as(ann, () => send('DELETE', `/api/boards/${id}/sharing`, { principal: `member:${studio}:${bobId}` }))
   await myBoards(kept)
   expect((await boardCopies(kept)).map(({ title }) => title)).toEqual(['Of Bob'])
   expect(JSON.stringify(await allOf(kept))).not.toContain(id)
@@ -456,7 +456,7 @@ test('after signing out, in this window or in another, nothing of the boards is 
   await settled(mine)
   await written()
   expect(JSON.stringify(await allOf(kept))).toContain('one')
-  await send('POST', '/api/sign-out', {})
+  await request('/access/signout', { method: 'POST' })
   await vi.waitFor(() => expect(mine.view().closed).toBe('signed_out'), 5_000)
   expect(mine.edit([box('two')], 'Add two')).toBeDefined()
   await forgetWaitingChanges(me, '', kept)

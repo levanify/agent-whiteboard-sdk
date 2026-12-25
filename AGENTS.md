@@ -22,7 +22,9 @@ pnpm check    # lint, types and tests: run this before you finish
   board everywhere, so the page can show a change before the server has it.
 - Every edit can be undone. Its test shows the board before and after the undo.
 - A refusal is a value (`Refusal`) with a reason a person can act on. Exceptions are for bugs.
-- The server decides who may do what, in `boards.ts` and `people.ts`. Hiding a button is not a check.
+- The server decides who may do what, in `boards.ts`, with the `shares` of a board. Who people are
+  and what they belong to comes from `@agent-access/client`, never from here. Hiding a button is not
+  a check.
 - An agent acts as its person, never with more rights, and its changes carry its name.
 - In components, read the board inside `useRead(host, view => ...)`. `view.reader` is one object that
   changes in place, so the React compiler would keep old values of anything read outside it.

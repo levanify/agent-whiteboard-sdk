@@ -15,6 +15,9 @@ body {
 .ao a {
   color: var(--accent);
 }
+.ao a.ao-press {
+  text-decoration: none;
+}
 .aw-row {
   display: flex;
   align-items: center;
@@ -724,4 +727,11 @@ html:has(.aw-board) {
     max-width: 170px;
     field-sizing: content;
   }
+}
+/* The button before it is ours. */
+.aw-share {
+  --agent-share-accent: var(--accent);
+}
+.aw-share::part(button) {
+  display: none;
 }

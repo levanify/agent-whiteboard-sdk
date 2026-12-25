@@ -12,6 +12,7 @@ import {
   viewOf,
 } from '@agent-whiteboard/engine'
 import { afterEach, expect, test, vi } from 'vitest'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 import { mostWindows } from './live.ts'
 
@@ -21,8 +22,9 @@ afterEach(() => {
   vi.useRealTimers()
   for (const close of closing.splice(0)) close()
 })
+const staff = crew(origin)
 function start(database = ':memory:') {
-  const { app, close } = createWhiteboard({ database, origin })
+  const { app, close } = createWhiteboard({ database, origin, people: staff.people, checkEvery: 50 })
   closing.push(close)
   return app
 }
@@ -86,9 +88,12 @@ class Line {
 }
 class Browser {
   readonly app: App
-  cookie = ''
-  constructor(app: App) {
+  readonly who: ReturnType<typeof staff.join>
+  readonly cookie: string
+  constructor(app: App, who = staff.join('Ann Lee'), cookie = who.cookie) {
     this.app = app
+    this.who = who
+    this.cookie = cookie
   }
   async send(method: string, path: string, body?: unknown): Promise<Reply> {
     const response = await this.app.request(path, {
@@ -96,7 +101,6 @@ class Browser {
       headers: { Cookie: this.cookie, Origin: origin, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    this.cookie = response.headers.get('Set-Cookie')?.split(';')[0] ?? this.cookie
     return { status: response.status, body: await response.json() }
   }
   async open(board: string): Promise<Line> {
@@ -111,29 +115,20 @@ class Browser {
 async function room(...roles: readonly Role[]) {
   const app = start()
   const ann = new Browser(app)
-  await ann.send('POST', '/api/sign-up', { name: 'Ann Lee', email: 'ann@example.com', password: 'long enough 1' })
   const board: string = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
   const path = `/api/boards/${board}`
   const others: Browser[] = []
   for (const [at, role] of roles.entries()) {
-    const email = `guest${at}@example.com`
-    const { invite } = (await ann.send('POST', `${path}/members`, { email, role })).body
-    const guest = new Browser(app)
-    const { status } = await guest.send('POST', '/api/sign-up', {
-      name: `Guest ${at}`,
-      email,
-      password: 'long enough 1',
-      invite: new URL(invite).searchParams.get('invite'),
-    })
-    expect(status).toBe(200)
+    const guest = new Browser(app, staff.join(`Guest ${at}`))
+    expect(await staff.share(app, ann.cookie, board, guest.who, role)).toBe(200)
     others.push(guest)
   }
-  const idOf = async (who: Browser): Promise<string> => (await who.send('GET', '/api/me')).body.person.id
-  const remove = async (who: Browser) => ann.send('DELETE', `${path}/members/${await idOf(who)}`)
+  const idOf = async ({ who }: Browser): Promise<string> => who.id
+  const remove = ({ who }: Browser) => staff.share(app, ann.cookie, board, who, null)
   return { app, ann, board, path, others, idOf, remove }
 }
 async function agentOf(who: Browser, name = 'Claude') {
-  const { key } = (await who.send('POST', '/api/keys', { name, edits: true })).body
+  const key = staff.people.allow(who.who.id, { name })
   return async (method: string, path: string, body?: unknown): Promise<Reply> => {
     const response = await who.app.request(`/v1${path}`, {
       method,
@@ -321,7 +316,7 @@ test('an agent cannot vote for its person, but can run a timer and a vote', asyn
   expect(vote).toMatchObject({ state: 'open', each: 3 })
   const ballot = { vote: vote.id, votes: ['b_1'] }
   expect((await agent('POST', `/boards/${board}/ballot`, ballot)).status).toBe(404)
-  const key = (await ann.send('POST', '/api/keys', { name: 'Voter', edits: true })).body.key
+  const key = staff.people.allow(ann.who.id, { name: 'Voter' })
   const direct = await ann.app.request(`/api/boards/${board}/ballot`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, Origin: origin },
@@ -330,32 +325,23 @@ test('an agent cannot vote for its person, but can run a timer and a vote', asyn
   expect(direct.status).toBe(401)
 })
 
-test('ballots are still there after a restart, and an older database gets room for them', async () => {
+test('ballots are still there after a restart', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'whiteboard-')),
     file = join(folder, 'boards.db')
   try {
-    const first = createWhiteboard({ database: file, origin })
+    const first = createWhiteboard({ database: file, origin, people: staff.people })
     const ann = new Browser(first.app)
-    await ann.send('POST', '/api/sign-up', { name: 'Ann', email: 'ann@example.com', password: 'long enough 1' })
     const board = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
     await (await agentOf(ann))('POST', `/boards/${board}/edits`, batch(0, box('b_1')))
     first.close()
-    const { DatabaseSync } = await import('node:sqlite')
-    const db = new DatabaseSync(file)
-    db.exec('DROP TABLE seen_comments; DROP TABLE previews; DROP TABLE versions; DROP TABLE filed; DROP TABLE folders;')
-    db.exec('DROP TABLE drafts; DROP TABLE rounds; DROP TABLE templates')
-    db.exec('DROP TABLE ballots; DROP TABLE votes; DROP TABLE timers; PRAGMA user_version = 1')
-    db.close()
 
-    const again = new Browser(start(file))
-    again.cookie = ann.cookie
+    const again = new Browser(start(file), ann.who)
     await again.send('POST', `/api/boards/${board}/vote`, { frames: ['b_1'], each: 1 })
     const { id } = (await again.open(board)).meeting.vote ?? { id: '' }
     await again.send('POST', `/api/boards/${board}/ballot`, { vote: id, votes: ['b_1'] })
     for (const close of closing.splice(0)) close()
 
-    const third = new Browser(start(file))
-    third.cookie = ann.cookie
+    const third = new Browser(start(file), ann.who)
     expect((await third.open(board)).meeting.vote).toMatchObject({ state: 'open', voted: 1, mine: ['b_1'] })
   } finally {
     for (const close of closing.splice(0)) close()
@@ -405,11 +391,10 @@ test('signing out ends the open board of that session at once, and of no other',
   const { ann, others, board } = await room('editor')
   const [bob] = others
   if (bob === undefined) throw new Error('No guest')
-  const elsewhere = new Browser(bob.app)
-  await elsewhere.send('POST', '/api/sign-in', { email: 'guest0@example.com', password: 'long enough 1' })
+  const elsewhere = new Browser(bob.app, bob.who, staff.people.signIn(bob.who.id))
   const line = await bob.open(board),
     other = await elsewhere.open(board)
-  await bob.send('POST', '/api/sign-out', {})
+  await bob.app.request('/access/signout', { method: 'POST', headers: { Cookie: bob.cookie, Origin: origin } })
   await line.until((one) => one.isOver)
   expect(line.heard.at(-1)).toEqual({ kind: 'closed', why: 'signed_out' })
   await (await agentOf(ann))('POST', `/boards/${board}/edits`, batch(0, box('b_1')))
@@ -417,20 +402,21 @@ test('signing out ends the open board of that session at once, and of no other',
   expect(line.all('changed')).toEqual([])
 })
 
-test('a session that runs out ends a busy board before the next change is sent', async () => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-01-01T10:00:00Z') })
-  const { ann, others, board } = await room('editor')
-  const [bob] = others
-  if (bob === undefined) throw new Error('No guest')
-  const line = await bob.open(board),
-    agent = await agentOf(ann)
-  vi.setSystemTime(new Date('2026-02-05T10:00:00Z'))
-  await agent('POST', `/boards/${board}/edits`, batch(0, box('b_1')))
-  await line.until((one) => one.isOver)
-  expect(line.all('changed')).toEqual([])
-  expect(line.heard.at(-1)).toEqual({ kind: 'closed', why: 'signed_out' })
+test('whoever leaves the organization, or whose account ends, is soon out of an open board', async () => {
+  const { ann, others, board } = await room('editor', 'editor'),
+    [bob, eve] = others
+  if (bob === undefined || eve === undefined) throw new Error('No guests')
+  const lines = [await bob.open(board), await eve.open(board)] as const
+  staff.people.leave(bob.who.id, staff.home)
+  staff.people.remove(eve.who.id)
+  await Promise.all(lines.map((line) => line.until((one) => one.isOver)))
+  expect(lines.map((line) => line.heard.at(-1))).toEqual([
+    { kind: 'closed', why: 'no_access' },
+    { kind: 'closed', why: 'signed_out' },
+  ])
+  await agentOf(ann).then((agent) => agent('POST', `/boards/${board}/edits`, batch(0, box('b_1'))))
+  expect(lines.flatMap((line) => line.all('changed'))).toEqual([])
 })
-
 test('a change that is still arriving when its person signs out is not made', async () => {
   const { ann, others, board, path } = await room('editor')
   const [bob] = others
@@ -455,7 +441,7 @@ test('a change that is still arriving when its person signs out is not made', as
     duplex: 'half',
   } as RequestInit)
   await pause(20)
-  await bob.send('POST', '/api/sign-out', {})
+  await bob.app.request('/access/signout', { method: 'POST', headers: { Cookie: bob.cookie, Origin: origin } })
   finish()
   expect((await answer).status).toBe(401)
   expect((await ann.send('GET', path)).body.revision).toBe(0)
@@ -541,7 +527,7 @@ test('an agent that draws a loose line is shown at that line', async () => {
 async function allThat(who: Browser, line: Line, path: string): Promise<string> {
   const agent = await agentOf(who, 'Reader'),
     v1 = path.replace('/api', '')
-  const pages = await Promise.all(['', '/history', '/members'].map((page) => who.send('GET', path + page))),
+  const pages = await Promise.all(['', '/history', '/sharing'].map((page) => who.send('GET', path + page))),
     reads = await Promise.all(['', '/meeting', '/history', '/svg', '/check'].map((page) => agent('GET', v1 + page))),
     file = await agent('POST', `${v1}/file`, { format: 'board' })
   expect([...pages, ...reads, file].map(({ status }) => status)).toEqual(Array(9).fill(200))
@@ -673,7 +659,7 @@ test('whoever loses access takes their private notes along, and whoever only lea
   await line.until((one) => there(one) === 'b_ben,b_dan')
   expect((await cat.send('POST', `${path}/private-note`, noteOf(round, 'b_cat', 'Still here'))).status).toBe(404)
   // Dan may only read from now on, and then writes again.
-  const role = (as: Role) => ann.send('POST', `${path}/members`, { email: 'guest2@example.com', role: as })
+  const role = (as: Role) => staff.share(ann.app, ann.cookie, path.split('/')[3] ?? '', dan.who, as)
   await role('viewer')
   await line.until((one) => there(one) === 'b_ben')
   await role('editor')
@@ -685,17 +671,15 @@ test('whoever loses access takes their private notes along, and whoever only lea
 test('private notes are still there after a restart, and go along with no copy, export or deleted board', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'private-')),
     file = join(folder, 'boards.db')
-  const first = createWhiteboard({ database: file, origin })
+  const first = createWhiteboard({ database: file, origin, people: staff.people })
   const ann = new Browser(first.app)
-  await ann.send('POST', '/api/sign-up', { name: 'Ann Lee', email: 'ann@example.com', password: 'long enough 1' })
   const { id: board } = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body,
     path = `/api/boards/${board}`,
     round = await roundIn({ ann, path })
   await ann.send('POST', `${path}/private-note`, noteOf(round, 'b_ann', 'Pear'))
   first.close()
 
-  const again = new Browser(start(file))
-  again.cookie = ann.cookie
+  const again = new Browser(start(file), ann.who)
   const line = await again.open(board)
   expect(line.meeting.round).toMatchObject({ id: round, byName: 'Ann Lee', notes: [{ whose: 'mine', words: 'Pear' }] })
   const copy = (await again.send('POST', `${path}/duplicate`, { title: 'Copy' })).body.id

@@ -91,7 +91,8 @@ export const KeptXml: LastingTextSchema<'KeptXml'> = lastingText('KeptXml', 70_0
 export type KeptXml = z.infer<typeof KeptXml>
 export const Moment: LastingTextSchema<'Moment'> = lastingText('Moment', 40)
 export type Moment = z.infer<typeof Moment>
-export const PersonId: LastingIdSchema<'PersonId', 'u_'> = lastingId('PersonId', 'u_')
+/** Whoever says who people are makes these, so the shape is theirs. */
+export const PersonId: LastingTextSchema<'PersonId'> = lastingText('PersonId', 100, /^[\w-]+$/)
 export type PersonId = z.infer<typeof PersonId>
 export const CommentId: LastingIdSchema<'CommentId', 'm_'> = lastingId('CommentId', 'm_')
 export type CommentId = z.infer<typeof CommentId>

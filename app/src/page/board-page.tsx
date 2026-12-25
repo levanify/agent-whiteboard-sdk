@@ -70,14 +70,16 @@ function SignedOut({
 export function BoardPage({
   board,
   fonts,
+  isAlone,
   signIn,
 }: {
   readonly board: LiveBoard
   readonly fonts: FontBook
+  readonly isAlone: boolean
   readonly signIn: () => void
 }): ReactNode {
   const view = useSyncExternalStore(board.subscribe, board.view)
-  const [shows, show] = useState<'sharing' | 'history'>()
+  const [shows, show] = useState<'history'>()
   const [restored, setRestored] = useState<{ readonly change: Changed; readonly says: string }>()
   const [rest, showRest] = useState(false)
   const [chosen, setChosen] = useState<readonly string[]>([])
@@ -191,7 +193,7 @@ export function BoardPage({
             <>
               <FilesMenu board={board} chosen={chosen} startImport={() => setWork(importing())} />
               <Press icon="history" says={phrase('History')} onPress={() => show('history')} />
-              <Press icon="share" says={phrase('Share')} look="plain" onPress={() => show('sharing')} />
+              {isAlone ? null : <Sharing board={id} />}
             </>
           ) : null}
         </div>
@@ -255,9 +257,6 @@ export function BoardPage({
         </section>
       )}
       {work === undefined || closed !== undefined ? null : <ImportDialog work={work} />}
-      {closed === undefined && shows === 'sharing' ? (
-        <Sharing board={id} me={me?.id ?? ''} isOwner={role === 'owner'} close={() => show(undefined)} />
-      ) : null}
       {closed === undefined && shows === 'history' ? (
         <History
           board={id}

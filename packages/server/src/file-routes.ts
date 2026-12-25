@@ -27,7 +27,13 @@ export function addFileRoutes(app: Hono<Env>, parts: Parts): void {
     })
   })
   app.post('/api/board-files', async (c) => {
-    const made = openBoardFile(parts.boards, c.get('actor'), await c.req.text())
+    const beside = c.req.query('beside'),
+      may = beside === undefined ? undefined : parts.boards.access(c.get('actor'), beside)
+    if (isRefusal(may)) return c.json({ refused: may.refused, message: may.message }, statusOf(may))
+    const made = openBoardFile(parts.boards, c.get('actor'), await c.req.text(), {
+      organization: c.req.query('organization'),
+      beside,
+    })
     return isRefusal(made)
       ? c.json({ refused: made.refused, message: made.message }, statusOf(made))
       : c.json({ id: made })

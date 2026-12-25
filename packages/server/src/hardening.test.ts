@@ -9,10 +9,12 @@ import {
 } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
 import { Boards } from './boards.ts'
+import { crew } from './crew.ts'
+import { Crowd } from './crowd.ts'
 import { createWhiteboard } from './index.ts'
 import { Line } from './line.ts'
 import { Looks } from './looks.ts'
-import { type Actor, People } from './people.ts'
+import { type Actor, personOf } from './people.ts'
 import { signedByAnother } from './signed.ts'
 import { openStore } from './store.ts'
 
@@ -64,52 +66,50 @@ test('no edit that holds whole frames can sign them with the name of somebody el
     }
   expect([...tried]).toEqual(expect.arrayContaining(['addFrame', 'insertFrames', 'addCard', 'convertFrames']))
 })
+const staff = crew(origin)
 /** A board of ann, and bob who can edit it, without a server around them. */
 async function pair(most?: number, upload: () => Uint8Array | undefined = () => undefined) {
   const store = openStore(':memory:'),
-    people = new People(store),
-    boards = new Boards(store, upload, most)
+    crowd = new Crowd(store, staff.people),
+    boards = new Boards(store, upload, crowd, most)
   closing.push(store.close)
-  const signUp = async (name: string, invite?: string): Promise<Actor> => {
-    const token = await people.signUp(name, `${name}@example.com`, 'long enough 1', invite),
-      actor = isRefusal(token) ? undefined : people.bySession(token)
-    if (actor === undefined) throw new Error('Nobody has signed up')
-    return actor
+  const signUp = async (name: string): Promise<Actor> => {
+    const known = await staff.people.identity(staff.join(name).id)
+    if (known === null) throw new Error('Nobody is there')
+    return personOf(known)
   }
   const ann = await signUp('ann'),
     id = String(boards.create(ann, 'Plan')),
-    bob = await signUp('bob', people.invite('bob@example.com', id, 'editor'))
+    bob = await signUp('bob')
+  boards.share(id, { principal: `member:${staff.home}:${bob.person.id}`, role: 'editor' })
+  await crowd.load(id)
   return { boards, store, id, ann, bob }
 }
 
 class Page {
   readonly #app: ReturnType<typeof createWhiteboard>['app']
-  cookie = ''
-  constructor(app: ReturnType<typeof createWhiteboard>['app']) {
+  readonly who: ReturnType<typeof staff.join>
+  constructor(app: ReturnType<typeof createWhiteboard>['app'], name: string) {
     this.#app = app
+    this.who = staff.join(name)
   }
   async send(method: string, path: string, body?: unknown, key?: string) {
     const reply = await this.#app.request(path, {
       method,
       headers: {
-        ...(key === undefined ? { Cookie: this.cookie, Origin: origin } : { Authorization: `Bearer ${key}` }),
+        ...(key === undefined ? { Cookie: this.who.cookie, Origin: origin } : { Authorization: `Bearer ${key}` }),
         'Content-Type': 'application/json',
       },
       ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
     })
-    this.cookie = reply.headers.get('Set-Cookie')?.split(';')[0] ?? this.cookie
     // biome-ignore lint/suspicious/noExplicitAny: each test looks at the part it asked for
     return { status: reply.status, body: (await reply.json()) as any }
   }
-  readonly signUp = (name: string, invite?: string) =>
-    this.send('POST', '/api/sign-up', {
-      ...{ name, email: `${name}@example.com`, password: 'long enough 1', invite },
-    })
   /** Everything a window hears until its line ends or nothing comes for a while. */
   async live(board: string) {
     const stop = new AbortController()
     const reply = await this.#app.request(`/api/boards/${board}/live`, {
-      headers: { Cookie: this.cookie },
+      headers: { Cookie: this.who.cookie },
       signal: stop.signal,
     })
     const reader = (reply.body as ReadableStream<Uint8Array>).getReader()
@@ -133,49 +133,24 @@ class Page {
     }
   }
 }
-async function team() {
-  const { app, close } = createWhiteboard({ database: ':memory:', origin })
+function team() {
+  const { app, close } = createWhiteboard({ database: ':memory:', origin, people: staff.people })
   closing.push(close)
-  const owner = new Page(app),
-    bob = new Page(app)
-  await owner.signUp('ann')
+  const owner = new Page(app, 'ann')
   const board = async () => (await owner.send('POST', '/api/boards', { title: 'Plan' })).body.id as string
-  const invite = async (id: string, role: string) =>
-    new URL(
-      (await owner.send('POST', `/api/boards/${id}/members`, { email: 'bob@example.com', role })).body.invite,
-    ).searchParams.get('invite') ?? ''
-  return { app, owner, bob, board, invite }
+  return { app, owner, board }
 }
 
-test('a link that was sent earlier lets nobody back in who was taken off the board', async () => {
-  const { owner, bob, board, invite } = await team(),
-    plan = await board(),
-    unused = await invite(plan, 'owner')
-  await bob.signUp('bob', await invite(await board(), 'viewer'))
-  await owner.send('POST', `/api/boards/${plan}/members`, { email: 'bob@example.com', role: 'viewer' })
-  const { id } = (await bob.send('GET', '/api/me')).body.person
-  expect((await owner.send('DELETE', `/api/boards/${plan}/members/${id}`)).status).toBe(200)
-  expect((await bob.send('POST', '/api/invites/accept', { invite: unused })).status).toBe(404)
-  expect((await bob.send('GET', `/api/boards/${plan}`)).status).toBe(404)
-})
-
-test('without an account nobody can make the server keep or work out much', async () => {
-  const { owner, app, bob, board, invite } = await team()
-  const long = JSON.stringify({ email: 'a@example.com', password: 'x', more: 'x'.repeat(100_000) })
-  for (const path of ['/api/sign-in', '/api/board-files', '/v1/boards', '/mcp'])
-    expect((await new Page(app).send('POST', path, long)).status, path).toBe(401)
+test('whoever is not signed in cannot make the server read much', async () => {
+  const { owner, app } = team()
+  const long = JSON.stringify({ more: 'x'.repeat(100_000) })
+  for (const path of ['/api/board-files', '/v1/boards', '/mcp'])
+    expect((await app.request(path, { method: 'POST', headers: { Origin: origin }, body: long })).status, path).toBe(
+      401,
+    )
+  const headers = { Origin: origin, 'Content-Length': String(long.length) }
+  expect((await app.request('/access/signin', { method: 'POST', headers, body: long })).status).toBe(413)
   expect((await owner.send('POST', '/api/board-files', long)).body.message).toBe('This is not a board file')
-
-  const link = await invite(await board(), 'viewer')
-  const timed = async (work: () => Promise<unknown>) => {
-    const start = performance.now()
-    await work()
-    return performance.now() - start
-  }
-  const one = await timed(() => bob.signUp('bob', link)),
-    forty = await timed(() => Promise.all(Array.from({ length: 40 }, (_, i) => new Page(app).signUp(`eve${i}`))))
-  // Each hash of a password takes most of the time of a sign-up. Forty of them would take ten times as long.
-  expect(forty).toBeLessThan(one * 4)
 })
 
 const noteStyle = {
@@ -337,7 +312,10 @@ test('formulas on one board can only be so much work, however many tables they a
   // The same in one piece, as a board file is.
   const [frame] = boards.read(id).reader.frames.values()
   const file = JSON.stringify({ version: 1, title: 'File', frames: made.map((_, at) => ({ ...frame, id: `b_${at}` })) })
-  expect(boards.create(ann, 'File', new TextEncoder().encode(file))).toHaveProperty('refused', 'too_large')
+  expect(boards.create(ann, 'File', { snapshot: new TextEncoder().encode(file) })).toHaveProperty(
+    'refused',
+    'too_large',
+  )
 })
 
 const changeNo = (revision: number) => ({ revision }) as Change
@@ -347,8 +325,8 @@ test('no file, copy or earlier version makes a board larger than a board can be,
     new TextEncoder().encode(
       JSON.stringify({ version: 1, title: 'File', frames: [{ ...named('b_1'), label: 'x'.repeat(letters) }] }),
     )
-  expect(boards.create(ann, 'File', file(20_000))).toHaveProperty('refused', 'too_large')
-  expect(boards.create(ann, 'File', file(2_000))).toMatch(/^a_/)
+  expect(boards.create(ann, 'File', { snapshot: file(20_000) })).toHaveProperty('refused', 'too_large')
+  expect(boards.create(ann, 'File', { snapshot: file(2_000) })).toMatch(/^a_/)
 
   let turn = 0
   const edit = (actor: Actor, ...edits: RawEdit[]) =>
@@ -427,10 +405,10 @@ test('a job that waits holds no board, and is refused if its person has lost the
 })
 
 test('a key for reading only cannot leave pictures on the server', async () => {
-  const { owner } = await team()
+  const { owner } = team()
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
   const upload = async (edits: boolean) => {
-    const { key } = (await owner.send('POST', '/api/keys', { name: 'Claude', edits })).body
+    const key = staff.people.allow(owner.who.id, { scopes: edits ? ['read', 'write'] : ['read'] })
     return (await owner.send('POST', '/v1/uploads', { data: png }, key)).status
   }
   expect(await upload(true)).toBe(200)
@@ -485,12 +463,12 @@ test('an agent cannot sign a frame with the name of somebody else either', async
 })
 
 test('somebody who has signed out hears nothing more, however busy the board is', async () => {
-  const { owner, board } = await team(),
+  const { app, owner, board } = team(),
     plan = await board(),
-    { key } = (await owner.send('POST', '/api/keys', { name: 'Claude', edits: true })).body
+    key = staff.people.allow(owner.who.id)
   const hear = await owner.live(plan)
   await hear()
-  await owner.send('POST', '/api/sign-out')
+  await app.request('/access/signout', { method: 'POST', headers: { Cookie: owner.who.cookie, Origin: origin } })
   const edits = [add('b_1', { label: 'Secret' })]
   const sent = await owner.send('POST', `/v1/boards/${plan}/edits`, { says: 'Add', edits, revision: 0 }, key)
   expect(sent.body).toMatchObject({ revision: 1 })

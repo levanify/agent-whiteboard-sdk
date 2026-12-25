@@ -163,7 +163,7 @@ export const actions: readonly Action[] = [
             })
       for (const { id } of connectors) shown.add(id)
       return {
-        title: boards.title(board),
+        title: boards.about(board).title,
         yourRole: role,
         revision,
         people: boards.members(board).map(({ id, name }) => ({ id, name })),
@@ -696,7 +696,7 @@ export const actions: readonly Action[] = [
       title: title.optional().describe('Its name. Without one, the new board has the name in the file'),
     },
     ({ boards, origin }, actor, { file, title }) => {
-      const made = openBoardFile(boards, actor, file, title)
+      const made = openBoardFile(boards, actor, file, { title })
       return isRefusal(made) ? made : { board: made, revision: 0, address: `${origin}/#${made}` }
     },
   ),

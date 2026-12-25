@@ -4,6 +4,7 @@ import { board as boardType } from '@agent-whiteboard/engine'
 import { afterAll, expect, test } from 'vitest'
 import { z } from 'zod'
 import { actions } from './actions.ts'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 
 /** Why something has no equal on the other side. */
@@ -15,8 +16,7 @@ type Table = Readonly<Record<string, string | readonly string[] | Except>>
 
 const editor = 'packages/react/src/editor',
   page = 'app/src/page'
-const account = except('An agent has a key, and its person has the account'),
-  keys = except('A key never makes, shows or removes keys'),
+const account = except('An agent is told who it acts for, and its person has the account'),
   sharing = except('Who gets in is for people to decide. Words on a board could talk an agent into it')
 
 /** What a page asks of the server, and the action that does the same for an agent. */
@@ -25,18 +25,10 @@ const routes: Table = {
   'GET /v1/openapi.json': except('It describes the actions'),
   'GET /fonts/:file': except('Fonts to draw with in a browser'),
   'GET /api/me': account,
-  'POST /api/sign-up': account,
-  'POST /api/sign-in': account,
-  'POST /api/sign-out': account,
-  'GET /api/keys': keys,
-  'POST /api/keys': keys,
-  'DELETE /api/keys/:id': keys,
-  'POST /api/invites/accept': sharing,
-  'GET /api/boards/:id/invites': sharing,
-  'DELETE /api/boards/:id/invites': sharing,
-  'POST /api/boards/:id/members': sharing,
-  'DELETE /api/boards/:id/members/:person': sharing,
-  'GET /api/boards/:id/members': 'list_people',
+  'GET /api/connecting': except('An agent that asks is connected already'),
+  'GET /api/boards/:id/sharing': 'list_people',
+  'POST /api/boards/:id/sharing': sharing,
+  'DELETE /api/boards/:id/sharing': sharing,
   'GET /api/templates': 'list_templates',
   'GET /api/templates/:id': 'insert_template',
   'POST /api/templates': 'save_template',
@@ -137,7 +129,10 @@ const sources = new Map(
       .map((file) => [join(folder, file), read(join(folder, file))] as const),
   ),
 )
-const { app, close } = createWhiteboard({ database: ':memory:', origin: 'http://localhost:4400' })
+const { app, close } = createWhiteboard({
+  ...{ database: ':memory:', origin: 'http://localhost:4400' },
+  people: crew('http://localhost:4400').people,
+})
 afterAll(close)
 const names = actions.map(({ name }) => name),
   named = (table: Table) =>

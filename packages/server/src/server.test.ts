@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { board as boardType, type Change, type LiveEvent, LocalCopy, type RawEdit } from '@agent-whiteboard/engine'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { afterEach, expect, test } from 'vitest'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 import { Looks } from './looks.ts'
 
@@ -12,8 +13,9 @@ const closing: (() => void)[] = []
 afterEach(() => {
   for (const close of closing.splice(0)) close()
 })
+const staff = crew(origin)
 function start(database = ':memory:') {
-  const whiteboard = createWhiteboard({ database, origin })
+  const whiteboard = createWhiteboard({ database, origin, people: staff.people })
   closing.push(whiteboard.close)
   return whiteboard
 }
@@ -35,15 +37,19 @@ class Browser {
     this.cookie = response.headers.get('Set-Cookie')?.split(';')[0] ?? this.cookie
     return { status: response.status, body: await response.json() }
   }
-  async signUp(name: string, invite?: string): Promise<this> {
-    const reply = await this.send('POST', '/api/sign-up', {
-      name,
-      email: `${name}@example.com`,
-      password: 'long enough 1',
-      invite,
-    })
-    expect(reply.status).toBe(200)
+  /** Who sits at it. A new browser belongs to nobody. */
+  who: ReturnType<typeof staff.join> | undefined
+  signIn(name: string): this {
+    this.who = staff.join(name)
+    this.cookie = this.who.cookie
     return this
+  }
+  /** Shares a board of this person, or takes it away. */
+  async share(board: string, { who }: Browser, role: string | null): Promise<number> {
+    return who === undefined ? 401 : staff.share(this.#app, this.cookie, board, who, role)
+  }
+  allow(name: string, edits = true): string {
+    return staff.people.allow(this.who?.id ?? '', { name, scopes: edits ? ['read', 'write'] : ['read'] })
   }
   async live(board: string, after = 0) {
     const stop = new AbortController()
@@ -131,36 +137,31 @@ const box = { edit: 'addFrame', x: 0, y: 0, width: 200, height: 100, label: 'Box
 
 async function shared(role = 'editor') {
   const { app } = start()
-  const ann = await new Browser(app).signUp('ann')
+  const ann = new Browser(app).signIn('ann')
   const board: string = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
-  const { invite } = (await ann.send('POST', `/api/boards/${board}/members`, { email: 'bob@example.com', role })).body
-  const bob = await new Browser(app).signUp('bob', new URL(invite).searchParams.get('invite') ?? '')
+  const bob = new Browser(app).signIn('bob')
+  expect(await ann.share(board, bob, role)).toBe(200)
   return { app, ann, bob, board }
 }
 
-test('an owner sees invitations that nobody has used and takes one back, and its link then opens nothing', async () => {
+test('somebody outside gets a board by their address, sees only that one, and loses it again', async () => {
   const { app, ann, bob, board } = await shared()
-  const path = `/api/boards/${board}/members`,
-    { invite } = (await ann.send('POST', path, { email: 'Cy@example.com', role: 'viewer' })).body
-  const waiting = (await ann.send('GET', path)).body.invites
-  expect(waiting).toEqual([{ email: 'cy@example.com', role: 'viewer', expires: expect.any(String) }])
-  expect(Date.parse(waiting[0].expires)).toBeGreaterThan(Date.now())
-  // Whoever is no owner does not learn of them, and cannot take them back.
-  expect((await bob.send('GET', path)).body.invites).toBeUndefined()
-  const back = { email: 'cy@example.com' }
-  expect((await bob.send('DELETE', `/api/boards/${board}/invites`, back)).status).toBe(403)
+  await ann.send('POST', '/api/boards', { title: 'Secret' })
+  const path = `/api/boards/${board}/sharing`,
+    asked = { email: 'Cy@example.com', role: 'viewer' }
+  // Whoever is no owner lets nobody in.
+  expect((await bob.send('POST', path, asked)).status).toBe(403)
+  const { share, url } = (await ann.send('POST', path, asked)).body
+  expect(url).toContain(share.principal.replace('invite:', ''))
+  expect(share).toMatchObject({ waiting: true, role: 'viewer' })
 
-  expect((await ann.send('DELETE', `/api/boards/${board}/invites`, back)).status).toBe(200)
-  expect((await ann.send('GET', path)).body.invites).toEqual([])
-  const cy = new Browser(app),
-    token = new URL(invite).searchParams.get('invite') ?? ''
-  expect(
-    (
-      await cy.send('POST', '/api/sign-up', {
-        ...{ name: 'cy', email: 'cy@example.com', password: 'long enough 1', invite: token },
-      })
-    ).status,
-  ).not.toBe(200)
+  const cy = new Browser(app).signIn('cy')
+  staff.people.leave(cy.who?.id ?? '', staff.home)
+  expect((await cy.send('GET', '/api/boards')).body.boards).toEqual([])
+  staff.people.accept(share.principal, cy.who?.id ?? '')
+  expect((await cy.send('GET', '/api/boards')).body.boards).toMatchObject([{ id: board, role: 'viewer' }])
+  await ann.send('DELETE', path, { principal: share.principal })
+  expect((await cy.send('GET', `/api/boards/${board}`)).status).toBe(404)
 })
 test('one person sees what another does, and undo takes back only their own step', async () => {
   const { ann, bob, board } = await shared()
@@ -230,26 +231,15 @@ test('viewers only look, commenters only comment, strangers learn nothing', asyn
   const asBob = async (...edits: RawEdit[]) => (await Copy.open(bob, board)).edit(...edits)
   const comment = { edit: 'addComment', at: frame.id, text: 'Why?' }
   expect((await asBob(comment)).status).toBe(403)
-  await ann.send('POST', `/api/boards/${board}/members`, { email: 'bob@example.com', role: 'commenter' })
+  await ann.share(board, bob, 'commenter')
   expect((await asBob(comment)).status).toBe(200)
   expect((await asBob(box)).status).toBe(403)
   expect((await bob.send('DELETE', `/api/boards/${board}`)).status).toBe(403)
-  expect(
-    (await bob.send('POST', `/api/boards/${board}/members`, { email: 'eve@example.com', role: 'owner' })).status,
-  ).toBe(403)
+  expect(await bob.share(board, new Browser(app).signIn('eve'), 'owner')).toBe(403)
 
   const other = (await bob.send('POST', '/api/boards', { title: 'Mine' })).body.id
   expect(await ann.send('GET', `/api/boards/${other}`)).toEqual(await ann.send('GET', '/api/boards/a_none'))
   expect((await new Browser(app).send('GET', '/api/boards')).status).toBe(401)
-  expect(
-    (
-      await new Browser(app).send('POST', '/api/sign-up', {
-        name: 'eve',
-        email: 'eve@example.com',
-        password: 'long enough 1',
-      })
-    ).status,
-  ).toBe(403)
 })
 
 test('nobody can sign with another name or rewrite the words of others', async () => {
@@ -284,7 +274,7 @@ test('nobody can sign with another name or rewrite the words of others', async (
     note: { width: 200, height: 100, owner: 'self' },
   }
   const claim = theirs.prepare(note)
-  const text = JSON.stringify(claim).replaceAll(/u_[0-9a-f]{24}/g, words.by)
+  const text = JSON.stringify(claim).replaceAll(/usr_[0-9]{4}/g, words.by)
   expect((await bob.send('POST', `/api/boards/${board}/changes`, JSON.parse(text))).status).toBe(403)
   expect((await (await Copy.open(bob, board)).edit(note)).status).toBe(200)
   // The same claim, hidden in a list of new frames.
@@ -312,7 +302,7 @@ test('a reaction is signed by the server, and undo and delete leave the ones of 
   const theirs = await Copy.open(bob, board)
   const thumb = { edit: 'reactToFrame', id: frame.id, emoji: '👍', on: true }
   const asAnn = JSON.stringify(theirs.prepare(thumb))
-    .replaceAll(/u_[0-9a-f]{24}/g, (await ann.send('GET', '/api/me')).body.person.id)
+    .replaceAll(/usr_[0-9]{4}/g, (await ann.send('GET', '/api/me')).body.person.id)
     .replaceAll('"byName":"bob"', '"byName":"ann"')
   expect((await bob.send('POST', path, JSON.parse(asAnn))).status).toBe(403)
   const onlyName = JSON.stringify((await Copy.open(bob, board)).prepare(thumb)).replaceAll('"bob"', '"ann"')
@@ -345,30 +335,34 @@ test('a reaction is signed by the server, and undo and delete leave the ones of 
   expect((await (await Copy.open(ann, board)).edit({ edit: 'deleteFrame', id: frame.id })).status).toBe(200)
 })
 
-test('an invitation opens its own board only, and only for its address', async () => {
-  const { app, ann, bob, board } = await shared()
-  const other = (await ann.send('POST', '/api/boards', { title: 'Secret' })).body.id
-  await ann.send('POST', `/api/boards/${other}/members`, { email: 'cat@example.com', role: 'viewer' })
-  const theirs = (await bob.send('POST', '/api/boards', { title: 'Bait' })).body.id
-  const { invite } = (
-    await bob.send('POST', `/api/boards/${theirs}/members`, { email: 'cat@example.com', role: 'viewer' })
-  ).body
-  const token = new URL(invite).searchParams.get('invite') ?? ''
-  const wrong = { name: 'dan', email: 'dan@example.com', password: 'long enough 1', invite: token }
-  expect((await new Browser(app).send('POST', '/api/sign-up', wrong)).status).toBe(403)
-  const cat = await new Browser(app).signUp('cat', token)
-  expect((await cat.send('GET', '/api/boards')).body.boards.map((one: { id: string }) => one.id)).toEqual([theirs])
-  expect((await cat.send('POST', '/api/invites/accept', { invite: token })).status).toBe(404)
-  expect(board).toBeDefined()
+test('a board can be open to a team or to the whole organization, and the best way in counts', async () => {
+  const { app, ann, bob, board } = await shared('viewer'),
+    path = `/api/boards/${board}/sharing`,
+    cat = new Browser(app).signIn('cat'),
+    design = staff.people.group('Design', staff.home, bob.who?.id ?? '')
+  const roles = async () =>
+    Promise.all([bob, cat].map(async (one) => (await one.send('GET', `/api/boards/${board}`)).body.role))
+  expect(await roles()).toEqual(['viewer', undefined])
+  await ann.send('POST', path, { principal: design, role: 'editor' })
+  await ann.send('POST', path, { principal: `organization:${staff.home}`, role: 'commenter' })
+  expect(await roles()).toEqual(['editor', 'commenter'])
+  expect((await bob.send('GET', '/api/boards')).body.boards).toMatchObject([{ id: board, role: 'editor' }])
+  // Nobody has to be named to be mentioned.
+  const line = await ann.live(board)
+  const { members } = await line('members')
+  expect(members.map(({ name }: { name: string }) => name)).toEqual(expect.arrayContaining(['ann', 'bob', 'cat']))
+  // It is never open to the internet.
+  expect((await ann.send('POST', path, { principal: 'everyone', role: 'viewer' })).status).toBe(403)
+
+  staff.people.leave(cat.who?.id ?? '', staff.home)
+  expect(await roles()).toEqual(['editor', undefined])
 })
 
 test('access that is taken away ends at once, and a board keeps an owner', async () => {
   const { ann, bob, board } = await shared()
   const hears = await bob.live(board)
-  const { members } = (await ann.send('GET', `/api/boards/${board}/members`)).body
-  const [annId, bobId] = ['ann', 'bob'].map((name) => members.find((one: { name: string }) => one.name === name).id)
-  expect((await ann.send('DELETE', `/api/boards/${board}/members/${annId}`)).status).toBe(400)
-  await ann.send('DELETE', `/api/boards/${board}/members/${bobId}`)
+  expect(await ann.share(board, ann, null)).toBe(409)
+  expect(await ann.share(board, bob, null)).toBe(200)
   expect(await hears('closed')).toMatchObject({ why: 'no_access' })
   expect((await bob.send('GET', `/api/boards/${board}`)).status).toBe(404)
 })
@@ -378,19 +372,12 @@ test('a page at another address cannot act with the cookie', async () => {
   expect((await ann.send('POST', '/api/boards', { title: 'Evil' }, 'https://evil.example')).status).toBe(403)
 })
 
-test('guessing a password is stopped', async () => {
-  const { app } = await shared()
-  const guess = () => new Browser(app).send('POST', '/api/sign-in', { email: 'ann@example.com', password: 'wrong' })
-  const tries = await Promise.all(Array.from({ length: 11 }, guess))
-  expect(tries.map((reply) => reply.status).sort()).toEqual([...Array(10).fill(403), 429])
-})
-
 test('boards survive a restart, and an earlier version can be brought back and undone', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'whiteboard-')),
     file = join(folder, 'boards.db')
   try {
-    const before = createWhiteboard({ database: file, origin })
-    const ann = await new Browser(before.app).signUp('ann')
+    const before = createWhiteboard({ database: file, origin, people: staff.people })
+    const ann = new Browser(before.app).signIn('ann')
     const board = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
     const copy = await Copy.open(ann, board)
     await copy.edit(box)
@@ -419,8 +406,8 @@ test('boards survive a restart, and an earlier version can be brought back and u
 
 test('an agent works through its key, is named, and is held to the same rules', async () => {
   const { app, ann, bob, board } = await shared()
-  const key = (await bob.send('POST', '/api/keys', { name: 'Claude', edits: true })).body.key
-  const reading = (await bob.send('POST', '/api/keys', { name: 'Reader', edits: false })).body.key
+  const key = bob.allow('Claude')
+  const reading = bob.allow('Reader', false)
   const call = async (name: string, input: object, token = key) => {
     const response = await app.request('/mcp', {
       method: 'POST',
@@ -474,7 +461,7 @@ test('an agent works through its key, is named, and is held to the same rules', 
 
 test('an agent writes a formula, reads what it gives and takes the table as a CSV file', async () => {
   const { app, ann, board } = await shared()
-  const key = (await ann.send('POST', '/api/keys', { name: 'Script', edits: true })).body.key
+  const key = ann.allow('Script')
   const send = async (method: string, path: string, body?: unknown): Promise<Reply> => {
     const response = await app.request(`/v1/boards/${board}${path}`, {
       method,
@@ -664,7 +651,7 @@ test('a tag that is a number is still a tag over plain HTTP', async () => {
 
 test('a program does the same over plain HTTP', async () => {
   const { app, ann, board } = await shared()
-  const key = (await ann.send('POST', '/api/keys', { name: 'Script', edits: true })).body.key
+  const key = ann.allow('Script')
   const send = async (method: string, path: string, body?: unknown): Promise<Reply> => {
     const response = await app.request(`/v1${path}`, {
       method,
@@ -723,7 +710,7 @@ test('a program does the same over plain HTTP', async () => {
 
 test('a program draws a line that is not on any frame, reads it and sees it in the picture', async () => {
   const { app, ann, board } = await shared()
-  const key = (await ann.send('POST', '/api/keys', { name: 'Script', edits: true })).body.key
+  const key = ann.allow('Script')
   const send = async (method: string, path: string, body?: unknown) =>
     (
       await app.request(`/v1/boards/${board}${path}`, {
@@ -748,8 +735,7 @@ function pngSize(bytes: Uint8Array) {
 }
 async function withKeys(role: string) {
   const all = await shared(role)
-  const keyOf = async (who: Browser, edits: boolean): Promise<string> =>
-    (await who.send('POST', '/api/keys', { name: 'Claude', edits })).body.key
+  const keyOf = async (who: Browser, edits: boolean): Promise<string> => who.allow('Claude', edits)
   const send = async (key: string, method: string, path: string, body?: unknown) =>
     all.app.request(`/v1${path}`, {
       method,
@@ -871,8 +857,7 @@ test('an agent sees, checks and lays out only what its person may', async () => 
   // A board of others looks the same as one that does not exist.
   expect(await answers(viewer, secret)).toEqual(await answers(viewer, 'a_none'))
   expect((await answers(viewer, secret)).map(([status]) => status)).toEqual([404, 404])
-  const { members } = (await ann.send('GET', `/api${path}/members`)).body
-  await ann.send('DELETE', `/api${path}/members/${members.find((one: { name: string }) => one.name === 'bob').id}`)
+  await ann.share(board, bob, null)
   expect((await answers(viewer, board)).map(([status]) => status)).toEqual([404, 404])
   expect((await app.request(`/v1${path}/picture`, { headers: { Cookie: ann.cookie } })).status).toBe(401)
   expect((await mine.edit({ edit: 'moveFrame', id: 'b_two', x: 300, y: 0 })).status).toBe(200)
@@ -1045,7 +1030,7 @@ test('reactions to a comment are signed by whoever gives them', async () => {
 
 test('an agent lists the open comments with where they are, and answers them', async () => {
   const { app, ann, board } = await shared()
-  const key = (await ann.send('POST', '/api/keys', { name: 'Script', edits: true })).body.key
+  const key = ann.allow('Script')
   const send = async (method: string, path: string, body?: unknown) => {
     const response = await app.request(`/v1/boards/${board}${path}`, {
       method,

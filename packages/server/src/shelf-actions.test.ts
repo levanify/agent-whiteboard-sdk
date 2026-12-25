@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'vitest'
+import { crew } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 
 const origin = 'http://localhost:4400'
@@ -6,27 +7,25 @@ const closing: (() => void)[] = []
 afterEach(() => {
   for (const close of closing.splice(0)) close()
 })
+const staff = crew(origin)
 function start() {
-  const { app, close } = createWhiteboard({ database: ':memory:', origin })
+  const { app, close } = createWhiteboard({ database: ':memory:', origin, people: staff.people })
   closing.push(close)
   return app
 }
 /** Somebody in a browser, and the agent that works for them. */
-async function person(app: ReturnType<typeof start>, name: string, invite?: string) {
-  let cookie = ''
+function person(app: ReturnType<typeof start>, name: string) {
+  const who = staff.join(name)
   const send = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
     const response = await app.request(path, {
       method,
-      headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' },
+      headers: { Cookie: who.cookie, Origin: origin, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    cookie = response.headers.get('Set-Cookie')?.split(';')[0] ?? cookie
     return { status: response.status, body: await response.json() }
   }
-  const account = { name, email: `${name}@example.com`, password: 'long enough 1', invite }
-  expect((await send('POST', '/api/sign-up', account)).status).toBe(200)
-  const agent = async (edits = true) => {
-    const { key } = (await send('POST', '/api/keys', { name: 'Agent', edits })).body
+  const agent = (edits = true) => {
+    const key = staff.people.allow(who.id, { name: 'Agent', scopes: edits ? ['read', 'write'] : ['read'] })
     return async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
       const response = await app.request(`/v1${path}`, {
         method,
@@ -37,13 +36,13 @@ async function person(app: ReturnType<typeof start>, name: string, invite?: stri
       return { status: response.status, body: isPicture ? await response.text() : await response.json() }
     }
   }
-  return { send, agent }
+  return { who, send, agent }
 }
 
 test('an agent sorts the boards of its person into folders and stars them, and nobody else sees it', async () => {
   const app = start(),
-    ann = await person(app, 'ann'),
-    agent = await ann.agent()
+    ann = person(app, 'ann'),
+    agent = ann.agent()
   const [plan, other] = await Promise.all(
     ['Plan', 'Other'].map(async (title) => (await agent('POST', '/boards', { title })).body.board),
   )
@@ -78,9 +77,9 @@ test('an agent sorts the boards of its person into folders and stars them, and n
 
 test('an agent puts a board in the trash and brings it back, and can never delete one for good', async () => {
   const app = start(),
-    ann = await person(app, 'ann'),
-    agent = await ann.agent(),
-    reader = await ann.agent(false)
+    ann = person(app, 'ann'),
+    agent = ann.agent(),
+    reader = ann.agent(false)
   const { board } = (await agent('POST', '/boards', { title: 'Plan' })).body
   expect((await reader('POST', `/boards/${board}/trash`, {})).status).toBe(403)
   expect((await agent('POST', `/boards/${board}/trash`, {})).body).toEqual({ board, isInTrash: true })
@@ -93,13 +92,13 @@ test('an agent puts a board in the trash and brings it back, and can never delet
   expect((await agent('GET', `/boards/${board}`)).status).toBe(200)
   expect((await agent('POST', `/boards/${board}/bring-back`, {})).status).toBe(404)
   // A key is no way into what the page can do.
-  const { key } = (await ann.send('POST', '/api/keys', { name: 'Other', edits: true })).body
+  const key = staff.people.allow(ann.who.id, { name: 'Other' })
   const forGood = { method: 'DELETE', headers: { Authorization: `Bearer ${key}`, Origin: origin } }
   expect((await app.request(`/api/trash/${board}`, forGood)).status).toBe(401)
 })
 
 test('a long list of boards comes in parts, with how many there are', async () => {
-  const agent = await (await person(start(), 'ann')).agent()
+  const agent = await person(start(), 'ann').agent()
   for (let at = 0; at < 203; at++) await agent('POST', '/boards', { title: `Board ${at}` })
   const { boards, count, next } = (await agent('GET', '/boards')).body
   expect([boards.length, count, next]).toEqual([200, 203, 200])
@@ -110,8 +109,8 @@ test('a long list of boards comes in parts, with how many there are', async () =
 })
 
 test('an agent reads and sees a board as it was, and asks for the changes of one author', async () => {
-  const ann = await person(start(), 'ann'),
-    agent = await ann.agent()
+  const ann = person(start(), 'ann'),
+    agent = ann.agent()
   const { board } = (await agent('POST', '/boards', { title: 'Plan' })).body
   const add = (revision: number, id: string) => ({
     revision,
@@ -141,7 +140,7 @@ test('an agent reads and sees a board as it was, and asks for the changes of one
 })
 
 test('an agent imports a table with its formulas only when it asks for them', async () => {
-  const agent = await (await person(start(), 'ann')).agent()
+  const agent = await person(start(), 'ann').agent()
   const { board } = (await agent('POST', '/boards', { title: 'Plan' })).body
   const send = (more: object) =>
     agent('POST', `/boards/${board}/imports`, { kind: 'table', source: 'Price,Twice\n3,=A2*2', ...more })
@@ -157,8 +156,8 @@ test('an agent imports a table with its formulas only when it asks for them', as
 
 test('MCP says what cannot be brought back, and what stays with people', async () => {
   const app = start(),
-    ann = await person(app, 'ann'),
-    { key } = (await ann.send('POST', '/api/keys', { name: 'Agent', edits: true })).body
+    ann = person(app, 'ann'),
+    key = staff.people.allow(ann.who.id, { name: 'Agent' })
   const ask = async (method: string, params: object) => {
     const response = await app.request('/mcp', {
       method: 'POST',

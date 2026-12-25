@@ -2,17 +2,8 @@ import type { Words } from '@agent-whiteboard/react'
 
 export const words: Words = {
   Agents: 'エージェント',
-  'An agent with a key can open the same boards as you. It cannot share or delete them.':
-    'キーを持つエージェントは、あなたと同じボードを開けます。共有や削除はできません。',
-  'Name of the agent': 'エージェントの名前',
-  'May change boards': 'ボードを変更できる',
-  'Create key': 'キーを作成',
-  'Copy this now. The key is not shown again.': '今コピーしてください。キーは二度と表示されません。',
   Key: 'キー',
   'Address for other agents': 'ほかのエージェント用のアドレス',
-  'Reads only': '読み取りのみ',
-  'Never used': '未使用',
-  'Used {used}': '最終使用 {used}',
   'Changes that are not saved yet stay in this browser, and are sent when you are back.':
     'まだ保存されていない変更はこのブラウザーに残り、戻ったときに送信されます。',
   'Try again': 'もう一度試す',
@@ -202,25 +193,7 @@ export const words: Words = {
   'Page {number}': '{number} ページ',
   'This browser cannot draw the pages': 'このブラウザーではページを描けません',
   'A page is too large to keep on a board': '大きすぎてボードに置けないページがあります',
-  'can look': '閲覧できます',
-  'can comment': 'コメントできます',
-  'can edit': '編集できます',
-  'owns it': '所有者',
-  'Email address': 'メールアドレス',
-  Access: 'アクセス権',
-  'They have no account yet. Send them this link, which works for 14 days':
-    'まだアカウントがありません。14 日間有効なこのリンクを送ってください',
-  'Access of {name}': '{name} さんのアクセス権',
-  'Create the first account. It is yours, on this server.':
-    '最初のアカウントを作成してください。このサーバーでのあなたのアカウントです。',
-  'You are invited. Create your account.': '招待されています。アカウントを作成してください。',
   'Sign in to your boards.': 'サインインしてボードを開きましょう。',
-  Email: 'メール',
-  'Password, at least 10 characters': 'パスワード (10 文字以上)',
-  Password: 'パスワード',
-  'Create account': 'アカウントを作成',
-  'I have an account': 'アカウントを持っています',
-  'I need an account': 'アカウントが必要です',
   'Sign out': 'サインアウト',
   'Everything is sent': 'すべて送信済みです',
   'Some changes are not saved yet': 'まだ保存されていない変更があります',
@@ -242,7 +215,6 @@ export const words: Words = {
   'The board goes away for everybody who had it, with its comments, its versions and its history. Nobody can bring it back.':
     'このボードは、コメント、バージョン、履歴とともに全員から消えます。誰も元に戻せません。',
   'Keep it in the trash': 'ゴミ箱に残す',
-  '{name} (you)': '{name}（自分）',
   'The whiteboard was updated. Load this page again to go on.':
     'ホワイトボードが更新されました。続けるにはページを再読み込みしてください。',
   'JPEG picture': 'JPEG 画像',
@@ -259,7 +231,10 @@ export const words: Words = {
   'Next, your browser asks for a printer. It can also save the pages as a PDF. Take the paper on its side for wide pictures.':
     '次にブラウザーがプリンターを尋ねます。ページを PDF として保存することもできます。横長の画像には用紙を横向きにしてください。',
   'Printed.': '印刷しました。',
-  'Invited. The link works until {expires}': '招待しました。リンクは {expires} まで有効です',
-  'Take back': '取り消す',
-  'Take back the invitation of {email}': '{email} への招待を取り消す',
+  'An agent that you connect can open the same boards as you. It cannot share or delete them.':
+    '接続したエージェントは、あなたと同じボードを開けます。共有や削除はできません。',
+  'The agent then asks you to sign in and to choose what it may do.':
+    'その後、エージェントがサインインと、許可する操作の選択を求めます。',
+  'See and remove your agents': 'エージェントの確認と削除',
+  'Organization of the new board': '新しいボードの組織',
 }

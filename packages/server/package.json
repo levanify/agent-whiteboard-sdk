@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@agent-access/client": "file:../../vendor/agent-access-client-0.1.0-8a683f8.tgz",
+    "@agent-access/client": "file:../../vendor/agent-access-client-0.1.0-730d183.tgz",
     "@agent-whiteboard/engine": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "@modelcontextprotocol/server": "2.6.0",

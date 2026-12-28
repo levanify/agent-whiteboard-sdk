@@ -456,6 +456,9 @@ test('an agent works through its key, is named, and is held to the same rules', 
   expect(JSON.parse((await call('list_edits', { names: ['addFrame'] })).text).edits[0].input.properties).toHaveProperty(
     'width',
   )
+  const some = JSON.parse((await call('list_edits', { names: ['addSection', 'addFrame'] })).text)
+  expect(some).toMatchObject({ edits: [{ edit: 'addFrame' }], unknown: ['addSection'] })
+  expect((await call('list_edits', { names: ['addSection'] })).text).toContain('There is no edit addSection')
   const direct = await app.request('/api/boards', { headers: { Authorization: `Bearer ${key}` } })
   expect(direct.status).toBe(401)
 })

@@ -50,7 +50,7 @@ Schema.
 
 ### Trying again
 
-Send a `changeId` of your own with each change, 8 letters or more.
+Send a `changeId` of your own with each change.
 
 To retry after a lost reply, send the same request with the same changeId. Use a new one for
 anything else.

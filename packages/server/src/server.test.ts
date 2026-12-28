@@ -456,6 +456,9 @@ test('an agent works through its key, is named, and is held to the same rules', 
   expect(JSON.parse((await call('list_edits', { names: ['addFrame'] })).text).edits[0].input.properties).toHaveProperty(
     'width',
   )
+  const some = JSON.parse((await call('list_edits', { names: ['addSection', 'addFrame'] })).text)
+  expect(some).toMatchObject({ edits: [{ edit: 'addFrame' }], unknown: ['addSection'] })
+  expect((await call('list_edits', { names: ['addSection'] })).text).toContain('There is no edit addSection')
   const direct = await app.request('/api/boards', { headers: { Authorization: `Bearer ${key}` } })
   expect(direct.status).toBe(401)
 })
@@ -817,7 +820,7 @@ test('an agent draws a process, looks at it, checks it and puts right what is wr
   expect(await call('check_board', { board })).toMatchObject({ findings: [], count: 0, revision: 3 })
   const seen = async () => (await call('read_board', { board, ids: ['b_order', 'b_credit', 'b_pick'] })).frames
   const after = await seen()
-  await call('undo_change', { board, change })
+  expect(await call('undo_change', { board, change, changeId: 'S4undo' })).toMatchObject({ change: expect.any(String) })
   expect(await seen()).not.toEqual(after)
 })
 

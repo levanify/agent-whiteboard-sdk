@@ -38,7 +38,7 @@ const frameIds = z.array(z.string()).min(1).max(500)
 const title = z.string().trim().min(1).max(200)
 const changeId = z
   .string()
-  .min(8)
+  .min(1)
   .max(100)
   .optional()
   .describe(
@@ -222,9 +222,9 @@ export const actions: readonly Action[] = [
     },
     { names: z.array(z.string()).max(40).optional() },
     (_parts, _actor, { names }) => {
-      const unknown = names?.find((name) => boardType.edits.every((edit) => edit.name !== name))
-      if (unknown !== undefined)
-        return refuse('not_there', `There is no edit ${unknown}. Call this without names to see them all`)
+      const unknown = (names ?? []).filter((name) => boardType.edits.every((edit) => edit.name !== name))
+      if (unknown.length > 0 && unknown.length === names?.length)
+        return refuse('not_there', `There is no edit ${unknown.join(' or ')}. Call this without names to see them all`)
       return {
         edits: boardType.edits
           .filter((edit) => names === undefined || names.includes(edit.name))
@@ -236,6 +236,7 @@ export const actions: readonly Action[] = [
               ? {}
               : { input: z.toJSONSchema(edit.input, { io: 'input', unrepresentable: 'any' }) }),
           })),
+        ...(unknown.length === 0 ? {} : { unknown }),
       }
     },
   ),
@@ -576,7 +577,7 @@ export const actions: readonly Action[] = [
     {
       name: 'look_at_board',
       kit: {},
-      says: 'See the board as people see it: a PNG picture of all of it, of one region or of some frames with what is around them. Look before you change much, and again after. The text beside it has the region and the scale: a point in the picture is at region.x + x / scale, region.y + y / scale on the board.',
+      says: 'See the board as people see it: a PNG picture of all of it, of one region or of some frames with what is around them. Look before you change much, and again after. size is the most pixels on the longer side, 2400 at most. The text beside it has the region and the scale: a point in the picture is at region.x + x / scale, region.y + y / scale on the board.',
       reads: true,
       method: 'GET',
       path: '/boards/:board/picture',
@@ -757,6 +758,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'upload_picture',
+      kit: {},
       says: 'Keep a PNG, JPEG, GIF or BMP picture of at most 2 MB for 15 minutes. Use the upload ID in an insertPicture or replacePicture edit.',
       reads: false,
       method: 'POST',

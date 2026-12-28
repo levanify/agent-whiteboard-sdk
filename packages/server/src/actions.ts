@@ -758,6 +758,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'upload_picture',
+      kit: {},
       says: 'Keep a PNG, JPEG, GIF or BMP picture of at most 2 MB for 15 minutes. Use the upload ID in an insertPicture or replacePicture edit.',
       reads: false,
       method: 'POST',

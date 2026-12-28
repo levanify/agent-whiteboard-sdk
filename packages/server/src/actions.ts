@@ -75,6 +75,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'list_boards',
+      kit: { home: 'text' },
       says: 'The boards this person can open, newest change first, with their stars and the folders they are in. With a text, only those that have all its words in their title or somewhere on them; "found" shows where. 200 at a time.',
       reads: true,
       method: 'GET',
@@ -108,6 +109,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'create_board',
+      kit: {},
       says: 'Make an empty board. Only this person can open it until they share it.',
       reads: false,
       method: 'POST',
@@ -122,6 +124,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'read_board',
+      kit: {},
       says: 'What is on a board, as data: frames, connectors and comments with their IDs and places on the board. A table cell with a formula has the formula and its value, or its fault. Read a large board in parts: by region, by ID or by a text to look for. Pass the revision on to edit_board. To see it as a picture use look_at_board.',
       reads: true,
       method: 'GET',
@@ -188,6 +191,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'list_comments',
+      kit: {},
       says: 'The comments on a board with their replies and reactions, the oldest first: only the open ones, unless you ask for others. "on" says in words what each is on, "at" is that place for addComment, and x and y are where it is on the board now. Answer with replyToComment, reactToComment or resolveComment in edit_board.',
       reads: true,
       method: 'GET',
@@ -210,6 +214,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'list_edits',
+      kit: {},
       says: 'Every edit that edit_board takes, with what it does and an example. Give names, such as ["addFrame", "connectFrames"], to get their exact input as JSON Schema.',
       reads: true,
       method: 'GET',
@@ -237,6 +242,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'edit_board',
+      kit: {},
       says: 'Change a board with a batch of edits, which happens completely or not at all. Each edit is an object with its name in edit and its input beside it, as list_edits shows: {"edit": "moveFrame", "id": "b_1", "x": 80, "y": 40}. They run in order, so a later one can use what an earlier one made. The reply has the new revision and the IDs that were made. If a table you changed has formulas without a result, noResult names them. If a Mermaid text had something a board has no place for, leftOut says what: tell the person.',
       reads: false,
       method: 'POST',
@@ -276,6 +282,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'undo_change',
+      kit: {},
       says: 'Take back one change that this person or their agents made. Give the change ID from edit_board or board_history. It is refused if somebody has built on it since.',
       reads: false,
       method: 'POST',
@@ -290,6 +297,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'board_history',
+      kit: {},
       says: 'Who changed what, newest first.',
       reads: true,
       method: 'GET',
@@ -342,6 +350,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'list_versions',
+      kit: {},
       says: 'The named versions of a board, newest first, and the revision it is at now. Every other revision in board_history can be looked at and restored too.',
       reads: true,
       method: 'GET',
@@ -376,6 +385,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'compare_versions',
+      kit: {},
       says: 'What changed between two revisions of a board, in plain words.',
       reads: true,
       method: 'GET',
@@ -565,6 +575,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'look_at_board',
+      kit: {},
       says: 'See the board as people see it: a PNG picture of all of it, of one region or of some frames with what is around them. Look before you change much, and again after. The text beside it has the region and the scale: a point in the picture is at region.x + x / scale, region.y + y / scale on the board.',
       reads: true,
       method: 'GET',
@@ -595,6 +606,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'check_board',
+      kit: {},
       says: 'Find what is wrong with how a board looks: frames that overlap, stick out of their parent or lie far from the rest, labels that do not fit or are hard to read, connectors that run through frames or lie on each other, formulas without a result, and as a hint pictures and charts without a description and sections without a title, which only their maker can put right. A finding can have a fix: edits for edit_board. Send those of all findings in one batch.',
       reads: true,
       method: 'GET',
@@ -616,6 +628,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'plan_layout',
+      kit: {},
       says: 'Where a layoutFrames edit would put frames, without changing the board: their new places on the board, the swimlanes that would get larger, the names that would come above groups and the connectors that would change. It takes what the edit takes. When you like it, send that edit with edit_board.',
       reads: true,
       method: 'POST',
@@ -666,6 +679,7 @@ export const actions: readonly Action[] = [
   action(
     {
       name: 'read_picture',
+      kit: {},
       says: 'The original file of a picture on the board, in base64 as "data", with its size in dots, its description and the part that shows if it is cropped. It can have up to 2 MB, so ask for it only when you need the file itself. To see a picture use look_at_board with its ID, which is much shorter.',
       reads: true,
       method: 'GET',

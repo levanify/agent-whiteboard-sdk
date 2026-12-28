@@ -422,7 +422,8 @@ test('an agent works through its key, is named, and is held to the same rules', 
     return { failed: result.isError === true, text: result.content[0].text as string }
   }
   expect((await app.request('/mcp', { method: 'POST' })).status).toBe(401)
-  const { revision } = JSON.parse((await call('read_board', { board })).text)
+  const { revision, mayEdit } = JSON.parse((await call('read_board', { board })).text)
+  expect(mayEdit).toBe(true)
   const done = await call('edit_board', { board, revision, says: 'Start a plan', edits: [box, { edit: 'nonsense' }] })
   expect(done).toMatchObject({ failed: true })
   const { made } = JSON.parse((await call('edit_board', { board, revision, says: 'Start a plan', edits: [box] })).text)

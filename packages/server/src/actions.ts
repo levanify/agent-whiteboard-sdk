@@ -165,6 +165,7 @@ export const actions: readonly Action[] = [
       return {
         title: boards.about(board).title,
         yourRole: role,
+        mayEdit: actor.mayEdit && (role === 'editor' || role === 'owner'),
         revision,
         people: boards.members(board).map(({ id, name }) => ({ id, name })),
         frames,

@@ -38,7 +38,7 @@ const frameIds = z.array(z.string()).min(1).max(500)
 const title = z.string().trim().min(1).max(200)
 const changeId = z
   .string()
-  .min(8)
+  .min(1)
   .max(100)
   .optional()
   .describe(
@@ -577,7 +577,7 @@ export const actions: readonly Action[] = [
     {
       name: 'look_at_board',
       kit: {},
-      says: 'See the board as people see it: a PNG picture of all of it, of one region or of some frames with what is around them. Look before you change much, and again after. The text beside it has the region and the scale: a point in the picture is at region.x + x / scale, region.y + y / scale on the board.',
+      says: 'See the board as people see it: a PNG picture of all of it, of one region or of some frames with what is around them. Look before you change much, and again after. size is the most pixels on the longer side, 2400 at most. The text beside it has the region and the scale: a point in the picture is at region.x + x / scale, region.y + y / scale on the board.',
       reads: true,
       method: 'GET',
       path: '/boards/:board/picture',

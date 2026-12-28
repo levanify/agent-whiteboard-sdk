@@ -222,9 +222,9 @@ export const actions: readonly Action[] = [
     },
     { names: z.array(z.string()).max(40).optional() },
     (_parts, _actor, { names }) => {
-      const unknown = names?.find((name) => boardType.edits.every((edit) => edit.name !== name))
-      if (unknown !== undefined)
-        return refuse('not_there', `There is no edit ${unknown}. Call this without names to see them all`)
+      const unknown = (names ?? []).filter((name) => boardType.edits.every((edit) => edit.name !== name))
+      if (unknown.length > 0 && unknown.length === names?.length)
+        return refuse('not_there', `There is no edit ${unknown.join(' or ')}. Call this without names to see them all`)
       return {
         edits: boardType.edits
           .filter((edit) => names === undefined || names.includes(edit.name))
@@ -236,6 +236,7 @@ export const actions: readonly Action[] = [
               ? {}
               : { input: z.toJSONSchema(edit.input, { io: 'input', unrepresentable: 'any' }) }),
           })),
+        ...(unknown.length === 0 ? {} : { unknown }),
       }
     },
   ),

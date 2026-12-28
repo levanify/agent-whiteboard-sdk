@@ -15,7 +15,7 @@ export const addChart = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'addChart',
   role: 'editor',
-  says: 'Add a chart that follows a table: when a cell changes, the chart does too. Columns go by their IDs, which read_board shows',
+  says: 'Add a chart that follows a table: when a cell changes, the chart does too. Columns go by their IDs, which read_board shows. It draws every row, also one with totals, so keep totals out of its columns',
   stored: create.refine(({ item }) => item.chart !== undefined, 'Name the table of the chart'),
   input: record({
     id: ownId,

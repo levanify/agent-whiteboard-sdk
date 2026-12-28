@@ -1,6 +1,7 @@
 import { isRefusal, type Refusal, refuse } from '@agent-whiteboard/engine'
 import { z } from 'zod'
 import type { Parts } from './http.ts'
+import type { ForKit } from './kit.ts'
 import type { Picture } from './looks.ts'
 import { type Actor, mayOnlyRead } from './people.ts'
 
@@ -29,6 +30,8 @@ export interface Action {
   readonly loses?: true
   /** It is not about what is on the board, so people there do not see the agent come. */
   readonly unseen?: true
+  /** Agent Kit offers it too. */
+  readonly kit?: ForKit
   readonly input: z.ZodObject
   readonly run: (parts: Parts, actor: Actor, input: unknown) => Result | Promise<Result>
 }

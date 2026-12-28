@@ -820,7 +820,7 @@ test('an agent draws a process, looks at it, checks it and puts right what is wr
   expect(await call('check_board', { board })).toMatchObject({ findings: [], count: 0, revision: 3 })
   const seen = async () => (await call('read_board', { board, ids: ['b_order', 'b_credit', 'b_pick'] })).frames
   const after = await seen()
-  await call('undo_change', { board, change })
+  expect(await call('undo_change', { board, change, changeId: 'S4undo' })).toMatchObject({ change: expect.any(String) })
   expect(await seen()).not.toEqual(after)
 })
 

@@ -1,6 +1,6 @@
 import { atLeast, board as boardType, type Role, refuse, roles } from '@agent-whiteboard/engine'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { actions } from './actions.ts'
+import { type ActionName, actions } from './actions.ts'
 import { crew, said } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 import { statusOf } from './refusals.ts'
@@ -79,7 +79,7 @@ const routes: Readonly<Record<string, Rule>> = {
   'DELETE /api/boards/:id/private-note/:note': ['editor'],
 }
 /** The same for agents, who act for a person with one of these roles. */
-const tools: Readonly<Record<string, Rule>> = {
+const tools: Readonly<Record<ActionName, Rule>> = {
   list_boards: ['person'],
   create_board: ['person', () => ({ title: 'New' })],
   read_board: ['viewer'],
@@ -260,7 +260,6 @@ const served = [...new Set(app.routes.map(({ method, path }) => `${method} ${pat
 test('every route, every action and every edit has a rule about who may use it', () => {
   const agents = actions.map(({ method, path }) => `${method} /v1${path}`)
   expect(served.filter((route) => !agents.includes(route)).toSorted()).toEqual(Object.keys(routes).toSorted())
-  expect(actions.map(({ name }) => name).toSorted()).toEqual(Object.keys(tools).toSorted())
   const open = boardType.edits.flatMap(({ name }) => (boardType.listed(name)?.role === 'editor' ? [] : [name]))
   expect(open.toSorted()).toEqual(forCommenters.toSorted())
 })
@@ -308,7 +307,7 @@ test.each(['HTTP', 'MCP'])(
   async (way) => {
     for (const { name, method, path, reads, isTool } of actions) {
       if (way === 'MCP' && isTool === false) continue
-      const [needs, body] = tools[name] ?? ['nobody']
+      const [needs, body] = tools[name]
       const where = await place(),
         inPath = Object.fromEntries(
           path.split('/').flatMap((part) => (part.startsWith(':') ? [[part.slice(1), filled(part, where)]] : [])),

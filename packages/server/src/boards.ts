@@ -92,6 +92,7 @@ function tooHeavy({ letters, work }: Weight, most: number, before: Weight = { le
       )
     : undefined
 }
+const connectionOf = (actor: Actor) => (actor.via === 'agent' ? actor.identity.agent.id : null)
 const notThere = () => refuse('not_there', 'There is no such board, or you have no access to it')
 
 export class Boards {
@@ -585,7 +586,7 @@ export class Boards {
           changeId,
         )
         if (before !== undefined) {
-          if (before['agent'] != null && before['agent'] !== actor.connection)
+          if (before['agent'] != null && before['agent'] !== connectionOf(actor))
             return refuse('invalid', 'Use a new changeId for this connection')
           const change = changeIn(before),
             { asked: then = asked } = z
@@ -634,8 +635,8 @@ export class Boards {
           'INSERT INTO board_outcomes VALUES(?,?,?,?,?,?)',
           board,
           revision,
-          actor.connection ?? null,
-          actor.trace ?? null,
+          connectionOf(actor),
+          actor.via === 'agent' ? actor.trace : null,
           actor.via,
           at,
         )

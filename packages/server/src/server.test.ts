@@ -246,7 +246,7 @@ test('boards survive a restart, and an earlier version can be brought back and u
     await copy.edit(box)
     const [frame] = copy.frames
     for (let x = 1; x <= 60; x++) await copy.edit({ edit: 'moveFrame', id: frame.id, x, y: 0 })
-    before.close()
+    await before.close()
 
     const again = new Browser(start(file).app)
     again.cookie = ann.cookie

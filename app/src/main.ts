@@ -74,8 +74,7 @@ server.listen(port, host, () => {
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, () => {
     server.close(() => {
-      close()
-      process.exit(0)
+      void close().finally(() => process.exit(0))
     })
     server.closeAllConnections()
   })

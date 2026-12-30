@@ -328,7 +328,7 @@ test('ballots are still there after a restart', async () => {
     const ann = new Browser(first.app)
     const board = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
     await (await agentOf(ann))('POST', `/boards/${board}/edits`, batch(0, box('b_1')))
-    first.close()
+    await first.close()
 
     const again = new Browser(start(file), ann.who)
     await again.send('POST', `/api/boards/${board}/vote`, { frames: ['b_1'], each: 1 })
@@ -672,7 +672,7 @@ test('private notes are still there after a restart, and go along with no copy, 
     path = `/api/boards/${board}`,
     round = await roundIn({ ann, path })
   await ann.send('POST', `${path}/private-note`, noteOf(round, 'b_ann', 'Pear'))
-  first.close()
+  await first.close()
 
   const again = new Browser(start(file), ann.who)
   const line = await again.open(board)

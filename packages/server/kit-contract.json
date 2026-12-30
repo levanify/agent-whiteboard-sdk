@@ -1,0 +1,66 @@
+{
+  "board_history": {
+    "version": 1,
+    "shape": "a9b6229e155068f6"
+  },
+  "check_board": {
+    "version": 1,
+    "shape": "e59e2cea1a2e569c"
+  },
+  "compare_versions": {
+    "version": 1,
+    "shape": "377e5fcf6cb255e7"
+  },
+  "create_board": {
+    "version": 1,
+    "shape": "bfde123a0270a9e8"
+  },
+  "edit_board": {
+    "version": 1,
+    "shape": "6df1d1336e5397e1"
+  },
+  "list_boards": {
+    "version": 1,
+    "shape": "6d973509f1342c68"
+  },
+  "list_comments": {
+    "version": 1,
+    "shape": "65a23ea0613e4c46"
+  },
+  "list_edits": {
+    "version": 1,
+    "shape": "dbd06db7bebdf1c0"
+  },
+  "list_versions": {
+    "version": 1,
+    "shape": "66bb76a83b69ed1a"
+  },
+  "look_at_board": {
+    "version": 1,
+    "shape": "6f8b4f40ab51fcaa"
+  },
+  "plan_layout": {
+    "version": 1,
+    "shape": "940ed618e9c62461"
+  },
+  "read_board": {
+    "version": 1,
+    "shape": "b0c88d1d1fc634cc"
+  },
+  "read_object": {
+    "version": 1,
+    "shape": "9055b25b5d3cd5dd"
+  },
+  "read_picture": {
+    "version": 1,
+    "shape": "1cb55ef1bd4f6ab2"
+  },
+  "undo_change": {
+    "version": 1,
+    "shape": "6cc95f3daea680db"
+  },
+  "upload_picture": {
+    "version": 1,
+    "shape": "d7bc59612f9511b6"
+  }
+}

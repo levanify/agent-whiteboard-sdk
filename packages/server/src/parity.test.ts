@@ -134,7 +134,7 @@ const { app, close } = createWhiteboard({
   people: crew('http://localhost:4400').people,
 })
 afterAll(close)
-const names = actions.map(({ name }) => name),
+const names: readonly string[] = actions.map(({ name }) => name),
   named = (table: Table) =>
     Object.values(table).flatMap((one) => (typeof one === 'object' && 'except' in one ? [] : one))
 

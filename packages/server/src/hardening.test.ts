@@ -10,7 +10,7 @@ import {
 import { afterEach, expect, test } from 'vitest'
 import type { z } from 'zod'
 import { Boards } from './boards.ts'
-import { crew, said } from './crew.ts'
+import { agentFor, crew, said } from './crew.ts'
 import { Crowd } from './crowd.ts'
 import { createWhiteboard } from './index.ts'
 import { Line } from './line.ts'
@@ -451,7 +451,7 @@ test('a page that is not ours cannot save a link that runs a program', async () 
 
 test('an agent cannot sign a frame with the name of somebody else either', async () => {
   const { boards, id, ann } = await pair(),
-    agent: Actor = { ...ann, via: 'agent' }
+    agent = agentFor(ann)
   for (const { name } of boardType.edits) {
     const example = boardType.listed(name)?.example,
       signed = Object.assign({ edit: name }, example, { noteOwner: 'u_bob' }) as RawEdit

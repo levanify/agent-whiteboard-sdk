@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { AccessError, answerSharing, type People } from '@agent-access/client'
+import { AccessError, answerSharing, type People, traceOf } from '@agent-access/client'
 import {
   boardFileLimit,
   fontFiles,
@@ -25,7 +25,7 @@ import type { Rooms } from './live.ts'
 import type { Looks } from './looks.ts'
 import { handleMcp } from './mcp.ts'
 import type { Meetings } from './meetings.ts'
-import { type Actor, agentOf, personOf } from './people.ts'
+import { type Actor, agentIn, agentOf, personOf } from './people.ts'
 import { fontAt } from './picture.ts'
 import type { Previews } from './previews.ts'
 import { statusOf } from './refusals.ts'
@@ -141,12 +141,7 @@ export function createApp(parts: Parts): Hono<Env> {
       })
     }
     return agent.scopes.includes('read')
-      ? {
-          ...agentOf(agent),
-          ...(/^[a-f0-9-]{36}$/i.test(c.req.header('x-kit-trace') ?? '')
-            ? { trace: String(c.req.header('x-kit-trace')) }
-            : {}),
-        }
+      ? agentOf(agent, traceOf(c.req.raw))
       : c.json({ refused: 'not_allowed', message: 'This agent may not read boards. Connect it again and let it' }, 403)
   }
   app.use(async (c, next) => {
@@ -169,7 +164,7 @@ export function createApp(parts: Parts): Hono<Env> {
       }
     })
   })
-  app.all('/mcp', (c) => handleMcp(parts, c.req.raw, c.get('actor')))
+  app.all('/mcp', (c) => handleMcp(parts, c.req.raw, agentIn(c.get('actor'))))
   app.route('/v1', apiFor(parts))
   app.get('/fonts/:file', async (c) => {
     const file = c.req.param('file')

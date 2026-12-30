@@ -143,9 +143,9 @@ beforeEach(async () => {
   vi.stubGlobal('EventSource', Line)
   signIn('ann')
 })
-afterEach(() => {
+afterEach(async () => {
   for (const live of open.splice(0)) live.close()
-  whiteboard.close()
+  await whiteboard.close()
   vi.unstubAllGlobals()
 })
 

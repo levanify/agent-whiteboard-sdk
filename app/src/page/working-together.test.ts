@@ -70,9 +70,9 @@ beforeEach(() => {
   vi.stubGlobal('fetch', reach)
   vi.stubGlobal('EventSource', Line)
 })
-afterEach(() => {
+afterEach(async () => {
   for (const close of closing.splice(0)) close()
-  site.close()
+  await site.close()
   vi.unstubAllGlobals()
   for (const one of [cookies, slow, offline]) one.clear()
 })

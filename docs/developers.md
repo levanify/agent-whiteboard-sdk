@@ -1,7 +1,7 @@
 # For developers
 
 The packages are not on npm yet. Use them from a checkout of this repository. They are TypeScript
-files that Node 22.19 runs as they are.
+files that Node 26 runs as they are.
 
 | | |
 | --- | --- |

@@ -12,8 +12,8 @@ importers:
         specifier: 2.6.12
         version: 2.6.12
       '@types/node':
-        specifier: ^22.10.0
-        version: 22.20.8
+        specifier: ^26.6.12
+        version: 26.6.12
       '@types/react':
         specifier: ^19.0.0
         version: 19.3.4
@@ -25,13 +25,13 @@ importers:
         version: 7.1.2
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
 
   app:
     dependencies:
       '@agent-access/client':
-        specifier: file:../vendor/agent-access-client-0.2.3.tgz
-        version: file:vendor/agent-access-client-0.2.3.tgz
+        specifier: file:../vendor/agent-access-client-0.3.0.tgz
+        version: file:vendor/agent-access-client-0.3.0.tgz
       '@agent-whiteboard/engine':
         specifier: workspace:*
         version: link:../packages/engine
@@ -65,16 +65,16 @@ importers:
         version: 8.1.8
       '@rolldown/plugin-babel':
         specifier: 0.3.2
-        version: 0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+        version: 0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
       '@vitejs/plugin-react':
         specifier: 6.3.1
-        version: 6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+        version: 6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
       babel-plugin-react-compiler:
         specifier: 1.0.0
         version: 1.0.0
       vite:
         specifier: 8.4.4
-        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+        version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
 
   packages/engine:
     dependencies:
@@ -106,8 +106,11 @@ importers:
   packages/server:
     dependencies:
       '@agent-access/client':
-        specifier: file:../../vendor/agent-access-client-0.2.3.tgz
-        version: file:vendor/agent-access-client-0.2.3.tgz
+        specifier: file:../../vendor/agent-access-client-0.3.0.tgz
+        version: file:vendor/agent-access-client-0.3.0.tgz
+      '@agent-kit/product':
+        specifier: file:../../vendor/agent-kit-product-0.1.0.tgz
+        version: file:vendor/agent-kit-product-0.1.0.tgz
       '@agent-whiteboard/engine':
         specifier: workspace:*
         version: link:../engine
@@ -136,9 +139,13 @@ importers:
 
 packages:
 
-  '@agent-access/client@file:vendor/agent-access-client-0.2.3.tgz':
-    resolution: {integrity: sha512-bXK1iqMDbtQCNovKr6HVo/53lC4AciLyUbKswo+MqPQ5ifF4rgOFeYHsTmtvv+tE6HAkDcPKzxGIejU9cBfMjQ==, tarball: file:vendor/agent-access-client-0.2.3.tgz}
-    version: 0.2.3
+  '@agent-access/client@file:vendor/agent-access-client-0.3.0.tgz':
+    resolution: {integrity: sha512-qJ5TNheuHs1rmib6an8eCg3y1rZ5dw9EuTrv5vFt/XrOhdWsSUCDt1XcIXjOGtkW69dRtWqDmOFsAOssyb4+2w==, tarball: file:vendor/agent-access-client-0.3.0.tgz}
+    version: 0.3.0
+
+  '@agent-kit/product@file:vendor/agent-kit-product-0.1.0.tgz':
+    resolution: {integrity: sha512-5lKfGKki9/hUtXBfik5F4czgtUWhH3dhGhXKd/CxpOH/SaseW5DOGaGf8c+CiYm6B492Io3/ks89dX4UCF2z+g==, tarball: file:vendor/agent-kit-product-0.1.0.tgz}
+    version: 0.1.0
 
   '@babel/code-frame@8.1.8':
     resolution: {integrity: sha512-hGrKOLATDcAKhbZEZOvVCXmdPaDKNoD415hYBRtZ8uzfDmibQ9kYYOnemmQ/jQMrcocBrZc2cXuSyEjQB3+6nw==}
@@ -671,8 +678,8 @@ packages:
   '@types/jsesc@3.0.3':
     resolution: {integrity: sha512-YZZ9ZOAiiSVC6KApWd/fTCDTdTOOMiRU4Lq3/VSmXNPse8IvCVOn5kYRRLu900Ub1lTPurVZFI5unEqLDJR7wg==}
 
-  '@types/node@22.20.8':
-    resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -1167,8 +1174,8 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
-  undici-types@6.21.0:
-    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   unicode-trie@3.0.0:
     resolution: {integrity: sha512-Cy+7EIpopVQ7ZCVZ8dFo1fmTk1lHMNxY62SeEhxsVEmISZEryEGgKSLzz6z6pquJXXopamfpi2AzsDCJ7KmAOA==}
@@ -1329,7 +1336,9 @@ packages:
 
 snapshots:
 
-  '@agent-access/client@file:vendor/agent-access-client-0.2.3.tgz': {}
+  '@agent-access/client@file:vendor/agent-access-client-0.3.0.tgz': {}
+
+  '@agent-kit/product@file:vendor/agent-kit-product-0.1.0.tgz': {}
 
   '@babel/code-frame@8.1.8':
     dependencies:
@@ -1683,14 +1692,14 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.5.1':
     optional: true
 
-  '@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))':
+  '@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))':
     dependencies:
       '@babel/core': 8.1.8
       artichokie: 0.4.6
       picomatch: 4.0.7
       rolldown: 1.5.1
     optionalDependencies:
-      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
 
   '@rolldown/pluginutils@1.1.2': {}
 
@@ -1709,9 +1718,9 @@ snapshots:
 
   '@types/jsesc@3.0.3': {}
 
-  '@types/node@22.20.8':
+  '@types/node@26.6.12':
     dependencies:
-      undici-types: 6.21.0
+      undici-types: 8.9.0
 
   '@types/react-dom@19.3.0(@types/react@19.3.4)':
     dependencies:
@@ -1784,22 +1793,22 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
-  '@vitejs/plugin-react@6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))':
+  '@vitejs/plugin-react@6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
     optionalDependencies:
-      '@rolldown/plugin-babel': 0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      '@rolldown/plugin-babel': 0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
       babel-plugin-react-compiler: 1.0.0
 
-  '@vitest/mocker@5.1.2(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))':
+  '@vitest/mocker@5.1.2(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.3
     optionalDependencies:
-      vite: 8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
 
   '@vitest/spy@5.1.2': {}
 
@@ -2104,7 +2113,7 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.1.2
       '@typescript/typescript-win32-x64': 7.1.2
 
-  undici-types@6.21.0: {}
+  undici-types@8.9.0: {}
 
   unicode-trie@3.0.0:
     dependencies:
@@ -2118,7 +2127,7 @@ snapshots:
 
   verkit@0.5.0: {}
 
-  vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16):
+  vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2126,13 +2135,13 @@ snapshots:
       rolldown: 1.5.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
       esbuild: 0.28.2
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
       tsx: 4.23.16
 
-  vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16):
+  vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2140,16 +2149,16 @@ snapshots:
       rolldown: 1.5.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
       esbuild: 0.28.2
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
       tsx: 4.23.16
 
-  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      '@vitest/mocker': 5.1.2(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -2160,11 +2169,11 @@ snapshots:
       tinybench: 6.2.6
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
-      vite: 8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
-      '@types/node': 22.20.8
+      '@types/node': 26.6.12
     transitivePeerDependencies:
       - msw
 

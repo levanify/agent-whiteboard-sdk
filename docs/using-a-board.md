@@ -272,8 +272,10 @@ totals before the vote is closed.
 **Private notes.** An editor turns them on. New notes can then be read only by the person who writes
 them. Others see that there is a note, and whose. "Reveal to everybody" puts all of them on the
 board in one step. Until then their words are in no version, file or export, and agents never get
-them. Two things to know:
+them. Three things to know:
 
+- A note whose writer may no longer write here is left out. It is kept, and comes with a later round once
+  they may write again.
 - `Enter` and `Escape` both keep a private note, as on any other note. An empty one goes away.
 - Only new notes are private, also those you paste as text. Copies of what is on the board and
   templates are seen by everybody at once.

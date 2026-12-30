@@ -132,6 +132,7 @@ async function display(snapshot) {
     )
   }
   function drag(e, onMove, onEnd) {
+    if (e.button !== 0) return // The menu of the right button may keep the end of it to itself.
     e.preventDefault()
     // Until it ends `watch` only reads, because drawing would take away what is being dragged.
     dirty = true

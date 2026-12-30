@@ -304,7 +304,8 @@
       "packages/server/src/private-notes-together.test.ts: there is an end to how many private notes there are and how long they get"
     ],
     "POST /api/boards/:id/round/:round/reveal": [
-      "packages/server/src/private-notes-together.test.ts: a second reveal and a note that comes too late are refused, and nothing is there twice"
+      "packages/server/src/private-notes-together.test.ts: a second reveal and a note that comes too late are refused, and nothing is there twice",
+      "packages/server/src/private-notes-together.test.ts: no note is lost when Agent Access cannot say whether its writer may still write"
     ],
     "POST /api/boards/:id/sharing": [
       "packages/server/src/page-asks.test.ts: an owner sees with whom a board is shared, and no longer whoever was taken off it",
@@ -1317,7 +1318,9 @@
     "read_board": [
       "packages/server/src/panel.test.ts: a chat finds the panel where read_board says that it is",
       "packages/server/src/panel.test.ts: changes text and undoes it on the real server, and shows its picture",
-      "packages/server/src/panel.test.ts: moves a frame with the keyboard and by dragging it"
+      "packages/server/src/panel.test.ts: moves a frame with the keyboard and by dragging it",
+      "packages/server/src/panel.test.ts: what somebody typed stays with its frame until they save it or discard it",
+      "packages/server/src/panel.test.ts: follows others while a text is not saved, and does not write over theirs"
     ]
   }
 }

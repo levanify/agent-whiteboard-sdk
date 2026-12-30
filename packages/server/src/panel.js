@@ -6,21 +6,56 @@ let state,
   after = 0,
   lastChange,
   canvas
+/**
+ * What somebody typed as the text of a frame, by its ID, and the revision that they saw then. Only saving it or
+ * discarding it takes it away, whatever is drawn meanwhile.
+ */
+const drafts = new Map()
 const board = () => ({ board: args.board })
 const read = () => data('read_board', { ...args, after })
 async function refresh() {
   await display(await read())
 }
-async function update(change, says) {
-  const result = await edit('edit_board', { ...board(), revision: state.revision, edits: [change], says }, read)
+async function update(change, says, { revision = state.revision, saved } = {}) {
+  const result = await edit('edit_board', { ...board(), revision, edits: [change], says }, read)
   lastChange = result.change
-  dirty = false
+  drafts.delete(saved)
   await refresh()
+}
+async function saveText(id) {
+  const typed = drafts.get(id)
+  if (!typed) return say('This text is saved')
+  try {
+    await update({ edit: 'renameFrame', id, label: typed.text }, 'Changed frame text', {
+      revision: typed.revision,
+      saved: id,
+    })
+  } catch (e) {
+    // Somebody else may have changed it. That is in sight after this, so whoever saves again means it.
+    if (e.kind === 'refused' && !blank) {
+      await refresh()
+      typed.revision = state.revision
+    }
+    throw e
+  }
+}
+const notSaved = (text) => {
+  const shown = node('p', `Not saved: ${text}`)
+  shown.style.whiteSpace = 'pre-wrap'
+  return shown
+}
+/** Runs this and gives the focus back to the frame that had it, because drawing makes all of them anew. */
+async function onFrame(fn) {
+  const id = document.activeElement?.dataset.frame
+  await run(fn)
+  if (id && document.hasFocus() && !work.contains(document.activeElement))
+    canvas.querySelector(`[data-frame="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
 }
 async function display(snapshot) {
   state = snapshot
   const writable = state.mayEdit && args.version == null
   heading.textContent = state.title
+  for (const { id, label } of state.frames) if (drafts.get(id)?.text === label) drafts.delete(id)
   const editor = node('div')
   canvas = node('div')
   canvas.id = 'canvas'
@@ -61,6 +96,17 @@ async function display(snapshot) {
     place()
     const frame = activeFrame()
     editor.replaceChildren()
+    for (const [other, { text }] of drafts)
+      if (!writable || other !== frame?.id)
+        editor.append(
+          row(
+            notSaved(text),
+            button('Discard', () => {
+              drafts.delete(other)
+              choose(selected)
+            }),
+          ),
+        )
     if (!frame) return
     context({
       product: 'whiteboard',
@@ -69,15 +115,19 @@ async function display(snapshot) {
       revision: state.revision,
     })
     if (!writable) return
-    const label = draft('Frame text', frame.label || '')
-    editor.append(
+    const field = node('textarea')
+    field.setAttribute('aria-label', 'Frame text')
+    field.placeholder = 'Frame text'
+    field.value = drafts.get(id)?.text ?? frame.label ?? ''
+    field.oninput = () => {
+      const { revision } = drafts.get(id) ?? state
+      if (field.value === (frame.label ?? '')) drafts.delete(id)
+      else drafts.set(id, { text: field.value, revision })
+    }
+    editor.prepend(
       row(
-        label,
-        button(
-          'Save text',
-          () => update({ edit: 'renameFrame', id, label: label.value }, 'Changed frame text'),
-          'main',
-        ),
+        field,
+        button('Save text', () => saveText(id), 'main'),
       ),
     )
   }
@@ -88,6 +138,7 @@ async function display(snapshot) {
     el.onpointermove = (move) => onMove(move.clientX - e.clientX, move.clientY - e.clientY)
     el.onpointercancel = () => {
       el.onpointermove = null
+      el.style.transform = ''
       place()
     }
     el.onpointerup = (up) => {
@@ -108,12 +159,13 @@ async function display(snapshot) {
   for (const f of state.frames) {
     if (f.outOfSight) continue
     const element = node('button', f.label || 'Frame')
+    element.dataset.frame = f.id
     element.setAttribute('aria-label', `Frame ${f.label || f.id}`)
     element.onkeydown = (e) => {
       if (e.key === 'Enter' || e.key === ' ') choose(f.id)
       if (writable && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
         e.preventDefault()
-        run(() =>
+        void onFrame(() =>
           update(
             {
               edit: 'moveFrame',
@@ -204,7 +256,7 @@ async function display(snapshot) {
   draw(controls, editor, canvas)
   say('Revision ' + state.revision + ' · ' + state.yourRole + (writable ? ' · Drag a frame or select it to edit.' : ''))
   place()
-  if (selected) choose(selected)
+  choose(selected)
   if (!shapes.size && !state.connectors.length) return
   // The frames can be used without the picture, so only lost access counts here.
   const drawn = await look('look_at_board', {
@@ -232,11 +284,12 @@ async function display(snapshot) {
     picture.src = `data:image/png;base64,${image.data}`
   }
 }
-boot(async (text) => {
-  after = args.after ?? 0
-  await display(JSON.parse(text))
-  if (args.version == null)
-    watch(read, async (now) => {
+boot(
+  async (text) => {
+    after = args.after ?? 0
+    await display(JSON.parse(text))
+    if (args.version != null) return
+    const follow = async (now) => {
       if (
         blank ||
         stale ||
@@ -245,5 +298,15 @@ boot(async (text) => {
         now.yourRole !== state.yourRole
       )
         await display(now)
-    })
-}, refresh)
+    }
+    watch(async () => {
+      const before = state,
+        now = await read()
+      // `watch` shows nothing while the focus is in here. On a frame nobody is typing, so it can go on.
+      if (!busy && state === before && document.activeElement?.dataset.frame) void onFrame(() => follow(now))
+      return now
+    }, follow)
+  },
+  refresh,
+  () => work.append(...Array.from(drafts.values(), ({ text }) => notSaved(text))),
+)

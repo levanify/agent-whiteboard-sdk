@@ -1,9 +1,9 @@
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 
 /** Databases from before version 0.3 had accounts of their own, and nobody in them is anybody here. */
-const first = 7
+export const first = 7
 /** Each step runs once, in order. Add a step at the end; never change one that has been released. */
-const steps = [
+export const steps = [
   // People are known elsewhere. Here they are only ids. A board without an organization belongs to one person alone.
   `CREATE TABLE boards (id TEXT PRIMARY KEY, organization TEXT, title TEXT NOT NULL, revision INTEGER NOT NULL, snapshot BLOB NOT NULL, snapshot_at INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, deleted TEXT) STRICT;
    CREATE TABLE shares (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, principal TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (board, principal)) STRICT;

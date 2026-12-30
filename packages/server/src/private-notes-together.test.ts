@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { AccessError } from '@agent-access/client'
 import { board as boardType, type Role } from '@agent-whiteboard/engine'
 import { expect, test } from 'vitest'
 import { createWhiteboard } from './index.ts'
@@ -142,6 +143,40 @@ test('whoever loses access takes their private notes along, and whoever only lea
   await ann.send('POST', `${path}/round/${round}/reveal`)
   expect(await labelsOn(ann, path)).toEqual(['Plum', 'Lime'])
   expect(JSON.stringify(line.heard)).not.toContain('Kiwi')
+})
+test('no note is lost when Agent Access cannot say whether its writer may still write', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'private-')),
+    file = join(folder, 'boards.db'),
+    first = createWhiteboard({ database: file, origin, people: staff.people }),
+    ann = new Browser(first.app),
+    ben = new Browser(first.app, staff.join('Ben'))
+  const { id: board } = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body,
+    path = `/api/boards/${board}`,
+    round = await roundIn({ ann, path })
+  await staff.share(first.app, ann.cookie, board, ben.who, 'editor')
+  await ann.send('POST', `${path}/private-note`, noteOf(round, 'b_ann', 'Pear'))
+  await ben.send('POST', `${path}/private-note`, noteOf(round, 'b_ben', 'Plum'))
+  await first.close()
+
+  let isAway = true
+  const { people } = staff,
+    call: typeof people.call = (name, asked) =>
+      isAway && name === 'members'
+        ? Promise.reject(new AccessError('upstream', 'Nobody there'))
+        : people.call(name, asked),
+    second = createWhiteboard({ database: file, origin, people: { ...people, call } }),
+    again = new Browser(second.app, ann.who)
+  const refused = await again.send('POST', `${path}/round/${round}/reveal`)
+  expect([refused.status, refused.body]).toEqual([
+    502,
+    { refused: 'upstream', message: expect.stringMatching(/Try again soon.*still private/) },
+  ])
+  expect(await labelsOn(again, path)).toEqual([])
+  isAway = false
+  expect((await again.send('POST', `${path}/round/${round}/reveal`)).status).toBe(200)
+  expect(await labelsOn(again, path)).toEqual(['Pear', 'Plum'])
+  await second.close()
+  rmSync(folder, { recursive: true })
 })
 test('private notes are still there after a restart, and go along with no copy, export or deleted board', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'private-')),

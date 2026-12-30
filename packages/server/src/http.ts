@@ -150,12 +150,13 @@ export function createApp(parts: Parts): Hono<Env> {
     const actor = await whoAsks(c)
     if (actor instanceof Response) return actor
     c.set('actor', actor)
-    if (c.req.method === 'GET') return next()
+    if (c.req.method === 'GET' || c.req.method === 'HEAD') return next()
     return (c.req.path === '/api/board-files' ? boardFile : usual)(c, async () => {
       if (isForAgents(c.req.path)) return next()
       // It may have taken a while to arrive, and its person may have signed out since.
       const body = await c.req.raw.arrayBuffer()
-      c.req.raw = new Request(c.req.raw, { body: body.byteLength === 0 ? null : body })
+      // An empty body is a body too. Without one, Node's server does not let a request that was read be made again.
+      c.req.raw = new Request(c.req.raw, { body })
       const still = await whoAsks(c)
       if (still instanceof Response) c.res = still
       else {

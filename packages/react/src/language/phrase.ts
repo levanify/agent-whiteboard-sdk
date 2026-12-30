@@ -5,7 +5,10 @@ export type Value = string | number
 type Given<Text extends string, Kind> = [Names<Text>] extends [never]
   ? []
   : [values: Readonly<Record<Names<Text>, Kind>> & { readonly count?: number }]
-export type Fill<Kind> = <const Text extends string>(english: Text, ...values: Given<Text, Kind>) => string
+export type Fill<Kind, Whole = string> = <const Text extends string>(
+  english: Text,
+  ...values: Given<Text, Kind>
+) => Whole
 
 const kept = <T>(make: (locale: string) => T) => {
   const made = new Map<string, T>()

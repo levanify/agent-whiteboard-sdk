@@ -133,15 +133,19 @@ async function display(snapshot) {
   }
   function drag(e, onMove, onEnd) {
     e.preventDefault()
+    // Until it ends `watch` only reads, because drawing would take away what is being dragged.
+    dirty = true
     const el = e.currentTarget
     el.setPointerCapture(e.pointerId)
     el.onpointermove = (move) => onMove(move.clientX - e.clientX, move.clientY - e.clientY)
     el.onpointercancel = () => {
+      dirty = false
       el.onpointermove = null
       el.style.transform = ''
       place()
     }
     el.onpointerup = (up) => {
+      dirty = false
       el.onpointermove = null
       onEnd?.(up.clientX - e.clientX, up.clientY - e.clientY)
     }
@@ -303,7 +307,7 @@ boot(
       const before = state,
         now = await read()
       // `watch` shows nothing while the focus is in here. On a frame nobody is typing, so it can go on.
-      if (!busy && state === before && document.activeElement?.dataset.frame) void onFrame(() => follow(now))
+      if (!busy && !dirty && state === before && document.activeElement?.dataset.frame) void onFrame(() => follow(now))
       return now
     }, follow)
   },

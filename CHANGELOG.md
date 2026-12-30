@@ -8,6 +8,11 @@
 - Fixed: the label of a line that turns no longer lies on the frame beside it when the gap between the frames has room.
 - Fixed: private notes of others were lost when somebody revealed them while Agent Access could not be reached. The
   reveal is refused then, with 502 and the reason `upstream`, and the notes stay private until it works.
+- Fixed: with people from an app of your own, private notes were lost when their writer had left before the reveal. They
+  are revealed now if the board is still shared with what let the writer in.
+- A reveal deletes no note that it did not put on the board. The note of somebody who may no longer write stays hidden,
+  and is back while private notes are on if they are let in again.
+- The database gets two new columns when the server starts. An older version cannot open it after that, so copy it first.
 - Fixed: an undo of several steps that was refused changed which frame is in front, until the server started again.
 - The board panel for chats comes from here now, and `read_board` opens it. Agent Kit no longer has a copy.
 - Agent Access 0.3 hears what agents did: which action, on which board and how it ended. It never hears what somebody

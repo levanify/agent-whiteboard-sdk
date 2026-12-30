@@ -34,7 +34,7 @@ async function round(mostWeight?: number) {
     store.together(() => {
       for (let at = 0; at < count; at++)
         store.run(
-          'INSERT INTO drafts VALUES (?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO drafts (id, board, person, by_name, words, x, y) VALUES (?, ?, ?, ?, ?, ?, ?)',
           `b_${at}`,
           id,
           ann.person.id,

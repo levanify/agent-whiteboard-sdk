@@ -27,6 +27,9 @@ export const steps = [
   `CREATE TABLE board_outcomes (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE,
     revision INTEGER NOT NULL,connection TEXT,trace TEXT,via TEXT NOT NULL,at TEXT NOT NULL,
     PRIMARY KEY(board,revision)) STRICT;`,
+  // A round that is over stays as long as it has notes that were not revealed. `writer` is what let them in, as JSON.
+  `ALTER TABLE rounds ADD COLUMN is_over INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE drafts ADD COLUMN writer TEXT;`,
 ]
 
 type Row = Record<string, SQLOutputValue>

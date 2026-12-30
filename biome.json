@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/*.md"]
+    "includes": ["**", "!**/dist", "!**/vendor", "!**/*.md", "!scripts/standard.mjs"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -17,11 +17,14 @@
     "rules": {
       "nursery": {
         "noFloatingPromises": "error",
-        "noMisusedPromises": "error"
+        "noMisusedPromises": "error",
+        "useExhaustiveSwitchCases": "error"
       },
       "suspicious": {
         "noImportCycles": "error",
-        "noArrayIndexKey": "off"
+        "noArrayIndexKey": "off",
+        "noExplicitAny": "error",
+        "noTemplateCurlyInString": "off"
       },
       "correctness": {
         "useImportExtensions": {
@@ -29,7 +32,9 @@
           "options": {
             "forceJsExtensions": false
           }
-        }
+        },
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
       },
       "a11y": {
         "useValidAnchor": "off",
@@ -40,6 +45,32 @@
         "noInteractiveElementToNoninteractiveRole": "off",
         "noAutofocus": "off",
         "noLabelWithoutControl": "off"
+      },
+      "complexity": {
+        "useLiteralKeys": "off",
+        "noImportantStyles": "off",
+        "useMathMinMax": "off",
+        "useIndexOf": "off"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "noDescendingSpecificity": "off",
+        "useTemplate": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "node:sqlite": "Only store.ts opens the database. Take a Store and use all, each, one, run and together.",
+              "react": {
+                "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+                "message": "Load data through app/src/page/resource.ts, and act in the event that asks for it."
+              }
+            }
+          }
+        }
+      },
+      "performance": {
+        "useDomNodeTextContent": "off"
       }
     }
   },
@@ -48,5 +79,93 @@
       "semicolons": "asNeeded",
       "quoteStyle": "single"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/server/src/store.ts", "packages/server/src/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/engine/src/**",
+        "packages/react/src/**",
+        "app/src/page/**",
+        "app/src/worker/**",
+        "!**/*.test.ts",
+        "!**/*.testing.ts",
+        "!packages/engine/src/pairs/**"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "error",
+            "noProcessGlobal": "error"
+          },
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Buffer": "This also runs in browsers. Use Uint8Array, and fromBase64 or toBase64."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/engine/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@agent-whiteboard/*", "@agent-access/*", "@agent-kit/*", "react", "react-dom", "hono"],
+                    "message": "The engine is pure and knows no page and no server. Give it what it needs as input."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/react/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:sqlite": "Only store.ts opens the database. Take a Store and use all, each, one, run and together.",
+                  "react": {
+                    "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+                    "message": "Load data through app/src/page/resource.ts, and act in the event that asks for it."
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["@agent-whiteboard/server", "@agent-whiteboard/app", "@agent-access/*", "hono"],
+                    "message": "The editor gets a board from any FileHost. What only the page of this app knows goes into app/src/page."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

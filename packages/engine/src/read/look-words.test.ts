@@ -1,5 +1,15 @@
 import { expect, test } from 'vitest'
-import { board, differences, OpenArtifact, preview, type RawEdit, shapeIn, wordsOn } from '../index.ts'
+import {
+  type Board,
+  type BoardReader,
+  board,
+  differences,
+  OpenArtifact,
+  preview,
+  type RawEdit,
+  shapeIn,
+  wordsOn,
+} from '../index.ts'
 import { colourName } from './look-words.ts'
 
 let next = 0
@@ -24,7 +34,7 @@ const context = {
   upload: (id: string) => uploads.get(id),
 }
 const settle = { now: context.now, fresh: 'no' } as const
-function edit(file: OpenArtifact<any, any>, ...edits: readonly RawEdit[]) {
+function edit(file: OpenArtifact<BoardReader, Board>, ...edits: readonly RawEdit[]) {
   const result = file.request(edits, context, settle)
   if ('refusal' in result) throw new Error(JSON.stringify(result.refusal))
 }

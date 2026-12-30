@@ -1,5 +1,16 @@
 import { expect, test } from 'vitest'
-import { board, boardSwap, differences, isRefusal, OpenArtifact, preview, type RawEdit, wordsOn } from '../../index.ts'
+import {
+  type Board,
+  type BoardReader,
+  board,
+  boardSwap,
+  differences,
+  isRefusal,
+  OpenArtifact,
+  preview,
+  type RawEdit,
+  wordsOn,
+} from '../../index.ts'
 
 let next = 0
 const context = {
@@ -42,7 +53,7 @@ function open(...edits: readonly RawEdit[]) {
     text: () => new TextDecoder().decode(file.save()),
   }
 }
-function restore({ file }: ReturnType<typeof open>, old: OpenArtifact<any, any>) {
+function restore({ file }: ReturnType<typeof open>, old: OpenArtifact<BoardReader, Board>) {
   const step = boardSwap(file.reader, old.reader)
   if (step === undefined) throw new Error('Nothing differs')
   return done(file.accept([step], settle, {}, 'undo'))

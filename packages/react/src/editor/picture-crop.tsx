@@ -246,7 +246,6 @@ export function CropOnBoard({ frame, viewport, now, set, keep, cancel }: OnBoard
         'Arrow keys move the picture behind its frame. Tab goes to the sides. Enter keeps the crop, Escape cancels it.',
       )}
       // The keys come here at once, without a press on it first.
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: arrow keys move the picture
       tabIndex={0}
       ref={focusOnce}
       style={{

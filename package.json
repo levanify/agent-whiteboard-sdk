@@ -13,9 +13,10 @@
     "build": "pnpm --filter @agent-whiteboard/app build",
     "start": "pnpm --filter @agent-whiteboard/app start",
     "typecheck": "tsc -p .",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "test": "vitest run",
     "texts": "node app/src/texts/main.ts",
+    "format": "biome check --write .",
     "standard": "node scripts/standard.mjs",
     "check": "pnpm standard && pnpm lint && pnpm typecheck && pnpm texts --check && pnpm test"
   },

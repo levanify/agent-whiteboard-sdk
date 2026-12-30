@@ -13,6 +13,7 @@ import {
   stepOn,
 } from '../index.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
+import { there } from '../there.testing.ts'
 
 function value<T>(result: T | Refusal): T {
   if (isRefusal(result)) throw new Error(result.message)
@@ -139,10 +140,10 @@ test('a staged slide shows its parts one by one, and going back takes them away 
   )
   const frames = scene(session.reader),
     counts = slidesOf(frames).map((slide) => partsOf(slide, frames).length)
-  expect(partsOf(frames.find((one) => String(one.id) === 'b_1')!, frames)).toEqual(['b_3', 'b_loose'])
+  expect(partsOf(there(frames.find((one) => String(one.id) === 'b_1')), frames)).toEqual(['b_3', 'b_loose'])
   expect(counts).toEqual([2, 0])
   const walk = [{ at: 0, shown: 0 }]
-  for (let next = stepOn(counts, walk[0]!); next !== undefined; next = stepOn(counts, next)) walk.push(next)
+  for (let next = stepOn(counts, there(walk[0])); next !== undefined; next = stepOn(counts, next)) walk.push(next)
   expect(walk).toEqual([
     { at: 0, shown: 0 },
     { at: 0, shown: 1 },
@@ -150,14 +151,15 @@ test('a staged slide shows its parts one by one, and going back takes them away 
     { at: 1, shown: 0 },
   ])
   const back = []
-  for (let last = stepBack(counts, walk.at(-1)!); last !== undefined; last = stepBack(counts, last)) back.push(last)
+  for (let last = stepBack(counts, there(walk.at(-1))); last !== undefined; last = stepBack(counts, last))
+    back.push(last)
   expect(back).toEqual(walk.slice(0, -1).reverse())
 })
 
 test('a mind map is shown with all of its branches', () => {
   const session = setup()
   value(session.edit([{ edit: 'addBranch', id: 'b_2', parent: null, position: 0, label: 'Far out' }]))
-  const map = scene(session.reader).find((frame) => String(frame.id) === 'b_2')!
+  const map = there(scene(session.reader).find((frame) => String(frame.id) === 'b_2'))
   expect(extentOf(map)).toEqual({ x: 400, y: 0, width: 424, height: 100 })
 })
 
@@ -169,7 +171,7 @@ test('a board saved before there were slides opens, saves as it was and can be p
   ]
   const saved = new TextEncoder().encode(JSON.stringify({ version: 1, title: 'Old', frames }))
   const session = value(boards.open(saved, host()))
-  const names = () => slidesOf(scene(session.reader!)).map(({ label }) => label)
+  const names = () => slidesOf(scene(there(session.reader))).map(({ label }) => label)
   const before = value(session.save())
   expect(new TextDecoder().decode(before)).not.toMatch(/slide|speakerNotes|staged|group/)
   expect(names()).toEqual(['First', 'Second'])

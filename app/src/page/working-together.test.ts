@@ -76,8 +76,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   for (const one of [cookies, slow, offline]) one.clear()
 })
-// biome-ignore lint/suspicious/noExplicitAny: each caller looks at the part it asked for
-async function ask(who: string, method: string, path: string, body?: object): Promise<any> {
+async function ask(who: string, method: string, path: string, body?: object) {
   const reply = await reach(`http://${who}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },

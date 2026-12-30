@@ -18,7 +18,7 @@ const families: readonly Family[] = [
   {
     names: words('python py'),
     comment: '#.*',
-    text: String.raw`"""[^]*?(?:"""|$)|'''[^]*?(?:'''|$)|${quotes}`,
+    text: `"""[^]*?(?:"""|$)|'''[^]*?(?:'''|$)|${quotes}`,
     keywords: words(
       'and as assert async await break case class continue def del elif else except False finally for from global if import in is lambda match None nonlocal not or pass raise return self True try while with yield',
     ),

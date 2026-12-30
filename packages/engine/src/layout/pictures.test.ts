@@ -4,6 +4,7 @@ import { base64 } from '../drawing/charts/base64.ts'
 import { type FontBook, loadFonts } from '../drawing/fonts/font-book.ts'
 import { artworkPaint, type BoardEdit, board, boards, describeBoard, eraser, vector } from '../index.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
+import { there } from '../there.testing.ts'
 import { everyElement, textOf } from '../xml/element.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 import { readXml } from '../xml/read.ts'
@@ -65,7 +66,7 @@ function done(session: Session, ...edits: readonly BoardEdit[]) {
   value(session.redo())
   expect(session.save()).toEqual(after)
   expect(value(boards.open(after, host())).save()).toEqual(after)
-  return describeBoard(session.reader!).frames.at(-1)!
+  return there(describeBoard(there(session.reader)).frames.at(-1))
 }
 const drawing = (session: Session) =>
   readXml(textOfBytes(value(vector(session.reader, { x: 0, y: 0, width: 800, height: 600 }, fonts)).bytes))
@@ -170,7 +171,7 @@ test('rounds corners, draws a border and says what a picture shows', () => {
   const image = elements.find((e) => e.name === 'image')
   expect(image?.attributes['aria-label']).toBe('Boats < at dusk')
   expect(image === undefined ? '' : textOf(image)).toBe('Boats < at dusk')
-  expect(describeBoard(session.reader!, { text: 'boats' }).frames).toHaveLength(1)
+  expect(describeBoard(there(session.reader), { text: 'boats' }).frames).toHaveLength(1)
   const plain = done(session, { edit: 'setPicture', id: 'b_1', corner: 0, border: null, alt: null })
   expect((plain as { picture: object }).picture).toEqual({ type: 'image/bmp', across: 400, down: 200 })
 })
@@ -183,7 +184,7 @@ test('replaces a picture and keeps its place, look and connectors', () => {
   )
   const edit = { edit: 'replacePicture', id: 'b_1', upload: 'square' } satisfies BoardEdit
   done(session, edit)
-  const item = session.reader!.frames.values().next().value!
+  const item = there(there(session.reader).frames.values().next().value)
   expect(item).toMatchObject({ x: 100, y: 50, width: 100, height: 100, label: 'harbour.png' })
   expect(item.artwork).toEqual({
     kind: 'picture',
@@ -193,7 +194,7 @@ test('replaces a picture and keeps its place, look and connectors', () => {
     data: base64(bmp(100, 100)),
     corner: 8,
   })
-  expect(session.reader!.edges.size).toBe(1)
+  expect(there(session.reader).edges.size).toBe(1)
 })
 
 test('carries only the new picture in a replacement, and none in a change of its look', () => {
@@ -202,7 +203,7 @@ test('carries only the new picture in a replacement, and none in a change of its
   const { reader } = session
   const context = host().context()
   const recorded = (name: string, input: unknown) => {
-    const ready = board.listed(name)!.prepare(reader!, input, context)
+    const ready = there(board.listed(name)).prepare(there(reader), input, context)
     if (isRefusal(ready)) throw new Error(ready.message)
     return JSON.stringify(ready.recorded)
   }
@@ -254,7 +255,7 @@ test('erases the strokes it passes over in one change, and leaves the ones it ma
       { edit: 'addComment', at: 'b_3', text: 'Keep this' },
     ]),
   )
-  const under = eraser(session.reader!)
+  const under = eraser(there(session.reader))
   expect(under({ x: 0, y: 100 }, { x: 900, y: 100 }, 4)).toEqual(['b_1', 'b_4'])
   expect(under({ x: 150, y: 60 }, { x: 150, y: 90 }, 4)).toEqual([])
   expect(under({ x: 150, y: 60 }, { x: 150, y: 92 }, 4)).toEqual(['b_1'])
@@ -264,7 +265,7 @@ test('erases the strokes it passes over in one change, and leaves the ones it ma
     session,
     ...under({ x: 0, y: 100 }, { x: 900, y: 100 }, 4).map((id) => ({ edit: 'deleteFrame', id }) satisfies BoardEdit),
   )
-  expect([...session.reader!.frames.keys()]).toEqual(['b_2', 'b_3', 'b_5'])
+  expect([...there(session.reader).frames.keys()]).toEqual(['b_2', 'b_3', 'b_5'])
 })
 
 test('erases a turned stroke where it is seen', () => {
@@ -291,7 +292,7 @@ test('erases a turned stroke where it is seen', () => {
       },
     ]),
   )
-  const under = eraser(session.reader!)
+  const under = eraser(there(session.reader))
   expect(under({ x: 80, y: 90 }, { x: 120, y: 90 }, 1)).toEqual(['b_1'])
   expect(under({ x: 10, y: -10 }, { x: 10, y: 10 }, 1)).toEqual([])
 })
@@ -310,7 +311,7 @@ test('puts a link on the board as a card, changes where it leads, and refuses an
   expect(done(session, { edit: 'resizeFrame', id: 'b_1', width: 480, height: 300 })).toMatchObject({ height: 300 })
   expect(textOf(drawing(session))).toContain('YouTube')
   expect([...everyElement(drawing(session))].some((e) => e.name === 'iframe' || e.name === 'image')).toBe(false)
-  expect(describeBoard(session.reader!, { text: 'youtu.be' }).frames).toHaveLength(1)
+  expect(describeBoard(there(session.reader), { text: 'youtu.be' }).frames).toHaveLength(1)
   for (const address of ['javascript:alert(1)', 'https://www.youtube.com@evil.example/', 'nowhere']) {
     expect(session.edit([{ ...link, address }])).toMatchObject({ refused: 'invalid' })
     expect(session.edit([{ edit: 'setLink', id: 'b_1', address }])).toMatchObject({ refused: 'invalid' })
@@ -327,7 +328,7 @@ test('a card and the link of its frame are apart, and each can be undone and don
   value(session.edit([{ edit: 'insertLink', address: card, title: 'The plan', x: 0, y: 0 }]))
   expect(done(session, { edit: 'linkFrame', id: 'b_1', link })).toMatchObject({ link, card: { address: card } })
   expect(done(session, { edit: 'setLink', id: 'b_1', address: next })).toMatchObject({ link, card: { address: next } })
-  for (const text of ['ann@', '/next']) expect(describeBoard(session.reader!, { text }).frames).toHaveLength(1)
+  for (const text of ['ann@', '/next']) expect(describeBoard(there(session.reader), { text }).frames).toHaveLength(1)
   const both = done(
     session,
     { edit: 'linkFrame', id: 'b_1', link: null },
@@ -336,7 +337,7 @@ test('a card and the link of its frame are apart, and each can be undone and don
   expect(both).toMatchObject({ card: { address: card } })
   expect(both).not.toHaveProperty('link')
   value(session.undo())
-  expect(describeBoard(session.reader!).frames).toMatchObject([{ link, card: { address: next } }])
+  expect(describeBoard(there(session.reader)).frames).toMatchObject([{ link, card: { address: next } }])
 })
 
 test('turns and fades a picture, a stroke and a card as it does a shape', () => {
@@ -344,7 +345,7 @@ test('turns and fades a picture, a stroke and a card as it does a shape', () => 
     { edit: 'drawStroke', colour: '#214263', width: 4, samples: [0, 50].map((x) => ({ x, y: 300, pressure: 1 })) },
     { edit: 'insertLink', address: 'example.com', title: 'A page', x: 0, y: 400 },
   )
-  const ids = [...session.reader!.frames.keys()]
+  const ids = [...there(session.reader).frames.keys()]
   value(session.edit([{ edit: 'restyleFrames', ids, set: { degrees: 30, opacity: 0.5 } }]))
   const drawn = [...everyElement(drawing(session))]
   expect(drawn.filter((e) => e.attributes['opacity'] === '0.5')).toHaveLength(3)
@@ -392,8 +393,8 @@ test('opens a board that was saved before pictures could be cropped, and shows i
   }
   const session = value(boards.open(bytesOfText(JSON.stringify(old)), host()))
   expect(JSON.parse(textOfBytes(value(session.save())))).toEqual(old)
-  const [photo, line] = [...session.reader!.frames.values()]
-  expect(artworkPaint(photo!)).toMatchObject([{ name: 'image', attributes: { width: '200', height: '100' } }])
-  expect(artworkPaint(line!)).toMatchObject([{ name: 'path', attributes: { d: 'M2 2L12 2' } }])
+  const [photo, line] = [...there(session.reader).frames.values()]
+  expect(artworkPaint(there(photo))).toMatchObject([{ name: 'image', attributes: { width: '200', height: '100' } }])
+  expect(artworkPaint(there(line))).toMatchObject([{ name: 'path', attributes: { d: 'M2 2L12 2' } }])
   value(session.edit([{ edit: 'setPicture', id: 'b_1', alt: 'Boats' }]))
 })

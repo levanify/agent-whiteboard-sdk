@@ -103,7 +103,7 @@ const send = async (method: string, path: string, body?: unknown) =>
       headers: { 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-  ).json() as Promise<any>
+  ).json()
 function signIn(name: string) {
   const who = people.person(name, studio)
   cookie = who.cookie

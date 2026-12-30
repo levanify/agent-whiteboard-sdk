@@ -11,6 +11,16 @@ const agent = (key: string) => (origin: string, path: string, body?: object) =>
     headers: { Authorization: `Bearer ${key}` },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
+const signIn = (origin: string, key: string) =>
+  fetch(`${origin}/access/signin`, {
+    ...{ method: 'POST', redirect: 'manual', headers: { Origin: origin } },
+    body: new URLSearchParams({ key, return: '/' }),
+  })
+async function cookieOf(origin: string, key: string): Promise<string> {
+  const reply = await signIn(origin, key)
+  expect(reply.status).toBe(303)
+  return reply.headers.get('Set-Cookie')?.split(';')[0] ?? ''
+}
 /** Agent Access, as far as a server asks it: who an agent is. It keeps what it hears about them. */
 async function agentAccess() {
   const heard: unknown[] = [],
@@ -49,25 +59,19 @@ test('a server without settings makes a key that only its owner can read, lets t
   expect((await fetch(`${first.origin}/healthz`)).status).toBe(200)
   const key = /Sign in with this key: (\S+)/.exec(first.said())?.[1] ?? ''
   expect(statSync(join(at, 'owner-key')).mode & 0o777).toBe(0o600)
-  const signIn = (origin: string, given: string) =>
-    fetch(`${origin}/access/signin`, {
-      ...{ method: 'POST', redirect: 'manual', headers: { Origin: origin } },
-      body: new URLSearchParams({ key: given, return: '/' }),
-    })
   expect((await signIn(first.origin, 'wrong')).status).toBe(403)
-  const cookieOf = async (origin: string) => {
-    const reply = await signIn(origin, key)
-    expect(reply.status).toBe(303)
-    return reply.headers.get('Set-Cookie')?.split(';')[0] ?? ''
+  const headers = {
+    Cookie: await cookieOf(first.origin, key),
+    Origin: first.origin,
+    'Content-Type': 'application/json',
   }
-  const headers = { Cookie: await cookieOf(first.origin), Origin: first.origin, 'Content-Type': 'application/json' }
   const made = await fetch(`${first.origin}/api/boards`, { method: 'POST', headers, body: '{"title":"Kept"}' })
   expect(made.status).toBe(200)
   expect(await first.stop()).toBe(0)
 
   const again = await start(settings)
   const { boards } = (await (
-    await fetch(`${again.origin}/api/boards`, { headers: { Cookie: await cookieOf(again.origin) } })
+    await fetch(`${again.origin}/api/boards`, { headers: { Cookie: await cookieOf(again.origin, key) } })
   ).json()) as { boards: unknown[] }
   expect(boards).toMatchObject([{ title: 'Kept', role: 'owner' }])
   expect(await again.stop()).toBe(0)
@@ -84,4 +88,22 @@ test('a server that is stopped tells Agent Access first what agents did', async 
   const { board } = (await reply.json()) as { board: string }
   expect(await stop()).toBe(0)
   expect(heard).toMatchObject([{ action: 'create_board', outcome: 'ok', item: board, connection: 'con_1' }])
+})
+
+test('a page can throw a board away and bring it back, which it asks for without a body', async () => {
+  const { origin, said } = await start({ DATABASE: join(folder(), 'boards.db') }),
+    key = /Sign in with this key: (\S+)/.exec(said())?.[1] ?? '',
+    headers = { Cookie: await cookieOf(origin, key), Origin: origin, 'Content-Type': 'application/json' }
+  const ask = async (method: string, path: string, body?: string) => {
+    const reply = await fetch(`${origin}/api${path}`, { method, headers, ...(body === undefined ? {} : { body }) })
+    return { status: reply.status, given: (await reply.json()) as Record<string, unknown> }
+  }
+  const made = await ask('POST', '/boards', '{"title":"Plan"}'),
+    board = `/boards/${String(made.given['id'])}`
+  expect(await ask('DELETE', board)).toMatchObject({ status: 200 })
+  expect((await ask('GET', '/boards')).given).toMatchObject({ boards: [], deleted: [{ title: 'Plan' }] })
+  expect(await ask('POST', `${board}/bring-back`)).toMatchObject({ status: 200 })
+  expect((await ask('GET', '/boards')).given).toMatchObject({ boards: [{ title: 'Plan' }], deleted: [] })
+  // What needs a body and has none is wrong input, and not a fault of the server.
+  expect(await ask('POST', '/boards')).toMatchObject({ status: 400 })
 })

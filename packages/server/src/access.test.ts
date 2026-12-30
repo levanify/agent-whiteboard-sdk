@@ -83,6 +83,7 @@ const tools: Readonly<Record<string, Rule>> = {
   list_boards: ['person'],
   create_board: ['person', () => ({ title: 'New' })],
   read_board: ['viewer'],
+  read_object: ['viewer', () => ({ object: 'b_1' })],
   list_comments: ['viewer'],
   list_edits: ['person'],
   edit_board: ['editor', () => ({ revision: 1, says: 'Move', edits: [{ edit: 'moveFrame', id: 'b_1', x: 9, y: 9 }] })],

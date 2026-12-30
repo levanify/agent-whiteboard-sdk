@@ -35,6 +35,8 @@ export interface Action {
   readonly kit?: Omit<KitTool, 'v'>
   /** Chat apps show the panel with what it gives. */
   readonly opensPanel?: true
+  /** Only the panel calls it, and chat apps keep it from the model. */
+  readonly onlyPanel?: true
   readonly input: z.ZodObject
   /** What MCP and HTTP call with whatever they got. It checks that, and tells Agent Access how the call ended. */
   readonly run: (parts: Parts, agent: Agent, given: unknown) => Promise<Result>
@@ -72,10 +74,12 @@ export function action<const Name extends string, Shape extends z.ZodRawShape>(
         outcome = isRefusal(result) ? 'refused' : 'ok'
         return result
       } finally {
+        // A panel that looks for news is not an agent that did something.
+        const isNews = about.onlyPanel === true && about.reads
         const { trace } = agent,
           item = boardIn(given) ?? boardIn(result),
           ms = performance.now() - began
-        parts.people.record(agent.identity, { action: about.name, outcome, trace, item, ms })
+        if (!isNews) parts.people.record(agent.identity, { action: about.name, outcome, trace, item, ms })
       }
     },
   }

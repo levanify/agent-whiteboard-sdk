@@ -4,10 +4,11 @@ import type { Action } from './action.ts'
 import { panel } from './panel.ts'
 
 /** What Agent Kit reads in `_meta.kit`. Kit has no knowledge of its own about these tools. */
-export function kitTool({ kit: said, reads, opensPanel }: Action) {
+export function kitTool({ kit: said, reads, opensPanel, onlyPanel }: Action) {
   if (said === undefined) return {}
   const kit: KitTool = { v: 1, actionVersion: 1, retry: reads ? 'read' : 'reconcile', ...said }
-  return { _meta: { kit, ...(opensPanel && { ui: { resourceUri: panel.resource.uri } }) } }
+  const ui = { ...(opensPanel && { resourceUri: panel.resource.uri }), ...(onlyPanel && { visibility: ['app'] }) }
+  return { _meta: { kit, ...((opensPanel || onlyPanel) && { ui }) } }
 }
 
 /** Refusals that are about the request. Any other can mean that somebody lost their access. */

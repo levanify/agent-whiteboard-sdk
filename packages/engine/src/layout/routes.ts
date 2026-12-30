@@ -13,6 +13,7 @@ import {
 } from '../model/connector.ts'
 import { type BoardReader, type FrameId, scene } from '../model/frame.ts'
 import type { Region } from '../model/viewport.ts'
+import { middleAlong } from './label-place.ts'
 import { type Seen, wallOf } from './lane-walls.ts'
 import { curvesThrough, nearestOn, pointAlong, pointsOf, squared } from './line.ts'
 import { standingApart } from './line-labels.ts'
@@ -269,7 +270,7 @@ function route(edge: Connector, source: Box, target: Box, touches: Touches, surr
     const way = wayRound(start, end, edge.semantic?.kind === 'message' ? nothing : surroundings)
     // The ways are compared from side to side. Inside its own box a line only goes on to the outline.
     legs = [[start.tip, ...way.points.slice(1, -1), end.tip]]
-    middle = middleAlong(way.points, edge)
+    middle = middleAlong(way.points, edge, look)
     if (edge.semantic?.kind !== 'message') minds = way.minds
   } else {
     const ways = squared([start.tip, start.out, ...bends, end.out, end.tip])
@@ -313,24 +314,6 @@ function drawnAlong(
     label: { x: at.x, y: apart.get(undefined) ?? at.y, text: edge.label },
     more: more.map((label) => ({ ...label, y: apart.get(label.which) ?? label.y })),
   }
-}
-/** How much of a line the counts at its ends need. */
-const countRoom = 40
-/** The middle of the longest part, where the label has most room. Counts at the ends need some of the first and the last. */
-function middleAlong(points: readonly Point[], { semantic }: Pick<Connector, 'semantic'>): Point | undefined {
-  const taken = semantic?.kind === 'er' && points.length > 3 ? countRoom : 0
-  let long = -Infinity,
-    middle: Point | undefined
-  for (const [i, to] of points.entries()) {
-    const from = points[i - 1] ?? to,
-      isEnd = i < 2 || i === points.length - 1,
-      length = Math.abs(from.x - to.x) + Math.abs(from.y - to.y) - (isEnd ? taken : 0)
-    if (length > long) {
-      long = length
-      middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-    }
-  }
-  return middle
 }
 
 export { facing, pointAlong }
@@ -404,7 +387,12 @@ const turningOf = ({ edge, path, except }: Known) =>
 const onWay = (line: Known, points: readonly Point[]): Known =>
   isRefusal(line.path)
     ? line
-    : { ...line, path: drawnAlong(line.edge, line.path.look, [points], [], { middle: middleAlong(points, line.edge) }) }
+    : {
+        ...line,
+        path: drawnAlong(line.edge, line.path.look, [points], [], {
+          middle: middleAlong(points, line.edge, line.path.look),
+        }),
+      }
 const isSameTouch = (a: Touch | undefined, b: Touch | undefined): boolean =>
   a?.along === b?.along && a?.deep === b?.deep
 const isSameOutline = (a: Placed['style'], b: Placed['style']): boolean =>

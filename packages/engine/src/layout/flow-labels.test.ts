@@ -40,13 +40,12 @@ test.each(['right', 'left', 'down', 'up'] as const)(
     for (let length = 1; length <= long.length; length += 4)
       for (const others of [['no'], ['no', 'yes'], [long, long]]) {
         const reader = flow([long.slice(0, length), ...others], direction),
-          frames = scene(reader)
-        for (const route of routes(reader).values()) {
-          if (isRefusal(route)) throw new Error(route.message)
-          const room = labelRoom(route.label, route.look)
-          expect(
-            frames.filter((frame) => overlap(room, frame)).map(({ id }) => `${route.label.text} on ${id}`),
-          ).toEqual([])
+          frames = scene(reader),
+          lines = routes(reader)
+        if (isRefusal(lines)) throw new Error(lines.message)
+        for (const { label, look } of lines) {
+          const room = labelRoom(label, look)
+          expect(frames.filter((frame) => overlap(room, frame)).map(({ id }) => `${label.text} on ${id}`)).toEqual([])
         }
       }
   },

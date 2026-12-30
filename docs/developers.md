@@ -137,7 +137,7 @@ serve({ fetch: app.fetch, port: 4400 })
 ```
 
 `app` is a [Hono](https://hono.dev) app with `/api`, `/v1`, `/mcp`, `/access`, `/fonts` and `/healthz`. It has
-no pages: [`app`](../app) adds them. Call `close()` before the process ends.
+no pages: [`app`](../app) adds them. Wait for `close()` before the process ends.
 
 ## Other languages
 

@@ -1,0 +1,28 @@
+{
+  "skip": [
+    "packages/react/src/language/de.ts",
+    "packages/react/src/language/es.ts",
+    "packages/react/src/language/fr.ts",
+    "packages/react/src/language/ja.ts",
+    "packages/react/src/language/zh-hans.ts"
+  ],
+  "maxLines": {
+    "packages/engine/src/export/everything.testing.ts": 541,
+    "packages/engine/src/export/pdf.ts": 508,
+    "packages/engine/src/export/pptx.ts": 1341,
+    "packages/engine/src/import/office/slide-shapes.ts": 566,
+    "packages/engine/src/layout/auto-layout.test.ts": 502,
+    "packages/engine/src/layout/auto-layout.ts": 676,
+    "packages/engine/src/layout/chart.ts": 653,
+    "packages/engine/src/layout/routes.ts": 578,
+    "packages/engine/src/model/frame-change.ts": 668,
+    "packages/engine/src/model/shape-kinds.ts": 640,
+    "packages/react/src/editor/board-actions.ts": 708,
+    "packages/react/src/editor/board-editor.tsx": 1736,
+    "packages/react/src/editor/gestures.ts": 524,
+    "packages/react/src/editor/selecting.test.ts": 696,
+    "packages/react/src/editor/table-on-board.tsx": 693,
+    "packages/react/src/live-board.ts": 798,
+    "packages/server/src/boards.ts": 658
+  }
+}

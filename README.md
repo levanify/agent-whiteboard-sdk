@@ -191,7 +191,7 @@ Before you let others in, read [Running a server](docs/running-a-server.md). In 
 
 ## Status
 
-This is version 0.2 and has not had production use.
+This is version 0.7 and has not had production use.
 
 Not there yet: more than one server for the same boards.
 

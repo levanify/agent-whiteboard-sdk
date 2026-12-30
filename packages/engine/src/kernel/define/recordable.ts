@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import type { Lasting } from './ids.ts'
 
 type Names<T> = Exclude<keyof T, symbol>
-type Fixed<T extends string | number> = {} extends Record<T, 1> ? false : true
+type Fixed<T extends string | number> = Record<never, 1> extends Record<T, 1> ? false : true
 type LastingKey<T> = T extends string | number
   ? T extends Lasting
     ? true

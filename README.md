@@ -34,7 +34,7 @@ the history says who did what.
 
 ## Try it
 
-You need Node 22.19 or later and [pnpm](https://pnpm.io).
+You need Node 26 and pnpm: `npm install --global pnpm@10.11.1`.
 
 ```sh
 pnpm install
@@ -191,7 +191,7 @@ Before you let others in, read [Running a server](docs/running-a-server.md). In 
 
 ## Status
 
-This is version 0.2 and has not had production use.
+This is version 0.7 and has not had production use.
 
 Not there yet: more than one server for the same boards.
 

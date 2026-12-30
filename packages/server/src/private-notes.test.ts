@@ -1,10 +1,10 @@
 import { board as boardType, isRefusal, mostPrivateNotes } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
 import { Boards, mostFrames } from './boards.ts'
-import { crew } from './crew.ts'
+import { agentFor, crew } from './crew.ts'
 import { Crowd } from './crowd.ts'
 import { Meetings } from './meetings.ts'
-import { type Actor, personOf } from './people.ts'
+import { personOf } from './people.ts'
 import { openStore } from './store.ts'
 
 const closing: (() => void)[] = []
@@ -34,7 +34,7 @@ async function round(mostWeight?: number) {
     store.together(() => {
       for (let at = 0; at < count; at++)
         store.run(
-          'INSERT INTO drafts VALUES (?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO drafts (id, board, person, by_name, words, x, y) VALUES (?, ?, ?, ?, ?, ?, ?)',
           `b_${at}`,
           id,
           ann.person.id,
@@ -99,7 +99,7 @@ test('if saving fails half way, the notes stay private and the board stays as it
 })
 test('a key for reading writes and reveals nothing', async () => {
   const { meetings, ann, id, name } = await round(),
-    agent: Actor = { ...ann, via: 'agent', shownAs: 'Claude for Ann Lee', mayEdit: false }
+    agent = agentFor(ann, 'Claude', ['read'])
   const note = { round: name, id: 'b_1', x: 0, y: 0, words: 'Plum' }
   for (const no of [
     meetings.notes.start(agent, id),

@@ -17,6 +17,7 @@ import {
   shapeKinds,
   sheetsOf,
 } from '../index.ts'
+import { there } from '../there.testing.ts'
 import { insideFace } from './face.ts'
 import { corners, presets, shapeIn } from './shape.ts'
 import { firstStyle } from './style.ts'
@@ -72,7 +73,7 @@ test('a line meets the outline of every shape, on each of its sides', () => {
         edit: 'connectFrames',
         id: `e_${preset}${side}`,
         from: { id: `b_${preset}`, side },
-        to: { x: at * 400 + [-200, 350, 80, 80][i]!, y: [50, 50, -200, 400][i] },
+        to: { x: at * 400 + there([-200, 350, 80, 80][i]), y: [50, 50, -200, 400][i] },
         line: ways[(at + i) % 3],
       })),
     ]),

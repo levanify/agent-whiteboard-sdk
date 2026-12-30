@@ -8,8 +8,9 @@ import {
   type StoredEdit,
 } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
+import type { z } from 'zod'
 import { Boards } from './boards.ts'
-import { crew } from './crew.ts'
+import { agentFor, crew, said } from './crew.ts'
 import { Crowd } from './crowd.ts'
 import { createWhiteboard } from './index.ts'
 import { Line } from './line.ts'
@@ -28,20 +29,24 @@ const named = (id: string) => ({
   ...{ id, parent: null, x: 0, y: 0, width: 200, height: 100, label: 'I agree', clip: true, locked: false },
 })
 /** Where the stored form of an edit holds whole frames, such as ["made", "0"]. */
-// biome-ignore lint/suspicious/noExplicitAny: zod has no public type for what a schema is made of
-function framePlaces(shape: any, at: readonly string[] = [], above: readonly unknown[] = []): readonly string[][] {
-  const def = shape?._zod?.def
+function framePlaces(
+  type: z.core.$ZodType | undefined,
+  at: readonly string[] = [],
+  above: readonly unknown[] = [],
+): readonly string[][] {
+  const shape = type as z.core.$ZodTypes | undefined,
+    def = shape?._zod.def
   if (def === undefined || above.includes(shape)) return []
-  const within = (part: unknown, name?: string) =>
+  const within = (part: z.core.$ZodType, name?: string) =>
     framePlaces(part, name === undefined ? at : [...at, name], [...above, shape])
   if (def.type === 'object') {
     if ('noteOwner' in def.shape) return [[...at]]
     return Object.entries(def.shape).flatMap(([name, part]) => within(part, name))
   }
   if (def.type === 'array') return within(def.element, '0')
-  if (def.type === 'union') return def.options.flatMap((part: unknown) => within(part))
+  if (def.type === 'union') return def.options.flatMap((part) => within(part))
   if (def.type === 'pipe') return within(def.in)
-  return within(def.innerType)
+  return 'innerType' in def ? within(def.innerType) : []
 }
 const nested = (names: readonly string[], value: unknown): unknown =>
   names.reduceRight((inner, name) => (name === '0' ? [inner] : { [name]: inner }), value)
@@ -102,8 +107,7 @@ class Page {
       },
       ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
     })
-    // biome-ignore lint/suspicious/noExplicitAny: each test looks at the part it asked for
-    return { status: reply.status, body: (await reply.json()) as any }
+    return { status: reply.status, body: await said(reply) }
   }
   /** Everything a window hears until its line ends or nothing comes for a while. */
   async live(board: string) {
@@ -447,7 +451,7 @@ test('a page that is not ours cannot save a link that runs a program', async () 
 
 test('an agent cannot sign a frame with the name of somebody else either', async () => {
   const { boards, id, ann } = await pair(),
-    agent: Actor = { ...ann, via: 'agent' }
+    agent = agentFor(ann)
   for (const { name } of boardType.edits) {
     const example = boardType.listed(name)?.example,
       signed = Object.assign({ edit: name }, example, { noteOwner: 'u_bob' }) as RawEdit

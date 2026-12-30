@@ -1,5 +1,27 @@
 # Changes
 
+## 0.7.0
+
+- Fixed: on a server, a board could not be moved to the trash or brought back from the page. "Something went wrong here"
+  came instead. The same was true of everything else that a page asks for without sending text with it.
+- Fixed: `remove_hidden_part` that is sent again with the same `changeId` gets the first answer again, as it promises.
+- Fixed: the label of a line that turns no longer lies on the frame beside it when the gap between the frames has room.
+- Fixed: private notes of others were lost when somebody revealed them while Agent Access could not be reached. The
+  reveal is refused then, with 502 and the reason `upstream`, and the notes stay private until it works.
+- Fixed: with people from an app of your own, private notes were lost when their writer had left before the reveal. They
+  are revealed now if the board is still shared with what let the writer in.
+- A reveal deletes no note that it did not put on the board. The note of somebody who may no longer write stays hidden,
+  and is back while private notes are on if they are let in again.
+- The database gets two new columns when the server starts. An older version cannot open it after that, so copy it first.
+- Fixed: an undo of several steps that was refused changed which frame is in front, until the server started again.
+- The board panel for chats comes from here now, and `read_board` opens it. Agent Kit no longer has a copy.
+- Agent Access 0.3 hears what agents did: which action, on which board and how it ended. It never hears what somebody
+  wrote.
+- An agent that sends wrong input over MCP gets `Refused (invalid): ...` with the reason, as over HTTP.
+- For those who embed the server: it needs Node 26, and `close()` gives a promise. Wait for it, so that Agent Access
+  hears of the last actions.
+- `phraseWith` takes the links and buttons that go into a sentence.
+
 ## 0.3.0
 
 **Agent Whiteboard no longer has accounts of its own.** Who people are now comes from Agent Access, from your

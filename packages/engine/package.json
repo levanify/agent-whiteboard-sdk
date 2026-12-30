@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/engine",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "What a board is and every edit it takes. Runs in browsers and on servers.",
   "type": "module",
   "private": true,
@@ -14,5 +14,8 @@
     "linebreak": "2.2.0",
     "mathjax-full": "3.2.2",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "fast-check": "^5.0.1"
   }
 }

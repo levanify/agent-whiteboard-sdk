@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { type Action, Drawn } from './action.ts'
 import { actions } from './actions.ts'
 import type { Env, Parts } from './http.ts'
+import { agentIn } from './people.ts'
 import { statusOf } from './refusals.ts'
 import { version } from './version.ts'
 
@@ -30,10 +31,9 @@ const inHeader = (about: object): string =>
 export function apiFor(parts: Parts): Hono<Env> {
   const api = new Hono<Env>()
   for (const action of actions) {
-    const { method, path, input, run } = action,
+    const { method, path, run } = action,
       texts = textFields(action)
     api.on(method, path, async (c) => {
-      const actor = c.get('actor')
       const query = Object.entries(c.req.query()).map(([name, text]) => [
         name,
         texts.has(name) ? text : valueIn(text ?? ''),
@@ -43,9 +43,7 @@ export function apiFor(parts: Parts): Hono<Env> {
         method === 'GET'
           ? Object.fromEntries(query)
           : z.record(z.string(), z.unknown()).parse(JSON.parse((await c.req.text()).trim() || '{}'))
-      const asked = input.safeParse({ ...given, ...c.req.param() })
-      if (!asked.success) return c.json({ refused: 'invalid', message: z.prettifyError(asked.error) }, 400)
-      const result = await run(parts, actor, asked.data)
+      const result = await run(parts, agentIn(c.get('actor')), { ...given, ...c.req.param() })
       if (result instanceof Drawn)
         return c.body(new Uint8Array(result.png), 200, {
           'Content-Type': 'image/png',

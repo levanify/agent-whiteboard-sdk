@@ -68,9 +68,14 @@ test('each board can be looked at and described, and comes back from its own fil
   expect(problems).toEqual([])
 }, 200_000)
 test('each board becomes a PDF and slides', async () => {
-  const problems = await overBoards(oneOf(16), async (file, wrong) => {
+  const problems = await overBoards(oneOf(16, 8), async (file, wrong) => {
     for (const each of ['one', 'frames'] as const) {
       const sheets = await sheetsOf(file.reader, {}, each)
+      // A board that an edit emptied has no frames to give pages of their own.
+      if (each === 'frames' && file.reader.frames.size === 0) {
+        if (!isRefusal(sheets)) wrong('There are pages of an empty board')
+        continue
+      }
       if (isRefusal(sheets)) return void wrong(sheets.message)
       for (const made of [await pdf(sheets.sheets, 'Board', fonts), await pptx(sheets.sheets, 'Board', fonts)])
         if (isRefusal(made)) wrong(made.message)

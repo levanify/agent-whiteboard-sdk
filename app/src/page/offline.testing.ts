@@ -1,0 +1,169 @@
+import { pretendPeople } from '@agent-access/client/testing'
+import { Keep, LiveBoard } from '@agent-whiteboard/react'
+import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
+import { afterEach, beforeEach, expect, vi } from 'vitest'
+
+export const origin = 'http://localhost:4400'
+export let whiteboard: ReturnType<typeof createWhiteboard>
+export const people = pretendPeople(peopleOf(origin)),
+  studio = people.organization('Studio')
+/** How things are in this browser and on the way to the server. Each test sets what it needs. */
+export const now = {
+  cookie: '',
+  isOnline: true,
+  /** The server gets what is sent, and what it says never arrives. */
+  losesAnswers: false as boolean | 'answers',
+  /** What a newer server would say instead. */
+  fromServer: (text: string) => text,
+}
+
+export const request = async (path: string, init: RequestInit = {}): Promise<Response> => {
+  if (!now.isOnline) throw new TypeError('Failed to fetch')
+  const answer = await whiteboard.app.request(path, {
+    ...init,
+    headers: { ...init.headers, Cookie: now.cookie, Origin: origin },
+  })
+  if (now.losesAnswers && init.method === 'POST') throw new TypeError('Failed to fetch')
+  return answer
+}
+/** As much of the browser's own as LiveBoard needs. */
+export class Line {
+  static readonly OPEN = 1
+  static readonly CLOSED = 2
+  readyState = 0
+  onopen: (() => void) | undefined
+  onmessage: ((event: { readonly data: string }) => void) | undefined
+  onerror: (() => void) | undefined
+  constructor(address: string) {
+    void request(address).then(
+      async (response) => {
+        const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
+        this.readyState = Line.OPEN
+        this.onopen?.()
+        for (let rest = ''; reader !== undefined && this.readyState !== Line.CLOSED; ) {
+          const { value, done } = await reader.read()
+          if (done) return
+          const events = `${rest}${value}`.split('\n\n')
+          rest = events.pop() ?? ''
+          for (const event of events) {
+            const data = /^data: (.*)$/m.exec(event)?.[1]
+            if (data !== undefined && now.isOnline && now.losesAnswers !== true && this.readyState !== Line.CLOSED)
+              this.onmessage?.({ data: now.fromServer(data) })
+          }
+        }
+      },
+      () => {
+        this.readyState = Line.CLOSED
+        this.onerror?.()
+      },
+    )
+  }
+  close(): void {
+    this.readyState = Line.CLOSED
+  }
+}
+/** What the browser would hold on disk: it outlives every page. */
+export function disk(isFull: (kept: ReadonlyMap<string, unknown>) => boolean = () => false): Keep {
+  let kept = new Map<string, unknown>(),
+    last: Promise<unknown> = Promise.resolve()
+  return new Keep((work) => {
+    const mine = last.then(async () => {
+      const next = new Map(kept),
+        list = (start: string) => [...next.keys()].filter((key) => key.startsWith(start)).sort()
+      const result = await work({
+        get: async (key) => next.get(key),
+        list: async (start) => list(start).map((key) => next.get(key)),
+        put: (key, value) => void next.set(key, structuredClone(value)),
+        remove: (key) => void next.delete(key),
+        removeAll: (start) => {
+          for (const key of list(start)) next.delete(key)
+        },
+      })
+      if (isFull(next)) throw new DOMException('Full', 'QuotaExceededError')
+      kept = next
+      return result
+    })
+    last = mine.catch(() => undefined)
+    return mine
+  })
+}
+export const waitsIn = (kept: Keep) => kept.list('wait#')
+export const send = async (method: string, path: string, body?: unknown) =>
+  (
+    await request(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+  ).json()
+export function signIn(name: string) {
+  const who = people.person(name, studio)
+  now.cookie = who.cookie
+  return who
+}
+/** Bob, who may edit this board. The browser stays with whoever has it. */
+export async function withBob(id: string) {
+  const bob = people.person('bob', studio)
+  await send('POST', `/api/boards/${id}/sharing`, { principal: bob.in(studio), role: 'editor' })
+  return bob
+}
+export const box = (label: string, x = 0) => ({
+  edit: 'addFrame',
+  id: `b_${label}`,
+  x,
+  y: 0,
+  width: 200,
+  height: 100,
+  label,
+  clip: true,
+})
+export const open: LiveBoard[] = []
+export async function visit(board: string, kept: Keep): Promise<LiveBoard> {
+  const live = await LiveBoard.open(board, '', kept)
+  open.push(live)
+  return live
+}
+export const labels = (live: LiveBoard) => [...live.view().reader.frames.values()].map((frame) => String(frame.label))
+export const settled = (live: LiveBoard) => vi.waitFor(() => expect(live.view().waiting).toBe(0), 5_000)
+
+beforeEach(async () => {
+  now.isOnline = true
+  now.losesAnswers = false
+  now.fromServer = (text) => text
+  whiteboard = createWhiteboard({ database: ':memory:', origin, people })
+  vi.stubGlobal('fetch', request)
+  vi.stubGlobal('EventSource', Line)
+  signIn('ann')
+})
+afterEach(async () => {
+  for (const live of open.splice(0)) live.close()
+  await whiteboard.close()
+  vi.unstubAllGlobals()
+})
+
+export const saysOf = async (id: string) =>
+  (await send('GET', `/api/boards/${id}/history`)).changes.map((one: { says: string }) => one.says)
+
+export const allOf = (kept: Keep) => kept.list('')
+export const says = (live: LiveBoard) => live.view().notices.map(({ message }) => message)
+/** Waits until the browser has written down what it was given. */
+export const written = () => new Promise((done) => setTimeout(done, 30))
+export async function shared() {
+  const { id } = await send('POST', '/api/boards', { title: 'Plan' }),
+    ann = now.cookie
+  const { cookie: bob, id: bobId } = await withBob(id)
+  return { id, ann, bob, bobId }
+}
+export async function as<T>(who: string, work: () => Promise<T>): Promise<T> {
+  const before = now.cookie
+  now.cookie = who
+  try {
+    return await work()
+  } finally {
+    now.cookie = before
+  }
+}
+
+export const notesOf = (live: LiveBoard) =>
+  live.together.view().meeting.round?.notes.map((note) => (note.whose === 'mine' ? note.words : 'theirs'))
+export const plum = { id: 'b_plum', x: 0, y: 0, words: 'Plum' }

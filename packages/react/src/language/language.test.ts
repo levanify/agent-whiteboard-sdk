@@ -1,7 +1,9 @@
 import { filterSays, scene } from '@agent-whiteboard/engine'
+import { Children, isValidElement } from 'react'
 import { beforeEach, expect, test } from 'vitest'
 import { MemoryBoard } from '../memory-board.ts'
 import { allOf, dated, nameIn, nameWithin, perLanguage, phrase } from './phrase.ts'
+import { phraseWith } from './phrase-with.tsx'
 import { reasonOf } from './refusals.ts'
 import { alsoSpeak, type Language, language, languageOf, speak } from './speaking.ts'
 import { filterSaid } from './table-words.ts'
@@ -29,6 +31,14 @@ test('puts names where the language wants them, and joins them its way', async (
   expect(allOf(['a', 'b', 'c'])).toBe('a, b und c')
   expect(nameWithin(nameIn('Rounded rectangle'))).toBe('Abgerundetes Rechteck')
   expect(dated('2026-03-02T12:00:00Z', { dateStyle: 'long', timeZone: 'UTC' })).toBe('2. März 2026')
+})
+
+test('puts a link or a button where the language wants it', async () => {
+  const parts = () => Children.toArray(phraseWith('{to} waits for {from}', { from: 'link', to: 'button' }))
+  const said = () => parts().map((part) => (isValidElement<{ children: unknown }>(part) ? part.props.children : part))
+  expect(said().filter((part) => part !== '')).toEqual(['button', ' waits for ', 'link'])
+  await speak('ja')
+  expect(said().join('')).toBe('button は link を待ちます')
 })
 
 test('shows the English of what has no words yet, with English numbers and without its hint', async () => {

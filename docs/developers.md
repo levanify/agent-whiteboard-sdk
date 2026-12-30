@@ -1,7 +1,7 @@
 # For developers
 
 The packages are not on npm yet. Use them from a checkout of this repository. They are TypeScript
-files that Node 22.19 runs as they are.
+files that Node 26 runs as they are.
 
 | | |
 | --- | --- |
@@ -137,7 +137,7 @@ serve({ fetch: app.fetch, port: 4400 })
 ```
 
 `app` is a [Hono](https://hono.dev) app with `/api`, `/v1`, `/mcp`, `/access`, `/fonts` and `/healthz`. It has
-no pages: [`app`](../app) adds them. Call `close()` before the process ends.
+no pages: [`app`](../app) adds them. Wait for `close()` before the process ends.
 
 ## Other languages
 

@@ -13,6 +13,7 @@ const byCode: Readonly<Record<string, () => string>> = {
   too_large: () => phrase('It is too large'),
   too_many: () => phrase('That is too many at a time'),
   signed_out: () => phrase('Sign in first'),
+  upstream: () => phrase('Something went wrong here. Try again'),
   broken: () => phrase('Something went wrong here. Try again'),
 }
 /**

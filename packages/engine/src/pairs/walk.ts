@@ -103,5 +103,5 @@ export const crowded = (file: Open): readonly string[] =>
   })
 export const refusal = (result: Told): Refusal | undefined => (isRefusal(result) ? result : undefined)
 
-/** One of so many, so that a run stays short. PAIRS=all goes over every pair. */
-export const oneOf = (many: number): number => (process.env['PAIRS'] === 'all' ? 1 : many)
+/** One of so many, so that a run stays short. PAIRS=all goes over every pair, or over one of `atNight` if all take too long. */
+export const oneOf = (many: number, atNight = 1): number => (process.env['PAIRS'] === 'all' ? atNight : many)

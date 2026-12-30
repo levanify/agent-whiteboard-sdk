@@ -1,6 +1,6 @@
 import { isRefusal, reactions, refuse, scene } from '@agent-whiteboard/engine'
 import { z } from 'zod'
-import { type Action, action, after, board, page, region } from './action.ts'
+import { action, after, board, page, region } from './action.ts'
 import type { Area } from './looks.ts'
 
 const around = 60
@@ -15,7 +15,7 @@ function boxOf(frames: readonly Area[]): Area | undefined {
 }
 
 /** What an agent can do among the people who have a board open. None of it changes the board. */
-export const togetherActions: readonly Action[] = [
+export const togetherActions = [
   action(
     {
       name: 'list_people',
@@ -89,4 +89,4 @@ export const togetherActions: readonly Action[] = [
     { board, vote: z.string().max(60).describe('The ID of the vote, from read_meeting') },
     ({ meetings }, actor, { board, vote }) => meetings.clearVote(actor, board, vote) ?? {},
   ),
-]
+] as const

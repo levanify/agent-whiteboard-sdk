@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/server",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Keeps boards, people and agents in one SQLite file, and tells everybody about changes.",
   "type": "module",
   "private": true,
@@ -9,7 +9,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@agent-access/client": "file:../../vendor/agent-access-client-0.2.3.tgz",
+    "@agent-access/client": "file:../../vendor/agent-access-client-0.3.0.tgz",
+    "@agent-kit/product": "file:../../vendor/agent-kit-product-0.1.0.tgz",
     "@agent-whiteboard/engine": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "@modelcontextprotocol/server": "2.6.0",
@@ -19,6 +20,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.6.0"
+    "@modelcontextprotocol/client": "2.6.0",
+    "playwright": "1.66.1"
   }
 }

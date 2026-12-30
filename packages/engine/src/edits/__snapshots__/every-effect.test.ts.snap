@@ -1,0 +1,1877 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`addBranch does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 branches n_task id: nothing -> "n_task"",
+    "frames b_1 branches n_task label: nothing -> "Task"",
+    "frames b_1 branches n_task parent: nothing -> null",
+    "frames b_1 branches in order: nothing -> "n_task"",
+  ],
+  "edit": "{"edit":"addBranch","id":"b_1","parent":null,"position":0,"label":"Task","branch":"n_task"}",
+  "on": "a note",
+}
+`;
+
+exports[`addCard does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_4 height: 400 -> 384",
+    "frames b_4 width: 860 -> 848",
+    "frames b_5 height: 42 -> 68",
+    "frames in order: "b_1 b_4 b_2 b_3 b_5" -> "b_1 b_4 b_2 b_3 b_5 b_Ann1"",
+    "frames b_Ann1 card due: nothing -> "2026-07-03"",
+    "frames b_Ann1 card person: nothing -> "Ana"",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 height: nothing -> 94",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Write the release notes"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> "b_1"",
+    "frames b_Ann1 style bold: nothing -> false",
+    "frames b_Ann1 style borderColour: nothing -> "#cbd2db"",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#ffffff"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "rounded"",
+    "frames b_Ann1 style size: nothing -> 14",
+    "frames b_Ann1 tags 0 colour: nothing -> "#ffc9b0"",
+    "frames b_Ann1 tags 0 name: nothing -> "docs"",
+    "frames b_Ann1 width: nothing -> 240",
+    "frames b_Ann1 x: nothing -> 12",
+    "frames b_Ann1 y: nothing -> 122",
+  ],
+  "edit": "{"edit":"addCard","column":"b_1","title":"Write the release notes","person":"Ana","due":"2026-07-03","tags":["docs"]}",
+  "on": "a column",
+}
+`;
+
+exports[`addChart does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 chart plot kind: nothing -> "line"",
+    "frames b_Ann1 chart plot labels: nothing -> "c_1"",
+    "frames b_Ann1 chart plot values 0: nothing -> "c_2"",
+    "frames b_Ann1 chart plot values 1: nothing -> "c_3"",
+    "frames b_Ann1 chart table: nothing -> "b_1"",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 height: nothing -> 300",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Orders, Returns by Region"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 width: nothing -> 480",
+    "frames b_Ann1 x: nothing -> 310",
+    "frames b_Ann1 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"addChart","table":"b_1","kind":"line","labels":"c_1","values":["c_2","c_3"]}",
+  "on": "a table",
+}
+`;
+
+exports[`addComment does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "comments in order: "m_1" -> "m_1 m_Ann1"",
+    "comments m_Ann1 at: nothing -> "b_1/0.25/0.5"",
+    "comments m_Ann1 by: nothing -> "u_1"",
+    "comments m_Ann1 byName: nothing -> "Ann"",
+    "comments m_Ann1 id: nothing -> "m_Ann1"",
+    "comments m_Ann1 open: nothing -> true",
+    "comments m_Ann1 replies: nothing -> []",
+    "comments m_Ann1 text: nothing -> "Review this item"",
+    "comments m_Ann1 when: nothing -> "2026-07-02T00:00:00Z"",
+  ],
+  "edit": "{"edit":"addComment","at":"b_1/0.25/0.5","text":"Review this item"}",
+  "on": "a note",
+}
+`;
+
+exports[`addFormula does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 formula: nothing -> "x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}"",
+    "frames b_Ann1 height: nothing -> 64",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> """,
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 style bold: nothing -> false",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style dash: nothing -> "none"",
+    "frames b_Ann1 style fill: nothing -> "none"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "rect"",
+    "frames b_Ann1 style size: nothing -> 24",
+    "frames b_Ann1 width: nothing -> 520",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"addFormula","source":"x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}","x":0,"y":0}",
+  "on": "a note",
+}
+`;
+
+exports[`addFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 height: nothing -> 200",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Plan"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 width: nothing -> 320",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"addFrame","x":0,"y":0,"width":320,"height":200,"label":"Plan","clip":true}",
+  "on": "a note",
+}
+`;
+
+exports[`addKanban does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1 b_Ann2 b_doing b_Ann3"",
+    "frames b_Ann1 clip: nothing -> false",
+    "frames b_Ann1 height: nothing -> 384",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 kanban: nothing -> "board"",
+    "frames b_Ann1 label: nothing -> "Launch"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 style bold: nothing -> true",
+    "frames b_Ann1 style borderColour: nothing -> "#cbd2db"",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#ffffff"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "rounded"",
+    "frames b_Ann1 style size: nothing -> 14",
+    "frames b_Ann1 width: nothing -> 848",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+    "frames b_Ann2 clip: nothing -> false",
+    "frames b_Ann2 height: nothing -> 320",
+    "frames b_Ann2 id: nothing -> "b_Ann2"",
+    "frames b_Ann2 kanban: nothing -> "column"",
+    "frames b_Ann2 label: nothing -> "To do"",
+    "frames b_Ann2 locked: nothing -> false",
+    "frames b_Ann2 parent: nothing -> "b_Ann1"",
+    "frames b_Ann2 style bold: nothing -> true",
+    "frames b_Ann2 style borderColour: nothing -> "#cbd2db"",
+    "frames b_Ann2 style colour: nothing -> "#192738"",
+    "frames b_Ann2 style fill: nothing -> "#eef2f7"",
+    "frames b_Ann2 style italic: nothing -> false",
+    "frames b_Ann2 style preset: nothing -> "rounded"",
+    "frames b_Ann2 style size: nothing -> 14",
+    "frames b_Ann2 width: nothing -> 264",
+    "frames b_Ann2 x: nothing -> 16",
+    "frames b_Ann2 y: nothing -> 48",
+    "frames b_doing clip: nothing -> false",
+    "frames b_doing height: nothing -> 320",
+    "frames b_doing id: nothing -> "b_doing"",
+    "frames b_doing kanban: nothing -> "column"",
+    "frames b_doing label: nothing -> "Doing"",
+    "frames b_doing locked: nothing -> false",
+    "frames b_doing parent: nothing -> "b_Ann1"",
+    "frames b_doing style bold: nothing -> true",
+    "frames b_doing style borderColour: nothing -> "#cbd2db"",
+    "frames b_doing style colour: nothing -> "#192738"",
+    "frames b_doing style fill: nothing -> "#eef2f7"",
+    "frames b_doing style italic: nothing -> false",
+    "frames b_doing style preset: nothing -> "rounded"",
+    "frames b_doing style size: nothing -> 14",
+    "frames b_doing width: nothing -> 264",
+    "frames b_doing x: nothing -> 292",
+    "frames b_doing y: nothing -> 48",
+    "frames b_Ann3 clip: nothing -> false",
+    "frames b_Ann3 height: nothing -> 320",
+    "frames b_Ann3 id: nothing -> "b_Ann3"",
+    "frames b_Ann3 kanban: nothing -> "column"",
+    "frames b_Ann3 label: nothing -> "Done"",
+    "frames b_Ann3 locked: nothing -> false",
+    "frames b_Ann3 parent: nothing -> "b_Ann1"",
+    "frames b_Ann3 style bold: nothing -> true",
+    "frames b_Ann3 style borderColour: nothing -> "#cbd2db"",
+    "frames b_Ann3 style colour: nothing -> "#192738"",
+    "frames b_Ann3 style fill: nothing -> "#eef2f7"",
+    "frames b_Ann3 style italic: nothing -> false",
+    "frames b_Ann3 style preset: nothing -> "rounded"",
+    "frames b_Ann3 style size: nothing -> 14",
+    "frames b_Ann3 width: nothing -> 264",
+    "frames b_Ann3 x: nothing -> 568",
+    "frames b_Ann3 y: nothing -> 48",
+  ],
+  "edit": "{"edit":"addKanban","x":0,"y":0,"title":"Launch","columns":["To do",{"id":"b_doing","title":"Doing"},"Done"]}",
+  "on": "a note",
+}
+`;
+
+exports[`addKanbanColumn does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 400 -> 384",
+    "frames b_1 width: 584 -> 1124",
+    "frames b_4 x: 568 -> 844",
+    "frames b_5 height: 42 -> 68",
+    "frames b_5 y: 96 -> 44",
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 clip: nothing -> false",
+    "frames b_Ann1 height: nothing -> 320",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 kanban: nothing -> "column"",
+    "frames b_Ann1 label: nothing -> "Blocked"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> "b_1"",
+    "frames b_Ann1 style bold: nothing -> true",
+    "frames b_Ann1 style borderColour: nothing -> "#cbd2db"",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#eef2f7"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "rounded"",
+    "frames b_Ann1 style size: nothing -> 14",
+    "frames b_Ann1 width: nothing -> 264",
+    "frames b_Ann1 x: nothing -> 568",
+    "frames b_Ann1 y: nothing -> 48",
+  ],
+  "edit": "{"edit":"addKanbanColumn","kanban":"b_1","title":"Blocked","before":"b_4"}",
+  "on": "a kanban",
+}
+`;
+
+exports[`addSwimlanes does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1 b_Ann2 b_sales b_Ann3"",
+    "frames b_Ann1 clip: nothing -> false",
+    "frames b_Ann1 height: nothing -> 480",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Orders"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 style bold: nothing -> true",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#ffffff"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "section"",
+    "frames b_Ann1 style size: nothing -> 14",
+    "frames b_Ann1 width: nothing -> 960",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+    "frames b_Ann2 clip: nothing -> false",
+    "frames b_Ann2 height: nothing -> 160",
+    "frames b_Ann2 id: nothing -> "b_Ann2"",
+    "frames b_Ann2 label: nothing -> "Customer"",
+    "frames b_Ann2 lane: nothing -> "across"",
+    "frames b_Ann2 locked: nothing -> false",
+    "frames b_Ann2 parent: nothing -> "b_Ann1"",
+    "frames b_Ann2 style bold: nothing -> true",
+    "frames b_Ann2 style borderColour: nothing -> "#cbd2db"",
+    "frames b_Ann2 style colour: nothing -> "#192738"",
+    "frames b_Ann2 style fill: nothing -> "#ffffff"",
+    "frames b_Ann2 style italic: nothing -> false",
+    "frames b_Ann2 style preset: nothing -> "rect"",
+    "frames b_Ann2 style size: nothing -> 14",
+    "frames b_Ann2 width: nothing -> 960",
+    "frames b_Ann2 x: nothing -> 0",
+    "frames b_Ann2 y: nothing -> 0",
+    "frames b_sales clip: nothing -> false",
+    "frames b_sales height: nothing -> 160",
+    "frames b_sales id: nothing -> "b_sales"",
+    "frames b_sales label: nothing -> "Sales"",
+    "frames b_sales lane: nothing -> "across"",
+    "frames b_sales locked: nothing -> false",
+    "frames b_sales parent: nothing -> "b_Ann1"",
+    "frames b_sales style bold: nothing -> true",
+    "frames b_sales style borderColour: nothing -> "#cbd2db"",
+    "frames b_sales style colour: nothing -> "#192738"",
+    "frames b_sales style fill: nothing -> "#ffffff"",
+    "frames b_sales style italic: nothing -> false",
+    "frames b_sales style preset: nothing -> "rect"",
+    "frames b_sales style size: nothing -> 14",
+    "frames b_sales width: nothing -> 960",
+    "frames b_sales x: nothing -> 0",
+    "frames b_sales y: nothing -> 160",
+    "frames b_Ann3 clip: nothing -> false",
+    "frames b_Ann3 height: nothing -> 160",
+    "frames b_Ann3 id: nothing -> "b_Ann3"",
+    "frames b_Ann3 label: nothing -> "Warehouse"",
+    "frames b_Ann3 lane: nothing -> "across"",
+    "frames b_Ann3 locked: nothing -> false",
+    "frames b_Ann3 parent: nothing -> "b_Ann1"",
+    "frames b_Ann3 style bold: nothing -> true",
+    "frames b_Ann3 style borderColour: nothing -> "#cbd2db"",
+    "frames b_Ann3 style colour: nothing -> "#192738"",
+    "frames b_Ann3 style fill: nothing -> "#ffffff"",
+    "frames b_Ann3 style italic: nothing -> false",
+    "frames b_Ann3 style preset: nothing -> "rect"",
+    "frames b_Ann3 style size: nothing -> 14",
+    "frames b_Ann3 width: nothing -> 960",
+    "frames b_Ann3 x: nothing -> 0",
+    "frames b_Ann3 y: nothing -> 320",
+  ],
+  "edit": "{"edit":"addSwimlanes","x":0,"y":0,"title":"Orders","lanes":["Customer",{"id":"b_sales","title":"Sales"},"Warehouse"]}",
+  "on": "a note",
+}
+`;
+
+exports[`addTask does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 calendar tasks in order: "r_1 r_2" -> "r_1 r_2 r_Ann1"",
+    "frames b_1 height: 200 -> 228",
+    "frames b_1 calendar links 1 from: nothing -> "r_1"",
+    "frames b_1 calendar links 1 lag: nothing -> 0",
+    "frames b_1 calendar links 1 to: nothing -> "r_Ann1"",
+    "frames b_1 calendar tasks r_Ann1 end: nothing -> "2026-07-08"",
+    "frames b_1 calendar tasks r_Ann1 id: nothing -> "r_Ann1"",
+    "frames b_1 calendar tasks r_Ann1 label: nothing -> "Test"",
+    "frames b_1 calendar tasks r_Ann1 lane: nothing -> 2",
+    "frames b_1 calendar tasks r_Ann1 start: nothing -> "2026-07-06"",
+  ],
+  "edit": "{"edit":"addTask","id":"b_1","label":"Test","start":"2026-07-06","end":"2026-07-08","after":["r_1"]}",
+  "on": "a schedule",
+}
+`;
+
+exports[`arrangeFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 x: 0 -> 120",
+    "frames b_2 x: 240 -> 120",
+  ],
+  "edit": "{"edit":"arrangeFrames","ids":["b_1","b_2"],"axis":"x","mode":"center"}",
+  "on": "a note",
+}
+`;
+
+exports[`arrangeSlides does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 slide: nothing -> 1",
+    "frames b_2 slide: nothing -> 2",
+  ],
+  "edit": "{"edit":"arrangeSlides","slides":["b_1","b_2"]}",
+  "on": "a note",
+}
+`;
+
+exports[`bendConnector does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 via 0 x: nothing -> 20",
+    "edges e_1 via 0 y: nothing -> 120",
+  ],
+  "edit": "{"edit":"bendConnector","id":"e_1","bends":[{"x":240,"y":180}]}",
+  "on": "a note",
+}
+`;
+
+exports[`connectFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges in order: "e_1 e_2" -> "e_1 e_2 e_Ann1"",
+    "edges e_Ann1 dash: nothing -> "dashed"",
+    "edges e_Ann1 from id: nothing -> "b_1"",
+    "edges e_Ann1 from side: nothing -> "auto"",
+    "edges e_Ann1 id: nothing -> "e_Ann1"",
+    "edges e_Ann1 label: nothing -> "Next"",
+    "edges e_Ann1 moreLabels w_1 at: nothing -> 0.9",
+    "edges e_Ann1 moreLabels w_1 id: nothing -> "w_1"",
+    "edges e_Ann1 moreLabels w_1 text: nothing -> "n"",
+    "edges e_Ann1 moreLabels in order: nothing -> "w_1"",
+    "edges e_Ann1 to id: nothing -> "b_2"",
+    "edges e_Ann1 to side: nothing -> "auto"",
+  ],
+  "edit": "{"edit":"connectFrames","from":{"id":"b_1","side":"auto"},"to":{"id":"b_2","side":"auto"},"label":"Next","moreLabels":[{"text":"n","at":0.9}],"dash":"dashed"}",
+  "on": "a note",
+}
+`;
+
+exports[`convertFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_2 style fill: "#e3eef7" -> "#ffe27a"",
+    "frames b_2 style preset: "rounded" -> "note"",
+    "frames b_2 style size: 14 -> 16",
+  ],
+  "edit": "{"edit":"convertFrames","ids":["b_1","b_2"],"to":"note"}",
+  "on": "a note",
+}
+`;
+
+exports[`deleteBoardColumn does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix columns c_2 id: "c_2" -> nothing",
+    "frames b_1 matrix columns c_2 label: "Orders" -> nothing",
+    "frames b_1 matrix columns c_2 width: 90 -> nothing",
+    "frames b_1 matrix columns in order: "c_1 c_2 c_3" -> "c_1 c_3"",
+    "frames b_1 matrix rows r_1 cells 1: 12 -> 3",
+    "frames b_1 matrix rows r_1 cells 2: 3 -> nothing",
+    "frames b_1 matrix rows r_2 cells 1: 30 -> 4",
+    "frames b_1 matrix rows r_2 cells 2: 4 -> nothing",
+    "frames b_1 matrix rows r_3 cells 1: 7 -> 0",
+    "frames b_1 matrix rows r_3 cells 2: 0 -> nothing",
+    "frames b_1 width: 270 -> 180",
+  ],
+  "edit": "{"edit":"deleteBoardColumn","id":"b_1","column":"c_2"}",
+  "on": "a table",
+}
+`;
+
+exports[`deleteBoardRow does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 100 -> 76",
+    "frames b_1 matrix rows r_2 cells 0: "West" -> nothing",
+    "frames b_1 matrix rows r_2 cells 1: 30 -> nothing",
+    "frames b_1 matrix rows r_2 cells 2: 4 -> nothing",
+    "frames b_1 matrix rows r_2 height: 24 -> nothing",
+    "frames b_1 matrix rows r_2 id: "r_2" -> nothing",
+    "frames b_1 matrix rows in order: "r_1 r_2 r_3" -> "r_1 r_3"",
+  ],
+  "edit": "{"edit":"deleteBoardRow","id":"b_1","row":"r_2"}",
+  "on": "a table",
+}
+`;
+
+exports[`deleteBranch does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 branches n_2 id: "n_2" -> nothing",
+    "frames b_1 branches n_2 label: "Detail" -> nothing",
+    "frames b_1 branches n_2 parent: "n_1" -> nothing",
+    "frames b_1 branches in order: "n_1 n_2" -> "n_1"",
+  ],
+  "edit": "{"edit":"deleteBranch","id":"b_1","branch":"n_2"}",
+  "on": "a mind map",
+}
+`;
+
+exports[`deleteComment does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "comments m_1 at: "b_3" -> nothing",
+    "comments m_1 by: "u_1" -> nothing",
+    "comments m_1 byName: "Ann" -> nothing",
+    "comments m_1 id: "m_1" -> nothing",
+    "comments m_1 open: true -> nothing",
+    "comments m_1 replies: [] -> nothing",
+    "comments m_1 text: "Is this right?" -> nothing",
+    "comments m_1 when: "2026-07-01T00:00:00Z" -> nothing",
+    "comments in order: "m_1" -> nothing",
+  ],
+  "edit": "{"edit":"deleteComment","comment":"m_1"}",
+  "on": "a note",
+}
+`;
+
+exports[`deleteFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 clip: false -> nothing",
+    "frames b_1 height: 120 -> nothing",
+    "frames b_1 id: "b_1" -> nothing",
+    "frames b_1 label: "Q3 plan" -> nothing",
+    "frames b_1 locked: false -> nothing",
+    "frames b_1 noteOwner: "Ann" -> nothing",
+    "frames b_1 parent: null -> nothing",
+    "frames b_1 style bold: false -> nothing",
+    "frames b_1 style colour: "#192738" -> nothing",
+    "frames b_1 style fill: "#ffe27a" -> nothing",
+    "frames b_1 style italic: false -> nothing",
+    "frames b_1 style preset: "note" -> nothing",
+    "frames b_1 style size: 16 -> nothing",
+    "frames b_1 width: 200 -> nothing",
+    "frames b_1 x: 0 -> nothing",
+    "frames b_1 y: 0 -> nothing",
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_2 b_3 b_4 b_5"",
+  ],
+  "edit": "{"edit":"deleteFrame","id":"b_1"}",
+  "on": "a note",
+}
+`;
+
+exports[`deleteFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 from id: "b_1" -> nothing",
+    "edges e_1 from side: "auto" -> nothing",
+    "edges e_1 id: "e_1" -> nothing",
+    "edges e_1 label: "Q3" -> nothing",
+    "edges e_1 to id: "b_2" -> nothing",
+    "edges e_1 to side: "auto" -> nothing",
+    "edges e_2 from id: "b_2" -> nothing",
+    "edges e_2 from side: "auto" -> nothing",
+    "edges e_2 id: "e_2" -> nothing",
+    "edges e_2 label: "Q3" -> nothing",
+    "edges e_2 to id: "b_3" -> nothing",
+    "edges e_2 to side: "auto" -> nothing",
+    "edges in order: "e_1 e_2" -> nothing",
+    "frames b_1 clip: false -> nothing",
+    "frames b_1 height: 120 -> nothing",
+    "frames b_1 id: "b_1" -> nothing",
+    "frames b_1 label: "Q3 plan" -> nothing",
+    "frames b_1 locked: false -> nothing",
+    "frames b_1 noteOwner: "Ann" -> nothing",
+    "frames b_1 parent: null -> nothing",
+    "frames b_1 style bold: false -> nothing",
+    "frames b_1 style colour: "#192738" -> nothing",
+    "frames b_1 style fill: "#ffe27a" -> nothing",
+    "frames b_1 style italic: false -> nothing",
+    "frames b_1 style preset: "note" -> nothing",
+    "frames b_1 style size: 16 -> nothing",
+    "frames b_1 width: 200 -> nothing",
+    "frames b_1 x: 0 -> nothing",
+    "frames b_1 y: 0 -> nothing",
+    "frames b_2 clip: false -> nothing",
+    "frames b_2 height: 120 -> nothing",
+    "frames b_2 id: "b_2" -> nothing",
+    "frames b_2 label: "Q3 plan" -> nothing",
+    "frames b_2 locked: false -> nothing",
+    "frames b_2 parent: null -> nothing",
+    "frames b_2 style bold: false -> nothing",
+    "frames b_2 style colour: "#192738" -> nothing",
+    "frames b_2 style fill: "#e3eef7" -> nothing",
+    "frames b_2 style italic: false -> nothing",
+    "frames b_2 style preset: "rounded" -> nothing",
+    "frames b_2 style size: 14 -> nothing",
+    "frames b_2 width: 200 -> nothing",
+    "frames b_2 x: 240 -> nothing",
+    "frames b_2 y: 0 -> nothing",
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_3 b_4 b_5"",
+  ],
+  "edit": "{"edit":"deleteFrames","ids":["b_1","b_2"]}",
+  "on": "a note",
+}
+`;
+
+exports[`deleteTask does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 calendar links 0 from: "r_1" -> nothing",
+    "frames b_1 calendar links 0 lag: 0 -> nothing",
+    "frames b_1 calendar links 0 to: "r_2" -> nothing",
+    "frames b_1 calendar tasks r_2 end: "2026-07-08" -> nothing",
+    "frames b_1 calendar tasks r_2 id: "r_2" -> nothing",
+    "frames b_1 calendar tasks r_2 label: "Launch" -> nothing",
+    "frames b_1 calendar tasks r_2 lane: 1 -> nothing",
+    "frames b_1 calendar tasks r_2 start: "2026-07-06" -> nothing",
+    "frames b_1 calendar tasks in order: "r_1 r_2" -> "r_1"",
+    "frames b_1 height: 200 -> 172",
+    "frames b_1 calendar links: nothing -> []",
+  ],
+  "edit": "{"edit":"deleteTask","id":"b_1","task":"r_2"}",
+  "on": "a schedule",
+}
+`;
+
+exports[`describeFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 alt: nothing -> "Orders go from the shop to the store, and from there to the... (70)",
+  ],
+  "edit": "{"edit":"describeFrame","id":"b_1","alt":"Orders go from the shop to the store, and from there to the customer"}",
+  "on": "a note",
+}
+`;
+
+exports[`disconnectFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 from id: "b_1" -> nothing",
+    "edges e_1 from side: "auto" -> nothing",
+    "edges e_1 id: "e_1" -> nothing",
+    "edges e_1 label: "Q3" -> nothing",
+    "edges e_1 to id: "b_2" -> nothing",
+    "edges e_1 to side: "auto" -> nothing",
+    "edges in order: "e_1 e_2" -> "e_2"",
+  ],
+  "edit": "{"edit":"disconnectFrames","id":"e_1"}",
+  "on": "a note",
+}
+`;
+
+exports[`dissolveFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 clip: false -> nothing",
+    "frames b_1 height: 120 -> nothing",
+    "frames b_1 id: "b_1" -> nothing",
+    "frames b_1 label: "Q3 plan" -> nothing",
+    "frames b_1 locked: false -> nothing",
+    "frames b_1 parent: null -> nothing",
+    "frames b_1 style bold: true -> nothing",
+    "frames b_1 style colour: "#192738" -> nothing",
+    "frames b_1 style fill: "#ffffff" -> nothing",
+    "frames b_1 style italic: false -> nothing",
+    "frames b_1 style preset: "section" -> nothing",
+    "frames b_1 style size: 14 -> nothing",
+    "frames b_1 width: 200 -> nothing",
+    "frames b_1 x: 0 -> nothing",
+    "frames b_1 y: 0 -> nothing",
+    "frames b_6 parent: "b_1" -> null",
+    "frames in order: "b_1 b_6 b_2 b_3 b_4 b_5" -> "b_6 b_2 b_3 b_4 b_5"",
+  ],
+  "edit": "{"edit":"dissolveFrame","id":"b_1"}",
+  "on": "a section with frames in it",
+}
+`;
+
+exports[`drawStroke does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 artwork colour: nothing -> "#102040"",
+    "frames b_Ann1 artwork kind: nothing -> "ink"",
+    "frames b_Ann1 artwork samples 0 pressure: nothing -> 1",
+    "frames b_Ann1 artwork samples 0 x: nothing -> 2",
+    "frames b_Ann1 artwork samples 0 y: nothing -> 2",
+    "frames b_Ann1 artwork samples 1 pressure: nothing -> 0.5",
+    "frames b_Ann1 artwork samples 1 x: nothing -> 22",
+    "frames b_Ann1 artwork samples 1 y: nothing -> 12",
+    "frames b_Ann1 artwork width: nothing -> 4",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 height: nothing -> 14",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> """,
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 width: nothing -> 24",
+    "frames b_Ann1 x: nothing -> -2",
+    "frames b_Ann1 y: nothing -> -2",
+  ],
+  "edit": "{"edit":"drawStroke","colour":"#102040","width":4,"samples":[{"x":0,"y":0,"pressure":1},{"x":20,"y":10,"pressure":0.5}]}",
+  "on": "a note",
+}
+`;
+
+exports[`duplicateFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges in order: "e_1 e_2" -> "e_1 e_2 e_Ann3"",
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1 b_Ann2"",
+    "edges e_Ann3 from id: nothing -> "b_Ann1"",
+    "edges e_Ann3 from side: nothing -> "auto"",
+    "edges e_Ann3 id: nothing -> "e_Ann3"",
+    "edges e_Ann3 label: nothing -> "Q3"",
+    "edges e_Ann3 to id: nothing -> "b_Ann2"",
+    "edges e_Ann3 to side: nothing -> "auto"",
+    "frames b_Ann1 clip: nothing -> false",
+    "frames b_Ann1 height: nothing -> 120",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Q3 plan"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 style bold: nothing -> false",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#ffe27a"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "note"",
+    "frames b_Ann1 style size: nothing -> 16",
+    "frames b_Ann1 width: nothing -> 200",
+    "frames b_Ann1 x: nothing -> 400",
+    "frames b_Ann1 y: nothing -> 0",
+    "frames b_Ann2 clip: nothing -> false",
+    "frames b_Ann2 height: nothing -> 120",
+    "frames b_Ann2 id: nothing -> "b_Ann2"",
+    "frames b_Ann2 label: nothing -> "Q3 plan"",
+    "frames b_Ann2 locked: nothing -> false",
+    "frames b_Ann2 parent: nothing -> null",
+    "frames b_Ann2 style bold: nothing -> false",
+    "frames b_Ann2 style colour: nothing -> "#192738"",
+    "frames b_Ann2 style fill: nothing -> "#e3eef7"",
+    "frames b_Ann2 style italic: nothing -> false",
+    "frames b_Ann2 style preset: nothing -> "rounded"",
+    "frames b_Ann2 style size: nothing -> 14",
+    "frames b_Ann2 width: nothing -> 200",
+    "frames b_Ann2 x: nothing -> 640",
+    "frames b_Ann2 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"duplicateFrames","ids":["b_1","b_2"],"x":400,"y":0}",
+  "on": "a note",
+}
+`;
+
+exports[`editComment does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "comments m_1 text: "Is this right?" -> "Does this include the new region and Spain?"",
+  ],
+  "edit": "{"edit":"editComment","comment":"m_1","text":"Does this include the new region and Spain?"}",
+  "on": "a note",
+}
+`;
+
+exports[`fillBoardCells does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix rows r_2 cells 1: 30 -> 20",
+  ],
+  "edit": "{"edit":"fillBoardCells","id":"b_1","row":"r_1","column":"c_1","values":[["East",12],["West",20]]}",
+  "on": "a table",
+}
+`;
+
+exports[`filterBoardTable does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 100 -> 52",
+    "frames b_1 matrix filter 0 column: nothing -> "c_2"",
+    "frames b_1 matrix filter 0 test: nothing -> "larger"",
+    "frames b_1 matrix filter 0 value: nothing -> 100",
+  ],
+  "edit": "{"edit":"filterBoardTable","id":"b_1","column":"c_2","test":"larger","value":100}",
+  "on": "a table",
+}
+`;
+
+exports[`fitFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 120 -> 124",
+    "frames b_1 width: 200 -> 144",
+    "frames b_1 x: 0 -> -12",
+    "frames b_1 y: 0 -> 8",
+    "frames b_6 x: 20 -> 32",
+    "frames b_6 y: 40 -> 32",
+  ],
+  "edit": "{"edit":"fitFrame","id":"b_1"}",
+  "on": "a section with frames in it",
+}
+`;
+
+exports[`flipFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 x: 0 -> 240",
+    "frames b_2 x: 240 -> 0",
+  ],
+  "edit": "{"edit":"flipFrames","ids":["b_1","b_2"],"axis":"x"}",
+  "on": "a note",
+}
+`;
+
+exports[`groupFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 group: nothing -> "g_1"",
+  ],
+  "edit": "{"edit":"groupFrame","id":"b_1","group":"g_1"}",
+  "on": "a note",
+}
+`;
+
+exports[`growFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 grows: nothing -> true",
+  ],
+  "edit": "{"edit":"growFrame","id":"b_1","grows":true}",
+  "on": "a note",
+}
+`;
+
+exports[`hideFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 hidden: nothing -> true",
+  ],
+  "edit": "{"edit":"hideFrame","id":"b_1","hidden":true}",
+  "on": "a note",
+}
+`;
+
+exports[`importDiagram does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges in order: "e_1 e_2" -> "e_1 e_2 e_Ann3"",
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1 b_Ann2"",
+    "edges e_Ann3 from id: nothing -> "b_Ann1"",
+    "edges e_Ann3 from side: nothing -> "bottom"",
+    "edges e_Ann3 id: nothing -> "e_Ann3"",
+    "edges e_Ann3 label: nothing -> """,
+    "edges e_Ann3 semantic kind: nothing -> "association"",
+    "edges e_Ann3 to id: nothing -> "b_Ann2"",
+    "edges e_Ann3 to side: nothing -> "top"",
+    "frames b_Ann1 clip: nothing -> false",
+    "frames b_Ann1 entity: nothing -> "class"",
+    "frames b_Ann1 height: nothing -> 80",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Account\\n+close()"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 runs 0 bold: nothing -> true",
+    "frames b_Ann1 runs 0 text: nothing -> "Account"",
+    "frames b_Ann1 runs 1 text: nothing -> "\\n+close()"",
+    "frames b_Ann1 style align: nothing -> "left"",
+    "frames b_Ann1 style bold: nothing -> false",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#ffffff"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "rect"",
+    "frames b_Ann1 style size: nothing -> 14",
+    "frames b_Ann1 width: nothing -> 160",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+    "frames b_Ann2 clip: nothing -> false",
+    "frames b_Ann2 entity: nothing -> "class"",
+    "frames b_Ann2 height: nothing -> 80",
+    "frames b_Ann2 id: nothing -> "b_Ann2"",
+    "frames b_Ann2 label: nothing -> "Owner"",
+    "frames b_Ann2 locked: nothing -> false",
+    "frames b_Ann2 parent: nothing -> null",
+    "frames b_Ann2 width: nothing -> 160",
+    "frames b_Ann2 x: nothing -> 0",
+    "frames b_Ann2 y: nothing -> 240",
+  ],
+  "edit": "{"edit":"importDiagram","source":"classDiagram; Account : +close(); Account --> Owner","x":0,"y":0}",
+  "on": "a note",
+}
+`;
+
+exports[`importFlow does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges in order: "e_1 e_2" -> "e_1 e_2 e_Ann4 e_Ann5 e_Ann6"",
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1 b_Ann2 b_Ann3"",
+    "edges e_Ann4 from id: nothing -> "b_Ann1"",
+    "edges e_Ann4 from side: nothing -> "bottom"",
+    "edges e_Ann4 id: nothing -> "e_Ann4"",
+    "edges e_Ann4 label: nothing -> """,
+    "edges e_Ann4 to id: nothing -> "b_Ann2"",
+    "edges e_Ann4 to side: nothing -> "top"",
+    "edges e_Ann5 from id: nothing -> "b_Ann2"",
+    "edges e_Ann5 from side: nothing -> "bottom"",
+    "edges e_Ann5 id: nothing -> "e_Ann5"",
+    "edges e_Ann5 label: nothing -> "yes"",
+    "edges e_Ann5 to id: nothing -> "b_Ann3"",
+    "edges e_Ann5 to side: nothing -> "top"",
+    "edges e_Ann6 from id: nothing -> "b_Ann2"",
+    "edges e_Ann6 from side: nothing -> "right"",
+    "edges e_Ann6 id: nothing -> "e_Ann6"",
+    "edges e_Ann6 label: nothing -> "no"",
+    "edges e_Ann6 to id: nothing -> "b_Ann1"",
+    "edges e_Ann6 to side: nothing -> "right"",
+    "frames b_Ann1 clip: nothing -> false",
+    "frames b_Ann1 height: nothing -> 80",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Start"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 style bold: nothing -> false",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#e3eef7"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "terminator"",
+    "frames b_Ann1 style size: nothing -> 14",
+    "frames b_Ann1 width: nothing -> 160",
+    "frames b_Ann1 x: nothing -> 20",
+    "frames b_Ann1 y: nothing -> 0",
+    "frames b_Ann2 clip: nothing -> false",
+    "frames b_Ann2 height: nothing -> 80",
+    "frames b_Ann2 id: nothing -> "b_Ann2"",
+    "frames b_Ann2 label: nothing -> "Ready?"",
+    "frames b_Ann2 locked: nothing -> false",
+    "frames b_Ann2 parent: nothing -> null",
+    "frames b_Ann2 style bold: nothing -> false",
+    "frames b_Ann2 style colour: nothing -> "#192738"",
+    "frames b_Ann2 style fill: nothing -> "#e3eef7"",
+    "frames b_Ann2 style italic: nothing -> false",
+    "frames b_Ann2 style preset: nothing -> "diamond"",
+    "frames b_Ann2 style size: nothing -> 14",
+    "frames b_Ann2 width: nothing -> 200",
+    "frames b_Ann2 x: nothing -> 0",
+    "frames b_Ann2 y: nothing -> 160",
+    "frames b_Ann3 clip: nothing -> false",
+    "frames b_Ann3 height: nothing -> 80",
+    "frames b_Ann3 id: nothing -> "b_Ann3"",
+    "frames b_Ann3 label: nothing -> "Publish"",
+    "frames b_Ann3 locked: nothing -> false",
+    "frames b_Ann3 parent: nothing -> null",
+    "frames b_Ann3 style bold: nothing -> false",
+    "frames b_Ann3 style colour: nothing -> "#192738"",
+    "frames b_Ann3 style fill: nothing -> "#ffffff"",
+    "frames b_Ann3 style italic: nothing -> false",
+    "frames b_Ann3 style preset: nothing -> "rect"",
+    "frames b_Ann3 style size: nothing -> 14",
+    "frames b_Ann3 width: nothing -> 160",
+    "frames b_Ann3 x: nothing -> 20",
+    "frames b_Ann3 y: nothing -> 320",
+  ],
+  "edit": "{"edit":"importFlow","source":"flowchart TD; A([Start]) --> B{Ready?}; B -->|yes| C[Publish]; B -->|no| A","x":0,"y":0}",
+  "on": "a note",
+}
+`;
+
+exports[`insertBoardColumn does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix columns in order: "c_1 c_2 c_3" -> "c_1 c_2 c_3 c_4"",
+    "frames b_1 width: 270 -> 390",
+    "frames b_1 matrix columns c_4 id: nothing -> "c_4"",
+    "frames b_1 matrix columns c_4 label: nothing -> "Remark"",
+    "frames b_1 matrix columns c_4 width: nothing -> 120",
+    "frames b_1 matrix rows r_1 cells 3: nothing -> null",
+    "frames b_1 matrix rows r_2 cells 3: nothing -> null",
+    "frames b_1 matrix rows r_3 cells 3: nothing -> null",
+  ],
+  "edit": "{"edit":"insertBoardColumn","id":"b_1","label":"Remark","before":null}",
+  "on": "a table",
+}
+`;
+
+exports[`insertBoardRow does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 100 -> 124",
+    "frames b_1 matrix rows in order: "r_1 r_2 r_3" -> "r_1 r_2 r_3 r_4"",
+    "frames b_1 matrix rows r_4 cells 0: nothing -> "North"",
+    "frames b_1 matrix rows r_4 cells 1: nothing -> 7",
+    "frames b_1 matrix rows r_4 cells 2: nothing -> null",
+    "frames b_1 matrix rows r_4 height: nothing -> 24",
+    "frames b_1 matrix rows r_4 id: nothing -> "r_4"",
+  ],
+  "edit": "{"edit":"insertBoardRow","id":"b_1","cells":["North",7]}",
+  "on": "a table",
+}
+`;
+
+exports[`insertDiagram does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 clip: nothing -> false",
+    "frames b_Ann1 entity: nothing -> "class"",
+    "frames b_Ann1 height: nothing -> 80",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Account"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 width: nothing -> 160",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"insertDiagram","kind":"class","x":0,"y":0,"participants":[{"key":"A","label":"Account"}],"relations":[]}",
+  "on": "a note",
+}
+`;
+
+exports[`insertFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_plan b_task"",
+    "frames b_plan clip: nothing -> true",
+    "frames b_plan height: nothing -> 200",
+    "frames b_plan id: nothing -> "b_plan"",
+    "frames b_plan label: nothing -> "Plan"",
+    "frames b_plan locked: nothing -> false",
+    "frames b_plan parent: nothing -> null",
+    "frames b_plan width: nothing -> 320",
+    "frames b_plan x: nothing -> 400",
+    "frames b_plan y: nothing -> 0",
+    "frames b_task clip: nothing -> true",
+    "frames b_task height: nothing -> 80",
+    "frames b_task id: nothing -> "b_task"",
+    "frames b_task label: nothing -> "Task"",
+    "frames b_task locked: nothing -> false",
+    "frames b_task parent: nothing -> "b_plan"",
+    "frames b_task width: nothing -> 160",
+    "frames b_task x: nothing -> 24",
+    "frames b_task y: nothing -> 60",
+  ],
+  "edit": "{"edit":"insertFrames","frames":[{"id":"b_plan","parent":null,"x":0,"y":0,"width":320,"height":200,"label":"Plan","clip":true,"locked":false},{"id":"b_task","parent":"b_plan","x":24,"y":60,"width":160,"height":80,"label":"Task","clip":true,"locked":false}],"connectors":[],"x":400,"y":0}",
+  "on": "a note",
+}
+`;
+
+exports[`insertLink does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 artwork address: nothing -> "https://example.com/plan"",
+    "frames b_Ann1 artwork kind: nothing -> "link"",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 height: nothing -> 64",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "The plan"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 width: nothing -> 320",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"insertLink","address":"https://example.com/plan","title":"The plan","x":0,"y":0}",
+  "on": "a note",
+}
+`;
+
+exports[`insertNotes does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1 b_Ann2 b_Ann3"",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 height: nothing -> 180",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Faster search"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 style bold: nothing -> false",
+    "frames b_Ann1 style colour: nothing -> "#192738"",
+    "frames b_Ann1 style fill: nothing -> "#ffe27a"",
+    "frames b_Ann1 style italic: nothing -> false",
+    "frames b_Ann1 style preset: nothing -> "note"",
+    "frames b_Ann1 style size: nothing -> 16",
+    "frames b_Ann1 width: nothing -> 180",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+    "frames b_Ann2 clip: nothing -> true",
+    "frames b_Ann2 height: nothing -> 180",
+    "frames b_Ann2 id: nothing -> "b_Ann2"",
+    "frames b_Ann2 label: nothing -> "Dark mode"",
+    "frames b_Ann2 locked: nothing -> false",
+    "frames b_Ann2 parent: nothing -> null",
+    "frames b_Ann2 style bold: nothing -> false",
+    "frames b_Ann2 style colour: nothing -> "#192738"",
+    "frames b_Ann2 style fill: nothing -> "#ffe27a"",
+    "frames b_Ann2 style italic: nothing -> false",
+    "frames b_Ann2 style preset: nothing -> "note"",
+    "frames b_Ann2 style size: nothing -> 16",
+    "frames b_Ann2 width: nothing -> 180",
+    "frames b_Ann2 x: nothing -> 200",
+    "frames b_Ann2 y: nothing -> 0",
+    "frames b_Ann3 clip: nothing -> true",
+    "frames b_Ann3 height: nothing -> 180",
+    "frames b_Ann3 id: nothing -> "b_Ann3"",
+    "frames b_Ann3 label: nothing -> "Fewer clicks"",
+    "frames b_Ann3 locked: nothing -> false",
+    "frames b_Ann3 parent: nothing -> null",
+    "frames b_Ann3 style bold: nothing -> false",
+    "frames b_Ann3 style colour: nothing -> "#192738"",
+    "frames b_Ann3 style fill: nothing -> "#ffe27a"",
+    "frames b_Ann3 style italic: nothing -> false",
+    "frames b_Ann3 style preset: nothing -> "note"",
+    "frames b_Ann3 style size: nothing -> 16",
+    "frames b_Ann3 width: nothing -> 180",
+    "frames b_Ann3 x: nothing -> 400",
+    "frames b_Ann3 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"insertNotes","notes":["Faster search","Dark mode","Fewer clicks"],"x":0,"y":0,"columns":3}",
+  "on": "a note",
+}
+`;
+
+exports[`insertPicture does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_3 b_4 b_5 b_Ann1"",
+    "frames b_Ann1 artwork across: nothing -> 1",
+    "frames b_Ann1 artwork alt: nothing -> "The harbour at dusk"",
+    "frames b_Ann1 artwork data: nothing -> "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN... (98)",
+    "frames b_Ann1 artwork down: nothing -> 1",
+    "frames b_Ann1 artwork kind: nothing -> "picture"",
+    "frames b_Ann1 artwork type: nothing -> "image/png"",
+    "frames b_Ann1 clip: nothing -> true",
+    "frames b_Ann1 height: nothing -> 200",
+    "frames b_Ann1 id: nothing -> "b_Ann1"",
+    "frames b_Ann1 label: nothing -> "Photo"",
+    "frames b_Ann1 locked: nothing -> false",
+    "frames b_Ann1 parent: nothing -> null",
+    "frames b_Ann1 width: nothing -> 200",
+    "frames b_Ann1 x: nothing -> 0",
+    "frames b_Ann1 y: nothing -> 0",
+  ],
+  "edit": "{"edit":"insertPicture","upload":"asset","x":0,"y":0,"width":200,"label":"Photo","alt":"The harbour at dusk"}",
+  "on": "a note",
+}
+`;
+
+exports[`labelConnector does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 label: "Q3" -> "Approved"",
+    "edges e_1 labelAt: nothing -> 0.25",
+  ],
+  "edit": "{"edit":"labelConnector","id":"e_1","label":"Approved","labelAt":0.25}",
+  "on": "a note",
+}
+`;
+
+exports[`layoutFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 x: 0 -> -80",
+    "frames b_2 x: 240 -> 200",
+  ],
+  "edit": "{"edit":"layoutFrames","ids":["b_1","b_2","b_3"],"layout":"flow","direction":"right"}",
+  "on": "a note",
+}
+`;
+
+exports[`linkFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 link: nothing -> "https://example.com/plan"",
+  ],
+  "edit": "{"edit":"linkFrame","id":"b_1","link":"https://example.com/plan"}",
+  "on": "a note",
+}
+`;
+
+exports[`linkTasks does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 calendar links: [] -> nothing",
+    "frames b_1 calendar links 0 from: nothing -> "r_1"",
+    "frames b_1 calendar links 0 lag: nothing -> 0",
+    "frames b_1 calendar links 0 to: nothing -> "r_2"",
+  ],
+  "edit": "{"edit":"linkTasks","id":"b_1","from":"r_1","to":"r_2"}",
+  "on": "a schedule",
+}
+`;
+
+exports[`lockFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 locked: false -> true",
+  ],
+  "edit": "{"edit":"lockFrame","id":"b_1","locked":true}",
+  "on": "a note",
+}
+`;
+
+exports[`mergeBoardCells does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix rows r_1 cells 0: "East" -> "East West"",
+    "frames b_1 matrix rows r_2 cells 0: "West" -> null",
+    "frames b_1 matrix merges 0 column: nothing -> "c_1"",
+    "frames b_1 matrix merges 0 row: nothing -> "r_1"",
+    "frames b_1 matrix merges 0 toColumn: nothing -> "c_1"",
+    "frames b_1 matrix merges 0 toRow: nothing -> "r_2"",
+  ],
+  "edit": "{"edit":"mergeBoardCells","id":"b_1","from":{"row":"r_1","column":"c_1"},"to":{"row":"r_2","column":"c_1"}}",
+  "on": "a table",
+}
+`;
+
+exports[`moveBoardColumn does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix columns in order: "c_1 c_2 c_3" -> "c_3 c_1 c_2"",
+    "frames b_1 matrix rows r_1 cells 0: "East" -> 3",
+    "frames b_1 matrix rows r_1 cells 1: 12 -> "East"",
+    "frames b_1 matrix rows r_1 cells 2: 3 -> 12",
+    "frames b_1 matrix rows r_2 cells 0: "West" -> 4",
+    "frames b_1 matrix rows r_2 cells 1: 30 -> "West"",
+    "frames b_1 matrix rows r_2 cells 2: 4 -> 30",
+    "frames b_1 matrix rows r_3 cells 0: "North" -> 0",
+    "frames b_1 matrix rows r_3 cells 1: 7 -> "North"",
+    "frames b_1 matrix rows r_3 cells 2: 0 -> 7",
+  ],
+  "edit": "{"edit":"moveBoardColumn","id":"b_1","column":"c_3","before":"c_1"}",
+  "on": "a table",
+}
+`;
+
+exports[`moveBoardRow does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix rows in order: "r_1 r_2 r_3" -> "r_3 r_1 r_2"",
+  ],
+  "edit": "{"edit":"moveBoardRow","id":"b_1","row":"r_3","before":"r_1"}",
+  "on": "a table",
+}
+`;
+
+exports[`moveBranch does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 branches n_2 parent: "n_1" -> null",
+    "frames b_1 branches in order: "n_1 n_2" -> "n_2 n_1"",
+  ],
+  "edit": "{"edit":"moveBranch","id":"b_1","parent":null,"position":0,"branch":"n_2"}",
+  "on": "a mind map",
+}
+`;
+
+exports[`moveCard does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_4 height: 400 -> 384",
+    "frames b_4 width: 860 -> 848",
+    "frames b_5 height: 42 -> 68",
+  ],
+  "edit": "{"edit":"moveCard","id":"b_5","column":"b_1","before":null}",
+  "on": "a column",
+}
+`;
+
+exports[`moveConnectors does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_9 from x: 0 -> 40",
+    "edges e_9 to x: 200 -> 240",
+  ],
+  "edit": "{"edit":"moveConnectors","ids":["e_9"],"x":40,"y":0}",
+  "on": "a note",
+}
+`;
+
+exports[`moveFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 x: 0 -> 80",
+    "frames b_1 y: 0 -> 40",
+  ],
+  "edit": "{"edit":"moveFrame","id":"b_1","x":80,"y":40}",
+  "on": "a note",
+}
+`;
+
+exports[`moveKanbanColumn does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 x: 568 -> 16",
+    "frames b_4 height: 400 -> 384",
+    "frames b_4 width: 860 -> 848",
+    "frames b_2 x: 16 -> 292",
+    "frames b_3 x: 292 -> 568",
+    "frames b_5 height: 42 -> 68",
+  ],
+  "edit": "{"edit":"moveKanbanColumn","id":"b_1","before":"b_2"}",
+  "on": "a column",
+}
+`;
+
+exports[`plotBoardTable does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 100 -> 240",
+    "frames b_1 width: 270 -> 360",
+    "frames b_1 matrix plot kind: nothing -> "column"",
+    "frames b_1 matrix plot labels: nothing -> "c_1"",
+    "frames b_1 matrix plot values 0: nothing -> "c_2"",
+  ],
+  "edit": "{"edit":"plotBoardTable","id":"b_1","kind":"column","labels":"c_1","values":"c_2"}",
+  "on": "a table",
+}
+`;
+
+exports[`reactToComment does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "comments m_1 reactions 0 by: nothing -> "u_1"",
+    "comments m_1 reactions 0 byName: nothing -> "Ann"",
+    "comments m_1 reactions 0 emoji: nothing -> "👍"",
+  ],
+  "edit": "{"edit":"reactToComment","comment":"m_1","emoji":"👍","on":true}",
+  "on": "a note",
+}
+`;
+
+exports[`reactToFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 reactions 0 by: nothing -> "u_1"",
+    "frames b_1 reactions 0 byName: nothing -> "Ann"",
+    "frames b_1 reactions 0 emoji: nothing -> "👍"",
+  ],
+  "edit": "{"edit":"reactToFrame","id":"b_1","emoji":"👍","on":true}",
+  "on": "a note",
+}
+`;
+
+exports[`reconnectFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 from side: "auto" -> "top"",
+    "edges e_1 to id: "b_2" -> nothing",
+    "edges e_1 to side: "auto" -> nothing",
+    "edges e_1 to x: nothing -> 400",
+    "edges e_1 to y: nothing -> 80",
+  ],
+  "edit": "{"edit":"reconnectFrames","id":"e_1","from":{"id":"b_1","side":"top"},"to":{"x":400,"y":80}}",
+  "on": "a note",
+}
+`;
+
+exports[`renameBranch does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 branches n_2 label: "Detail" -> "Pricing"",
+  ],
+  "edit": "{"edit":"renameBranch","id":"b_1","branch":"n_2","label":"Pricing"}",
+  "on": "a mind map",
+}
+`;
+
+exports[`renameFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 label: "Q3 plan" -> "Review"",
+  ],
+  "edit": "{"edit":"renameFrame","id":"b_1","label":"Review"}",
+  "on": "a note",
+}
+`;
+
+exports[`reparentFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 parent: "b_4" -> null",
+    "frames b_1 x: 568 -> 1468",
+  ],
+  "edit": "{"edit":"reparentFrame","id":"b_1","parent":null}",
+  "on": "a column",
+}
+`;
+
+exports[`replacePicture does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 artwork alt: "A dot" -> "The harbour at dawn"",
+  ],
+  "edit": "{"edit":"replacePicture","id":"b_1","upload":"asset","alt":"The harbour at dawn"}",
+  "on": "a picture",
+}
+`;
+
+exports[`replaceText does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 label: "Q3" -> "Q4"",
+    "edges e_2 label: "Q3" -> "Q4"",
+    "frames b_1 label: "Q3 plan" -> "Q4 plan"",
+    "frames b_2 label: "Q3 plan" -> "Q4 plan"",
+    "frames b_3 label: "Q3 plan" -> "Q4 plan"",
+    "frames b_4 label: "Q3 plan" -> "Q4 plan"",
+    "frames b_5 label: "Q3 plan" -> "Q4 plan"",
+  ],
+  "edit": "{"edit":"replaceText","find":"Q3","by":"Q4"}",
+  "on": "a note",
+}
+`;
+
+exports[`replyToComment does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "comments m_1 replies: [] -> nothing",
+    "comments m_1 replies m_Ann1 by: nothing -> "u_1"",
+    "comments m_1 replies m_Ann1 byName: nothing -> "Ann"",
+    "comments m_1 replies m_Ann1 id: nothing -> "m_Ann1"",
+    "comments m_1 replies m_Ann1 text: nothing -> "Yes, since March"",
+    "comments m_1 replies m_Ann1 when: nothing -> "2026-07-02T00:00:00Z"",
+    "comments m_1 replies in order: nothing -> "m_Ann1"",
+  ],
+  "edit": "{"edit":"replyToComment","comment":"m_1","text":"Yes, since March"}",
+  "on": "a note",
+}
+`;
+
+exports[`resizeBoardRow does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 100 -> 106",
+    "frames b_1 matrix rows r_1 height: 24 -> 30",
+  ],
+  "edit": "{"edit":"resizeBoardRow","id":"b_1","row":"r_1","height":30}",
+  "on": "a table",
+}
+`;
+
+exports[`resizeFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 120 -> 200",
+    "frames b_1 width: 200 -> 320",
+  ],
+  "edit": "{"edit":"resizeFrame","id":"b_1","width":320,"height":200}",
+  "on": "a note",
+}
+`;
+
+exports[`resizeLane does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_2 height: 160 -> 260",
+    "frames b_3 height: 160 -> 60",
+    "frames b_3 y: 160 -> 260",
+  ],
+  "edit": "{"edit":"resizeLane","lanes":["b_2","b_3"],"axis":"y","index":0,"size":260,"minimum":40}",
+  "on": "swimlanes",
+}
+`;
+
+exports[`resizePicture does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 120 -> 240",
+    "frames b_1 width: 120 -> 240",
+  ],
+  "edit": "{"edit":"resizePicture","id":"b_1","width":240}",
+  "on": "a picture",
+}
+`;
+
+exports[`resolveComment does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "comments m_1 open: true -> false",
+  ],
+  "edit": "{"edit":"resolveComment","comment":"m_1"}",
+  "on": "a note",
+}
+`;
+
+exports[`restyleFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 style fill: "#ffe27a" -> "#ffdd66"",
+    "frames b_1 style align: nothing -> "left"",
+    "frames b_1 style dash: nothing -> "dashed"",
+  ],
+  "edit": "{"edit":"restyleFrames","ids":["b_1"],"set":{"fill":"#ffdd66","dash":"dashed","align":"left"}}",
+  "on": "a note",
+}
+`;
+
+exports[`setBackground does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "background colour: nothing -> "#fbf7ec"",
+    "background pattern: nothing -> "squares"",
+  ],
+  "edit": "{"edit":"setBackground","colour":"#fbf7ec","pattern":"squares"}",
+  "on": "a note",
+}
+`;
+
+exports[`setBoardCell does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix rows r_1 cells 0: "East" -> "West"",
+  ],
+  "edit": "{"edit":"setBoardCell","id":"b_1","row":"r_1","column":"c_1","value":"West"}",
+  "on": "a table",
+}
+`;
+
+exports[`setBoardColumn does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix columns c_2 width: 90 -> 160",
+    "frames b_1 width: 270 -> 340",
+  ],
+  "edit": "{"edit":"setBoardColumn","id":"b_1","column":"c_2","width":160}",
+  "on": "a table",
+}
+`;
+
+exports[`setBoardTable does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix columns c_1 id: nothing -> "c_1"",
+    "frames b_1 matrix columns c_1 label: nothing -> "City"",
+    "frames b_1 matrix columns c_1 width: nothing -> 90",
+    "frames b_1 matrix columns in order: nothing -> "c_1"",
+    "frames b_1 matrix rows r_1 cells 0: nothing -> "East"",
+    "frames b_1 matrix rows r_1 height: nothing -> 24",
+    "frames b_1 matrix rows r_1 id: nothing -> "r_1"",
+    "frames b_1 matrix rows in order: nothing -> "r_1"",
+  ],
+  "edit": "{"edit":"setBoardTable","id":"b_1","columns":[{"id":"c_1","label":"City","width":90}],"rows":[{"id":"r_1","height":24,"cells":["East"]}]}",
+  "on": "a frame without a style",
+}
+`;
+
+exports[`setCalendar does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 calendar kind: nothing -> "standalone"",
+    "frames b_1 calendar links: nothing -> []",
+    "frames b_1 calendar tasks r_1 end: nothing -> "2026-07-03"",
+    "frames b_1 calendar tasks r_1 id: nothing -> "r_1"",
+    "frames b_1 calendar tasks r_1 label: nothing -> "Build"",
+    "frames b_1 calendar tasks r_1 lane: nothing -> 0",
+    "frames b_1 calendar tasks r_1 start: nothing -> "2026-07-01"",
+    "frames b_1 calendar tasks in order: nothing -> "r_1"",
+  ],
+  "edit": "{"edit":"setCalendar","id":"b_1","calendar":{"kind":"standalone","tasks":[{"id":"r_1","label":"Build","start":"2026-07-01","end":"2026-07-03","lane":0}],"links":[]}}",
+  "on": "a frame without a style",
+}
+`;
+
+exports[`setCard does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 120 -> 68",
+    "frames b_1 style fill: "#ffe27a" -> "#ffffff"",
+    "frames b_1 style preset: "note" -> "rounded"",
+    "frames b_1 style size: 16 -> 14",
+    "frames b_1 card person: nothing -> "Ana"",
+    "frames b_1 style borderColour: nothing -> "#cbd2db"",
+  ],
+  "edit": "{"edit":"setCard","id":"b_1","person":"Ana","due":null}",
+  "on": "a note",
+}
+`;
+
+exports[`setChart does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 chart plot kind: "column" -> "area"",
+    "frames b_1 chart plot yTitle: nothing -> "Orders per week"",
+  ],
+  "edit": "{"edit":"setChart","id":"b_1","kind":"area","yTitle":"Orders per week","format":null}",
+  "on": "a stacked chart",
+}
+`;
+
+exports[`setFormula does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 formula: "\\\\frac{a}{b} + \\\\sqrt{Q3}" -> "E = mc^2"",
+  ],
+  "edit": "{"edit":"setFormula","id":"b_1","source":"E = mc^2"}",
+  "on": "a formula",
+}
+`;
+
+exports[`setFrameData does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 data 0 name: nothing -> "ticket"",
+    "frames b_1 data 0 value: nothing -> "SHOP-42"",
+  ],
+  "edit": "{"edit":"setFrameData","id":"b_1","data":{"ticket":"SHOP-42","owner":null}}",
+  "on": "a note",
+}
+`;
+
+exports[`setInkPoint does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 artwork samples 1 pressure: 0.5 -> 1",
+    "frames b_1 artwork samples 1 x: 60 -> 20",
+    "frames b_1 artwork samples 1 y: 30 -> 10",
+  ],
+  "edit": "{"edit":"setInkPoint","id":"b_1","index":1,"x":20,"y":10,"pressure":1}",
+  "on": "a stroke",
+}
+`;
+
+exports[`setLink does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 artwork address: "https://example.com/plan" -> "https://example.com/new-plan"",
+  ],
+  "edit": "{"edit":"setLink","id":"b_1","address":"https://example.com/new-plan"}",
+  "on": "a link card",
+}
+`;
+
+exports[`setMindMap does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 mapStyle layout: nothing -> "both"",
+    "frames b_1 mapStyle line: nothing -> "curved"",
+  ],
+  "edit": "{"edit":"setMindMap","id":"b_1","layout":"both","line":"curved"}",
+  "on": "a mind map",
+}
+`;
+
+exports[`setPicture does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 artwork alt: "A dot" -> "The harbour at dusk"",
+    "frames b_1 artwork corner: 4 -> 12",
+    "frames b_1 artwork border colour: nothing -> "#102040"",
+    "frames b_1 artwork border width: nothing -> 2",
+  ],
+  "edit": "{"edit":"setPicture","id":"b_1","corner":12,"border":{"colour":"#102040","width":2},"alt":"The harbour at dusk"}",
+  "on": "a picture",
+}
+`;
+
+exports[`setSlide does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 speakerNotes: nothing -> "Start with the numbers of last year"",
+    "frames b_1 staged: nothing -> true",
+  ],
+  "edit": "{"edit":"setSlide","id":"b_1","notes":"Start with the numbers of last year","staged":true}",
+  "on": "a note",
+}
+`;
+
+exports[`setTask does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 calendar tasks r_1 end: "2026-07-03" -> "2026-07-04"",
+  ],
+  "edit": "{"edit":"setTask","id":"b_1","task":"r_1","end":"2026-07-04"}",
+  "on": "a schedule",
+}
+`;
+
+exports[`setTheme does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 style colour: "#192738" -> "#0b2b3f"",
+    "frames b_1 style fill: "#ffe27a" -> "#c3e8dd"",
+    "frames b_2 style colour: "#192738" -> "#0b2b3f"",
+    "frames b_2 style fill: "#e3eef7" -> "#cbe6f3"",
+    "frames b_3 style colour: "#192738" -> "#0b2b3f"",
+    "frames b_3 style fill: "#e3eef7" -> "#cbe6f3"",
+    "frames b_4 style colour: "#192738" -> "#0b2b3f"",
+    "frames b_4 style fill: "#e3eef7" -> "#cbe6f3"",
+    "frames b_5 style colour: "#192738" -> "#0b2b3f"",
+    "frames b_5 style fill: "#e3eef7" -> "#cbe6f3"",
+    "edges e_1 colour: nothing -> "#1d6a8c"",
+    "edges e_1 labelColour: nothing -> "#0b2b3f"",
+    "edges e_2 colour: nothing -> "#1d6a8c"",
+    "edges e_2 labelColour: nothing -> "#0b2b3f"",
+    "frames b_1 style accent: nothing -> "#1d6a8c"",
+    "frames b_1 style font: nothing -> "Calibri"",
+    "frames b_2 style accent: nothing -> "#1d6a8c"",
+    "frames b_2 style borderColour: nothing -> "#1d6a8c"",
+    "frames b_2 style font: nothing -> "Calibri"",
+    "frames b_3 style accent: nothing -> "#1d6a8c"",
+    "frames b_3 style borderColour: nothing -> "#1d6a8c"",
+    "frames b_3 style font: nothing -> "Calibri"",
+    "frames b_4 style accent: nothing -> "#1d6a8c"",
+    "frames b_4 style borderColour: nothing -> "#1d6a8c"",
+    "frames b_4 style font: nothing -> "Calibri"",
+    "frames b_5 style accent: nothing -> "#1d6a8c"",
+    "frames b_5 style borderColour: nothing -> "#1d6a8c"",
+    "frames b_5 style font: nothing -> "Calibri"",
+    "theme font: nothing -> "Calibri"",
+    "theme line: nothing -> "#1d6a8c"",
+    "theme name: nothing -> "Ocean"",
+    "theme note: nothing -> "#c3e8dd"",
+    "theme paper: nothing -> "#f3f9fc"",
+    "theme shape: nothing -> "#cbe6f3"",
+    "theme text: nothing -> "#0b2b3f"",
+  ],
+  "edit": "{"edit":"setTheme","theme":"ocean"}",
+  "on": "a note",
+}
+`;
+
+exports[`showBoardHeading does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 100 -> 72",
+    "frames b_1 matrix heading: nothing -> false",
+  ],
+  "edit": "{"edit":"showBoardHeading","id":"b_1","shown":false}",
+  "on": "a table",
+}
+`;
+
+exports[`sizeLane does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 320 -> 240",
+    "frames b_3 height: 160 -> 80",
+  ],
+  "edit": "{"edit":"sizeLane","id":"b_1","height":240}",
+  "on": "swimlanes",
+}
+`;
+
+exports[`sortBoardRows does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix rows in order: "r_1 r_2 r_3" -> "r_2 r_1 r_3"",
+  ],
+  "edit": "{"edit":"sortBoardRows","id":"b_1","column":"c_2","descending":true}",
+  "on": "a table",
+}
+`;
+
+exports[`stackFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_2 b_1 b_3 b_4 b_5"",
+  ],
+  "edit": "{"edit":"stackFrame","id":"b_2","relativeTo":"b_1","position":"below"}",
+  "on": "a note",
+}
+`;
+
+exports[`styleBoardCells does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix rows r_1 looks 0 bold: nothing -> true",
+    "frames b_1 matrix rows r_1 looks 0 column: nothing -> "c_1"",
+    "frames b_1 matrix rows r_1 looks 0 fill: nothing -> "#ffe27a"",
+    "frames b_1 matrix rows r_1 looks 1 bold: nothing -> true",
+    "frames b_1 matrix rows r_1 looks 1 column: nothing -> "c_2"",
+    "frames b_1 matrix rows r_1 looks 1 fill: nothing -> "#ffe27a"",
+    "frames b_1 matrix rows r_1 looks 2 bold: nothing -> true",
+    "frames b_1 matrix rows r_1 looks 2 column: nothing -> "c_3"",
+    "frames b_1 matrix rows r_1 looks 2 fill: nothing -> "#ffe27a"",
+  ],
+  "edit": "{"edit":"styleBoardCells","id":"b_1","from":{"row":"r_1","column":"c_1"},"to":{"row":"r_1","column":"c_3"},"fill":"#ffe27a","bold":true}",
+  "on": "a table",
+}
+`;
+
+exports[`styleBranch does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 branches n_1 colour: nothing -> "#e0457b"",
+  ],
+  "edit": "{"edit":"styleBranch","id":"b_1","branch":"n_1","colour":"#e0457b"}",
+  "on": "a mind map",
+}
+`;
+
+exports[`styleConnectors does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 colour: nothing -> "#1f5eff"",
+    "edges e_1 line: nothing -> "curved"",
+    "edges e_1 toHead: nothing -> "arrow"",
+    "edges e_2 colour: nothing -> "#1f5eff"",
+    "edges e_2 line: nothing -> "curved"",
+    "edges e_2 toHead: nothing -> "arrow"",
+  ],
+  "edit": "{"edit":"styleConnectors","ids":["e_1","e_2"],"colour":"#1f5eff","line":"curved","toHead":"arrow"}",
+  "on": "a note",
+}
+`;
+
+exports[`styleFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 style colour: "#192738" -> "#102040"",
+    "frames b_1 style fill: "#ffe27a" -> "#ffdd66"",
+  ],
+  "edit": "{"edit":"styleFrame","id":"b_1","preset":"note","fill":"#ffdd66","colour":"#102040","size":16,"bold":false,"italic":false}",
+  "on": "a note",
+}
+`;
+
+exports[`tagFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 tags 0 colour: nothing -> "#c4dcfb"",
+    "frames b_1 tags 0 name: nothing -> "Q3"",
+    "frames b_1 tags 1 colour: nothing -> "#ffc9b0"",
+    "frames b_1 tags 1 name: nothing -> "Risk"",
+  ],
+  "edit": "{"edit":"tagFrames","ids":["b_1"],"add":[{"name":"Risk","colour":"#ffc9b0"},{"name":"Q3"}],"remove":["Draft"]}",
+  "on": "a note",
+}
+`;
+
+exports[`tidyKanban does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 height: 400 -> 384",
+    "frames b_1 width: 584 -> 848",
+    "frames b_5 height: 42 -> 68",
+    "frames b_5 y: 96 -> 44",
+  ],
+  "edit": "{"edit":"tidyKanban","id":"b_1"}",
+  "on": "a kanban",
+}
+`;
+
+exports[`turnConnectors does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "edges e_1 from id: "b_1" -> "b_2"",
+    "edges e_1 to id: "b_2" -> "b_1"",
+  ],
+  "edit": "{"edit":"turnConnectors","ids":["e_1"]}",
+  "on": "a note",
+}
+`;
+
+exports[`unlinkTasks does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 calendar links 0 from: "r_1" -> nothing",
+    "frames b_1 calendar links 0 lag: 0 -> nothing",
+    "frames b_1 calendar links 0 to: "r_2" -> nothing",
+    "frames b_1 calendar links: nothing -> []",
+  ],
+  "edit": "{"edit":"unlinkTasks","id":"b_1","from":"r_1","to":"r_2"}",
+  "on": "a schedule",
+}
+`;
+
+exports[`unmergeBoardCells does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 matrix merges 0 column: "c_1" -> "c_2"",
+    "frames b_1 matrix merges 0 row: "r_1" -> "r_3"",
+    "frames b_1 matrix merges 0 toColumn: "c_1" -> "c_3"",
+    "frames b_1 matrix merges 0 toRow: "r_2" -> "r_3"",
+    "frames b_1 matrix merges 1 column: "c_2" -> nothing",
+    "frames b_1 matrix merges 1 row: "r_3" -> nothing",
+    "frames b_1 matrix merges 1 toColumn: "c_3" -> nothing",
+    "frames b_1 matrix merges 1 toRow: "r_3" -> nothing",
+  ],
+  "edit": "{"edit":"unmergeBoardCells","id":"b_1","from":{"row":"r_1","column":"c_1"}}",
+  "on": "a table with merged cells and formulas",
+}
+`;
+
+exports[`wrapFrames does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 parent: null -> "b_plan"",
+    "frames b_1 x: 0 -> 32",
+    "frames b_1 y: 0 -> 32",
+    "frames b_2 parent: null -> "b_plan"",
+    "frames b_2 x: 240 -> 272",
+    "frames b_2 y: 0 -> 32",
+    "frames in order: "b_1 b_2 b_3 b_4 b_5" -> "b_1 b_2 b_plan b_3 b_4 b_5"",
+    "frames b_plan clip: nothing -> false",
+    "frames b_plan height: nothing -> 184",
+    "frames b_plan id: nothing -> "b_plan"",
+    "frames b_plan label: nothing -> "Plan"",
+    "frames b_plan locked: nothing -> false",
+    "frames b_plan parent: nothing -> null",
+    "frames b_plan style bold: nothing -> true",
+    "frames b_plan style colour: nothing -> "#192738"",
+    "frames b_plan style fill: nothing -> "#ffffff"",
+    "frames b_plan style italic: nothing -> false",
+    "frames b_plan style preset: nothing -> "section"",
+    "frames b_plan style size: nothing -> 14",
+    "frames b_plan width: nothing -> 504",
+    "frames b_plan x: nothing -> -32",
+    "frames b_plan y: nothing -> -32",
+  ],
+  "edit": "{"edit":"wrapFrames","id":"b_plan","ids":["b_1","b_2"],"title":"Plan"}",
+  "on": "a note",
+}
+`;
+
+exports[`writeFrame does what its line in the snapshot says 1`] = `
+{
+  "does": [
+    "frames b_1 label: "Q3 plan" -> "Ship it today, see the plan"",
+    "frames b_1 runs 0 text: nothing -> "Ship it "",
+    "frames b_1 runs 1 bold: nothing -> true",
+    "frames b_1 runs 1 colour: nothing -> "#c22f2f"",
+    "frames b_1 runs 1 text: nothing -> "today"",
+    "frames b_1 runs 2 text: nothing -> ", see the plan"",
+  ],
+  "edit": "{"edit":"writeFrame","id":"b_1","runs":[{"text":"Ship it "},{"text":"today","bold":true,"colour":"#c22f2f"},{"text":", see the plan"}]}",
+  "on": "a note",
+}
+`;

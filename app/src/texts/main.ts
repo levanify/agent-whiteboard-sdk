@@ -14,7 +14,7 @@ const parts = [
 type Part = (typeof parts)[number]
 const filesOf = ({ folder }: Part): readonly string[] =>
   globSync(`${folder}**/*.{ts,tsx}`, { cwd: root })
-    .filter((file) => !file.endsWith('.test.ts') && !file.includes('/language/'))
+    .filter((file) => !/\.test(ing)?\.ts$/.test(file) && !file.includes('/language/'))
     .sort()
 
 const applied = (code: string, edits: readonly Edit[]): string =>

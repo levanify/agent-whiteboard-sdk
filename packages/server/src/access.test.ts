@@ -1,7 +1,7 @@
 import { atLeast, board as boardType, type Role, refuse, roles } from '@agent-whiteboard/engine'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { actions } from './actions.ts'
-import { crew } from './crew.ts'
+import { type ActionName, actions } from './actions.ts'
+import { crew, said } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 import { statusOf } from './refusals.ts'
 
@@ -79,7 +79,7 @@ const routes: Readonly<Record<string, Rule>> = {
   'DELETE /api/boards/:id/private-note/:note': ['editor'],
 }
 /** The same for agents, who act for a person with one of these roles. */
-const tools: Readonly<Record<string, Rule>> = {
+const tools: Readonly<Record<ActionName, Rule>> = {
   list_boards: ['person'],
   create_board: ['person', () => ({ title: 'New' })],
   read_board: ['viewer'],
@@ -180,15 +180,12 @@ async function askThroughMcp(name: string, key: string, given: object): Promise<
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: given } }),
   })
   if (reply.status !== 200) return reply
-  const { result } = await read(reply),
+  const { result } = await said(reply),
     [, refused, message] = /^Refused \((\w+)\): (.*)$/s.exec(result.content.at(-1).text) ?? []
   return refused === undefined
     ? Response.json(result, { status: result.isError === true ? 400 : 200 })
     : Response.json({ refused, message }, { status: statusOf(refuse(refused, message ?? '')) })
 }
-// biome-ignore lint/suspicious/noExplicitAny: each caller looks at the part it asked for
-const read = async (reply: Response): Promise<any> => reply.json()
-
 const owner = (): Person => {
   const person = people.get('owner')
   if (person === undefined) throw new Error('Nobody has signed up')
@@ -204,15 +201,15 @@ beforeAll(() => {
 const principalOf = (name: Role) => `member:${staff.home}:${people.get(name)?.id}`
 /** A new board with one frame and everybody but the stranger on it. */
 async function place(): Promise<Where> {
-  const { id: board } = await read(await ask('/api/boards', 'POST', owner(), { title: 'Plan' }))
+  const { id: board } = await said(await ask('/api/boards', 'POST', owner(), { title: 'Plan' }))
   for (const role of ['editor', 'commenter', 'viewer'] as const)
     await ask(`/api/boards/${board}/sharing`, 'POST', owner(), { principal: principalOf(role), role })
   const { parent: _none, locked: _free, ...box } = frame,
     asked = { revision: 0, says: 'Add', edits: [{ edit: 'addFrame', ...box }] },
-    { change } = await read(await askWithKey(`/boards/${board}/edits`, 'POST', owner().key, asked)),
+    { change } = await said(await askWithKey(`/boards/${board}/edits`, 'POST', owner().key, asked)),
     kept = { board, frames: ['b_1'], title: 'Kept' },
-    { id: template } = await read(await ask('/api/templates', 'POST', owner(), kept)),
-    { id: folder } = await read(await ask('/api/folders', 'POST', owner(), { name: 'Work' }))
+    { id: template } = await said(await ask('/api/templates', 'POST', owner(), kept)),
+    { id: folder } = await said(await ask('/api/folders', 'POST', owner(), { name: 'Work' }))
   return { board, change, template, folder, connection: '' }
 }
 const filled = (path: string, { board, template, folder }: Where) =>
@@ -228,7 +225,7 @@ const filled = (path: string, { board, template, folder }: Where) =>
 /** Whether an answer is about rights, and not about what was asked. */
 async function isRefused(reply: Response): Promise<boolean> {
   if (![401, 403, 404].includes(reply.status)) return false
-  const { error, refused = error.code, message = error.message } = await read(reply)
+  const { error, refused = error.code, message = error.message } = await said(reply)
   return (
     ['forbidden', 'signed_out', 'not_allowed', 'not_there'].includes(refused) &&
     !message.startsWith('There is no such change')
@@ -263,7 +260,6 @@ const served = [...new Set(app.routes.map(({ method, path }) => `${method} ${pat
 test('every route, every action and every edit has a rule about who may use it', () => {
   const agents = actions.map(({ method, path }) => `${method} /v1${path}`)
   expect(served.filter((route) => !agents.includes(route)).toSorted()).toEqual(Object.keys(routes).toSorted())
-  expect(actions.map(({ name }) => name).toSorted()).toEqual(Object.keys(tools).toSorted())
   const open = boardType.edits.flatMap(({ name }) => (boardType.listed(name)?.role === 'editor' ? [] : [name]))
   expect(open.toSorted()).toEqual(forCommenters.toSorted())
 })
@@ -311,7 +307,7 @@ test.each(['HTTP', 'MCP'])(
   async (way) => {
     for (const { name, method, path, reads, isTool } of actions) {
       if (way === 'MCP' && isTool === false) continue
-      const [needs, body] = tools[name] ?? ['nobody']
+      const [needs, body] = tools[name]
       const where = await place(),
         inPath = Object.fromEntries(
           path.split('/').flatMap((part) => (part.startsWith(':') ? [[part.slice(1), filled(part, where)]] : [])),
@@ -332,7 +328,7 @@ test.each(['HTTP', 'MCP'])(
         const reply = await asked()
         // A template that does not exist is refused like one of somebody else.
         if (name === 'insert_template' && may(role, needs))
-          expect((await read(reply)).message).toContain('no such template')
+          expect((await said(reply)).message).toContain('no such template')
         else expect(await isRefused(reply), `${name} as ${role}`).toBe(!may(role, needs))
       }
     }
@@ -349,7 +345,7 @@ test('each edit asks for its role, from a page and from an agent', { timeout: 60
         asked = { revision: 1, says: 'Try', edits: [{ edit: name }] },
         fromAgent = await askWithKey(`/boards/${board}/edits`, 'POST', who?.key ?? '', asked)
       for (const reply of [fromPage, fromAgent]) {
-        const { refused, message } = await read(reply),
+        const { refused, message } = await said(reply),
           isAboutRole = refused === 'not_there' || / needs (?:editor|commenter)$/.test(message)
         expect(isAboutRole, `${name} as ${role}: ${message}`).toBe(!isAllowed)
       }

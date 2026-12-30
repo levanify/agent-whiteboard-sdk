@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest'
-import { crew } from './crew.ts'
+import { crew, type Reply, type Said, said } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 
 const origin = 'http://localhost:4400'
@@ -16,17 +16,17 @@ function start() {
 /** Somebody in a browser, and the agent that works for them. */
 function person(app: ReturnType<typeof start>, name: string) {
   const who = staff.join(name)
-  const send = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
+  const send = async (method: string, path: string, body?: unknown): Promise<Reply> => {
     const response = await app.request(path, {
       method,
       headers: { Cookie: who.cookie, Origin: origin, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    return { status: response.status, body: await response.json() }
+    return { status: response.status, body: await said(response) }
   }
   const agent = (edits = true) => {
     const key = staff.people.allow(who.id, { name: 'Agent', scopes: edits ? ['read', 'write'] : ['read'] })
-    return async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
+    return async (method: string, path: string, body?: unknown): Promise<Reply> => {
       const response = await app.request(`/v1${path}`, {
         method,
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
@@ -56,7 +56,7 @@ test('an agent sorts the boards of its person into folders and stars them, and n
   expect((await list(`?folder=${folder}&text=other`)).boards).toEqual([])
   // Its person sees the same in the app.
   const page = (await ann.send('GET', '/api/boards')).body
-  expect(page.boards.find((one: any) => one.id === plan)).toMatchObject({ folder, starred: true })
+  expect(page.boards.find((one: Said) => one.id === plan)).toMatchObject({ folder, starred: true })
 
   await agent('POST', '/folders', { do: 'rename', folder, name: 'Office' })
   expect((await list()).folders).toEqual([{ id: folder, name: 'Office' }])
@@ -168,13 +168,13 @@ test('MCP says what cannot be brought back, and what stays with people', async (
       },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     })
-    return ((await response.json()) as any).result
+    return (await said(response)).result
   }
   const { tools } = await ask('tools/list', {})
   expect(
     tools
-      .filter((one: any) => one.annotations.destructiveHint === true)
-      .map((one: any) => one.name)
+      .filter((one: Said) => one.annotations.destructiveHint === true)
+      .map((one: Said) => one.name)
       .toSorted(),
   ).toEqual(['clear_vote', 'delete_private_note', 'delete_template'])
   const { instructions } = await ask('initialize', {

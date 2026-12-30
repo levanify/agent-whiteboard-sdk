@@ -33,5 +33,5 @@ test('a board made while a folder is open is in that folder', async () => {
   expect(await boardOn('all')).toBeNull()
   // Its folder was just removed somewhere else.
   expect(await boardOn('f_gone')).toBeNull()
-  whiteboard.close()
+  await whiteboard.close()
 })

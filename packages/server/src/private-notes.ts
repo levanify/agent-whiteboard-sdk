@@ -11,6 +11,7 @@ import {
   type SentPrivateNote,
 } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
+import { writerIn } from './crowd.ts'
 import type { Actor } from './people.ts'
 import type { Store } from './store.ts'
 import { newId } from './tokens.ts'
@@ -24,7 +25,8 @@ const isOver = () => refuse('changed_since', 'These private notes are revealed a
  * they are in no version, change or file of the board, and others are told only where a note is and whose.
  *
  * A note counts while its writer may put notes on the board. Whoever loses that takes their words along: nobody sees
- * the note any more, and the reveal leaves it out. If they are let in again before that, it is back.
+ * the note any more, and the reveal leaves it out. It stays here for its writer: if they are let in again, it is back
+ * while private notes are on. Nothing is revealed while Agent Access cannot say whether a writer has lost it.
  */
 export class PrivateNotes {
   readonly #store: Store
@@ -36,13 +38,11 @@ export class PrivateNotes {
     this.#tell = tell
   }
   #round(board: string) {
-    const row = this.#store.one('SELECT id, by_name FROM rounds WHERE board = ?', board)
+    const row = this.#store.one('SELECT id, by_name FROM rounds WHERE board = ? AND is_over = 0', board)
     return row === undefined ? undefined : { id: String(row['id']), byName: String(row['by_name']) }
   }
-  #drafts(board: string) {
-    const writers = new Set(
-      this.#boards.members(board).flatMap(({ id, role }) => (atLeast(role, meetingNeeds.write) ? [id] : [])),
-    )
+  #drafts(board: string, members = this.#boards.members(board)) {
+    const writers = new Set(members.flatMap(({ id, role }) => (atLeast(role, meetingNeeds.write) ? [id] : [])))
     return this.#store
       .all('SELECT id, person, by_name, words, x, y FROM drafts WHERE board = ? ORDER BY rowid', board)
       .map((row) => ({
@@ -78,7 +78,13 @@ export class PrivateNotes {
     if (isRefusal(may)) return may
     // Two people may press it at once. Both get what they asked for.
     if (this.#round(board) !== undefined) return undefined
-    this.#store.run('INSERT INTO rounds VALUES (?, ?, ?)', board, newId('r_'), actor.shownAs)
+    this.#store.run(
+      `INSERT INTO rounds (board, id, by_name) VALUES (?, ?, ?)
+       ON CONFLICT (board) DO UPDATE SET id = excluded.id, by_name = excluded.by_name, is_over = 0`,
+      board,
+      newId('r_'),
+      actor.shownAs,
+    )
     return this.#tell(board)
   }
 
@@ -101,8 +107,8 @@ export class PrivateNotes {
         return refuse('too_many', `A board can have ${inAll} private notes. Reveal them before you write more`)
     }
     this.#store.run(
-      `INSERT INTO drafts VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET words = excluded.words, x = excluded.x, y = excluded.y`,
+      `INSERT INTO drafts (id, board, person, by_name, words, x, y, writer) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET words = excluded.words, x = excluded.x, y = excluded.y, writer = excluded.writer`,
       note.id,
       board,
       id,
@@ -110,6 +116,7 @@ export class PrivateNotes {
       note.words,
       note.x,
       note.y,
+      JSON.stringify(writerIn(actor.identity)),
     )
     const isSeen = before === undefined || before['x'] !== note.x || before['y'] !== note.y
     return this.#tell(board, isSeen ? undefined : id)
@@ -138,12 +145,26 @@ export class PrivateNotes {
     const may = this.#boards.access(actor, board, meetingNeeds.run)
     if (isRefusal(may)) return may
     if (this.#round(board)?.id !== round) return isOver()
-    const notes = this.#drafts(board).map((note) => ({
+    const members = this.#boards.members(board)
+    if (this.#boards.crowd.isUnsure(board, members))
+      return refuse(
+        'upstream',
+        'Agent Access cannot say who may still write here. Try again soon. The private notes are still private',
+      )
+    const drafts = this.#drafts(board, members)
+    const notes = drafts.map((note) => ({
       ...note,
       // Somebody may have used the ID on the board since. That must not hold up the reveal.
       id: this.#isOnBoard(board, note.id) ? newId('b_') : note.id,
     }))
-    const end = () => void this.#store.run('DELETE FROM rounds WHERE board = ?', board)
+    const end = () => {
+      for (const { id } of drafts) this.#store.run('DELETE FROM drafts WHERE id = ?', id)
+      const leavesOut = this.#store.one('SELECT 1 FROM drafts WHERE board = ?', board) !== undefined
+      this.#store.run(
+        leavesOut ? 'UPDATE rounds SET is_over = 1 WHERE board = ?' : 'DELETE FROM rounds WHERE board = ?',
+        board,
+      )
+    }
     if (notes.length === 0) end()
     else {
       const says = `Reveal ${notes.length} private ${notes.length === 1 ? 'note' : 'notes'}`

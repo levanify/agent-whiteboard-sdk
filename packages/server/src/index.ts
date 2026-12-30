@@ -51,10 +51,12 @@ export function createWhiteboard({ database, origin, people, checkEvery }: Setti
       ...{ people, crowd, boards, rooms, meetings, uploads, looks, templates, shelf, seenComments, previews, versions },
       origin: new URL(origin).origin,
     }),
-    close: () => {
+    /** Resolves when Agent Access knows what agents did until now. */
+    close: async (): Promise<void> => {
       rooms.close()
       looks.close()
       store.close()
+      await people.recorded()
     },
   }
 }

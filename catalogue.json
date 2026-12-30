@@ -1,0 +1,1326 @@
+{
+  "tools": {
+    "board_history": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "bring_back_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "change_folder": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice",
+      "packages/server/src/access.test.ts: an agent gets what its person may through %s, and only reads with a key for reading"
+    ],
+    "check_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "clear_vote": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "close_vote": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "compare_versions": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "create_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice",
+      "packages/server/src/actions.test.ts: Agent Access hears of an action that broke"
+    ],
+    "delete_private_note": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "delete_template": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "duplicate_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "edit_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "export_file": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "file_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "import_file": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "insert_template": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "list_boards": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "list_comments": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "list_edits": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "list_people": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "list_templates": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "list_trash": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "list_versions": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "look_at_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "name_version": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "open_board_file": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "plan_layout": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "read_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "read_meeting": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "read_object": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "read_picture": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "remove_hidden_part": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "rename_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice",
+      "packages/server/src/actions.test.ts: Agent Access hears once of each call that is refused over %s, and nothing that somebody wrote"
+    ],
+    "restore_version": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "reveal_private_notes": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "save_template": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice",
+      "packages/server/src/access.test.ts: an agent gets what its person may through %s, and only reads with a key for reading"
+    ],
+    "set_timer": ["packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"],
+    "show_place": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "show_reaction": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "start_private_notes": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "start_vote": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "trash_board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "undo_change": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "upload_picture": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "write_private_note": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ]
+  },
+  "endpoints": {
+    "ALL /mcp": ["packages/server/src/kit.test.ts: what is released stays as Agent Kit and open chats know it"],
+    "DELETE /api/boards/:id": [
+      "app/src/start.test.ts: a page can throw a board away and bring it back, which it asks for without a body",
+      "packages/server/src/server.test.ts: viewers only look, commenters only comment, strangers learn nothing"
+    ],
+    "DELETE /api/boards/:id/private-note/:note": [
+      "app/src/page/working-together.test.ts: a private note shows at once, is saved while it is written, and is there after a reload"
+    ],
+    "DELETE /api/boards/:id/sharing": [
+      "packages/server/src/page-asks.test.ts: an owner sees with whom a board is shared, and no longer whoever was taken off it",
+      "packages/server/src/server.test.ts: somebody outside gets a board by their address, sees only that one, and loses it again"
+    ],
+    "DELETE /api/boards/:id/vote/:vote": [
+      "packages/server/src/together.test.ts: commenters and up vote, and nobody learns how before the vote is closed"
+    ],
+    "DELETE /api/folders/:id": [
+      "packages/server/src/versions.test.ts: stars and folders belong to one person and open nothing"
+    ],
+    "DELETE /api/templates/:id": [
+      "packages/server/src/templates.test.ts: people keep frames to use again, on any of their boards, and nobody else sees them"
+    ],
+    "DELETE /api/trash/:id": [
+      "packages/server/src/versions.test.ts: only a board in the trash can be deleted forever, by its owner and never by an agent"
+    ],
+    "GET /api/boards": [
+      "packages/server/src/server.test.ts: somebody outside gets a board by their address, sees only that one, and loses it again"
+    ],
+    "GET /api/boards/:id": [
+      "packages/server/src/server.test.ts: somebody outside gets a board by their address, sees only that one, and loses it again"
+    ],
+    "GET /api/boards/:id/history": [
+      "packages/server/src/together.test.ts: each window has its own pointer, and nothing of it is kept"
+    ],
+    "GET /api/boards/:id/live": [
+      "packages/server/src/together.test.ts: one person can open many windows, but not without end"
+    ],
+    "GET /api/boards/:id/preview.svg": [
+      "packages/server/src/versions.test.ts: search finds what is written on the boards a person can open, and nothing of others"
+    ],
+    "GET /api/boards/:id/seen-comments": [
+      "packages/server/src/server.test.ts: what each person has seen of the comments is kept for them alone"
+    ],
+    "GET /api/boards/:id/sharing": [
+      "packages/server/src/page-asks.test.ts: an owner sees with whom a board is shared, and no longer whoever was taken off it",
+      "app/src/start.test.ts: a page can throw a board away and bring it back, which it asks for without a body"
+    ],
+    "GET /api/boards/:id/versions": ["packages/server/src/versions.test.ts: history can be read for one agent"],
+    "GET /api/boards/:id/versions/:revision": [
+      "packages/server/src/versions.test.ts: an old version can be seen, named and compared, and restoring it can be undone"
+    ],
+    "GET /api/connecting": [
+      "packages/server/src/access.test.ts: a page gives each person what their role allows, and nobody anything without signing in"
+    ],
+    "GET /api/me": [
+      "packages/server/src/together.test.ts: a change that is still arriving when its person signs out is not made"
+    ],
+    "GET /api/search": [
+      "packages/server/src/versions.test.ts: search finds what is written on the boards a person can open, and nothing of others"
+    ],
+    "GET /api/templates": [
+      "packages/server/src/templates.test.ts: people keep frames to use again, on any of their boards, and nobody else sees them"
+    ],
+    "GET /api/templates/:id": [
+      "packages/server/src/templates.test.ts: people keep frames to use again, on any of their boards, and nobody else sees them"
+    ],
+    "GET /fonts/:file": [
+      "packages/server/src/page-asks.test.ts: a page gets the fonts that lines are measured with, and no other file"
+    ],
+    "GET /healthz": [
+      "app/src/start.test.ts: a server without settings makes a key that only its owner can read, lets them in and keeps their boards"
+    ],
+    "GET /v1/boards": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/check": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/comments": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/differences": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/frames/:frame/picture": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/history": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/meeting": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/objects/:object": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/people": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/picture": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/svg": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/boards/:board/versions": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/edits": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/openapi.json": [
+      "packages/server/src/looks.test.ts: a picture over HTTP shows the region or the frames asked for, and is never larger than allowed"
+    ],
+    "GET /v1/templates": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "GET /v1/trash": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "PATCH /api/boards/:id": [
+      "packages/server/src/versions.test.ts: a viewer looks at versions and copies them, but neither names nor restores one"
+    ],
+    "PATCH /api/folders/:id": [
+      "packages/server/src/versions.test.ts: stars and folders belong to one person and open nothing"
+    ],
+    "POST /api/board-files": [
+      "packages/server/src/hardening.test.ts: whoever is not signed in cannot make the server read much"
+    ],
+    "POST /api/boards": ["packages/server/src/together.test.ts: one person can open many windows, but not without end"],
+    "POST /api/boards/:id/ballot": ["packages/server/src/together.test.ts: ballots are still there after a restart"],
+    "POST /api/boards/:id/bring-back": [
+      "app/src/start.test.ts: a page can throw a board away and bring it back, which it asks for without a body",
+      "packages/server/src/versions.test.ts: only a board in the trash can be deleted forever, by its owner and never by an agent"
+    ],
+    "POST /api/boards/:id/changes": [
+      "packages/server/src/together.test.ts: a change that is still arriving when its person signs out is not made"
+    ],
+    "POST /api/boards/:id/duplicate": [
+      "packages/server/src/versions.test.ts: a new board can start from an old version"
+    ],
+    "POST /api/boards/:id/file": [
+      "packages/server/src/files.test.ts: a browser gets the file itself, with its name and what is not in it"
+    ],
+    "POST /api/boards/:id/gather": [
+      "packages/server/src/together.test.ts: a reaction reaches everybody, and only editors call others to them"
+    ],
+    "POST /api/boards/:id/here": [
+      "packages/server/src/together.test.ts: nobody speaks for the window of another, says too much, or says it too often"
+    ],
+    "POST /api/boards/:id/private-note": [
+      "packages/server/src/private-notes-together.test.ts: there is an end to how many private notes there are and how long they get"
+    ],
+    "POST /api/boards/:id/react": [
+      "packages/server/src/together.test.ts: a reaction reaches everybody, and only editors call others to them"
+    ],
+    "POST /api/boards/:id/restore": [
+      "packages/server/src/server.test.ts: boards survive a restart, and an earlier version can be brought back and undone"
+    ],
+    "POST /api/boards/:id/round": [
+      "packages/server/src/private-notes-together.test.ts: there is an end to how many private notes there are and how long they get"
+    ],
+    "POST /api/boards/:id/round/:round/reveal": [
+      "packages/server/src/private-notes-together.test.ts: a second reveal and a note that comes too late are refused, and nothing is there twice",
+      "packages/server/src/private-notes-together.test.ts: no note is lost when Agent Access cannot say whether its writer may still write"
+    ],
+    "POST /api/boards/:id/sharing": [
+      "packages/server/src/page-asks.test.ts: an owner sees with whom a board is shared, and no longer whoever was taken off it",
+      "packages/server/src/together.test.ts: a timer is right for somebody who comes late, and only editors touch it"
+    ],
+    "POST /api/boards/:id/timer": [
+      "packages/server/src/together.test.ts: a timer is right for somebody who comes late, and only editors touch it"
+    ],
+    "POST /api/boards/:id/undo": [
+      "packages/server/src/server.test.ts: one person sees what another does, and undo takes back only their own step"
+    ],
+    "POST /api/boards/:id/vote": ["packages/server/src/together.test.ts: ballots are still there after a restart"],
+    "POST /api/boards/:id/vote/:vote/close": [
+      "packages/server/src/together.test.ts: commenters and up vote, and nobody learns how before the vote is closed"
+    ],
+    "POST /api/folders": ["app/src/page/my-boards.test.ts: a board made while a folder is open is in that folder"],
+    "POST /api/templates": [
+      "packages/server/src/templates.test.ts: people keep frames to use again, on any of their boards, and nobody else sees them"
+    ],
+    "POST /v1/board-files": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice",
+      "packages/server/src/actions.test.ts: Agent Access hears of an action that broke"
+    ],
+    "POST /v1/boards/:board/bring-back": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/duplicate": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/edits": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/file": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/filed": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/gather": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/hidden-parts/remove": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/imports": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/layout-plan": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/private-notes": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/private-notes/note": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/private-notes/note/:note/delete": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/private-notes/reveal": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/reaction": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/restore": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/templates": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/timer": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/title": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/trash": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/undo": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/versions": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/vote": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/vote/:vote/clear": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/boards/:board/vote/:vote/close": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/folders": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/templates": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/templates/:template/delete": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "POST /v1/uploads": [
+      "packages/server/src/actions.test.ts: $name does what it says over $way, also when it is sent twice"
+    ],
+    "PUT /api/boards/:id/filed": [
+      "app/src/page/my-boards.test.ts: a board made while a folder is open is in that folder"
+    ],
+    "PUT /api/boards/:id/seen-comments": [
+      "packages/server/src/server.test.ts: what each person has seen of the comments is kept for them alone"
+    ],
+    "PUT /api/boards/:id/versions/:revision": [
+      "packages/server/src/versions.test.ts: an old version can be seen, named and compared, and restoring it can be undone"
+    ]
+  },
+  "functions": {
+    "edit addBranch": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit addCard": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit addChart": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit addComment": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit addFormula": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit addFrame": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit addKanban": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit addKanbanColumn": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit addSwimlanes": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit addTask": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit arrangeFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit arrangeSlides": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit bendConnector": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit connectFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit convertFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit deleteBoardColumn": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit deleteBoardRow": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit deleteBranch": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit deleteComment": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit deleteFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit deleteFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit deleteTask": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit describeFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit disconnectFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit dissolveFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit drawStroke": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit duplicateFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit editComment": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit fillBoardCells": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit filterBoardTable": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit fitFrame": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit flipFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit groupFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit growFrame": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit hideFrame": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit importDiagram": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit importFlow": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit insertBoardColumn": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit insertBoardRow": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit insertDiagram": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit insertFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit insertLink": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit insertNotes": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit insertPicture": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit labelConnector": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit layoutFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit linkFrame": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit linkTasks": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit lockFrame": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit mergeBoardCells": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit moveBoardColumn": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit moveBoardRow": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit moveBranch": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit moveCard": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit moveConnectors": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit moveFrame": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit moveKanbanColumn": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit plotBoardTable": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit reactToComment": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit reactToFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit reconnectFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit renameBranch": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit renameFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit reparentFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit replacePicture": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit replaceText": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit replyToComment": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit resizeBoardRow": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit resizeFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit resizeLane": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit resizePicture": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit resolveComment": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit restyleFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setBackground": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setBoardCell": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setBoardColumn": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setBoardTable": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setCalendar": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setCard": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit setChart": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit setFormula": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setFrameData": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setInkPoint": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setLink": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit setMindMap": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setPicture": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit setSlide": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit setTask": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit setTheme": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit showBoardHeading": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit sizeLane": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit sortBoardRows": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit stackFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit styleBoardCells": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit styleBranch": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit styleConnectors": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit styleFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit tagFrames": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "edit tidyKanban": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit turnConnectors": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit unlinkTasks": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit unmergeBoardCells": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit wrapFrames": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "edit writeFrame": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "engine LocalCopy": [
+      "packages/engine/src/edits/frames/text-and-notes.test.ts: an older board opens unchanged, and an edit that was stored before still replays"
+    ],
+    "engine OpenArtifact": [
+      "packages/engine/src/kernel/changes/open-artifact.test.ts: E01 empties a closed file and refuses to read or save it afterwards"
+    ],
+    "engine Router": [
+      "packages/engine/src/layout/router.test.ts: each elbow goes where it would go if every frame were looked at"
+    ],
+    "engine altOf": [
+      "packages/engine/src/edits/frames/describe-frame.test.ts: check_board hints at pictures without a description and sections without a title"
+    ],
+    "engine ancestry": [
+      "packages/engine/src/edits/frames/group-frame.test.ts: a board from before there were groups still opens and saves the same"
+    ],
+    "engine areFormulasLoaded": [
+      "packages/engine/src/layout/formula-loading.test.ts: what sets formulas comes only when it is asked for, and then finds what is wrong with one"
+    ],
+    "engine around": [
+      "packages/react/src/editor/selecting.test.ts: cells that were copied in a spreadsheet become a table, and undo takes it back"
+    ],
+    "engine artworkPaint": [
+      "packages/engine/src/layout/pictures.test.ts: opens a board that was saved before pictures could be cropped, and shows it as it was"
+    ],
+    "engine atLeast": ["packages/server/src/private-notes.test.ts: a key for reading writes and reveals nothing"],
+    "engine bareFormula": [
+      "packages/engine/src/edits/frames/formula.test.ts: a formula is added with room for all of it, and undo and redo bring back what was there"
+    ],
+    "engine besideAll": [
+      "packages/engine/src/import/import.test.ts: a drawing comes in as one change with its words, colours, arrows, groups and frames"
+    ],
+    "engine blockAt": [
+      "packages/react/src/editor/table-cells.test.ts: choosing a part of a merged cell chooses all of it, and it counts as one"
+    ],
+    "engine boardSwap": [
+      "packages/engine/src/edits/undo/restore-board.test.ts: a board that is empty in both versions still gets its theme back"
+    ],
+    "engine boards.create": [
+      "packages/engine/src/file/copy-board-content.test.ts: keeps locks and schedules when duplicating a board"
+    ],
+    "engine boards.discussions": [
+      "packages/engine/src/read/discussions.test.ts: follows a local comment through parent motion, replies and reversible resolution"
+    ],
+    "engine boards.duplicate": [
+      "packages/engine/src/file/copy-board-content.test.ts: keeps locks and schedules when duplicating a board"
+    ],
+    "engine boards.media": [
+      "packages/engine/src/layout/media.test.ts: resizes a moved picture proportionally and retains independent source bytes"
+    ],
+    "engine boards.mindMap": [
+      "packages/engine/src/layout/mind-map.test.ts: inserts a sibling before a child and relays only affected branch positions through undo and redo"
+    ],
+    "engine boards.offline": [
+      "packages/engine/src/file/offline.test.ts: reopens private queued edits with stable IDs and preserves their original base across reload"
+    ],
+    "engine boards.open": [
+      "packages/engine/src/file/frame-precision.test.ts: rejects a locked saved frame with collapsed bounds"
+    ],
+    "engine boards.range": [
+      "packages/engine/src/layout/matrix.test.ts: edits a native cell and resizes one row in world units with one undo"
+    ],
+    "engine boards.resume": [
+      "packages/engine/src/file/offline.test.ts: reopens private queued edits with stable IDs and preserves their original base across reload"
+    ],
+    "engine boards.schedule": [
+      "packages/engine/src/read/calendar.test.ts: reflows standalone successors across leap day in one reversible board revision"
+    ],
+    "engine borderOf": [
+      "packages/engine/src/check/check-board.test.ts: a label behind other frames goes to an edge, and advice names a section when there is no room"
+    ],
+    "engine boxAsTurned": [
+      "packages/engine/src/layout/router.test.ts: each elbow goes where it would go if every frame were looked at"
+    ],
+    "engine boxOf": [
+      "packages/engine/src/check/check-board.test.ts: frames that overlap by mistake are moved apart, and undo brings them back"
+    ],
+    "engine branchBox": [
+      "packages/engine/src/layout/mind-map.test.ts: a wide map keeps its branches beside it, so the screen and the exports show the same"
+    ],
+    "engine branchTree": [
+      "packages/engine/src/layout/mind-map.test.ts: inserts a sibling before a child and relays only affected branch positions through undo and redo"
+    ],
+    "engine carriedRuns": [
+      "packages/engine/src/edits/frames/text-and-notes.test.ts: new words keep the looks around them, and a text without looks is stored as before"
+    ],
+    "engine cellAsTyped": [
+      "packages/react/src/cells-lost.test.ts: a change of cells that is taken back tells what was written in them"
+    ],
+    "engine cellName": [
+      "packages/engine/src/edits/tables/formulas.test.ts: cells in a circle say so, and those that need them name one of them"
+    ],
+    "engine chartIn": [
+      "packages/engine/src/export/every-format.test.ts: a chart that is exported without its table keeps its numbers, also in a board file"
+    ],
+    "engine checkBoard": [
+      "packages/engine/src/file/mermaid.test.ts: a gantt is a schedule here: lengths, waiting, days off and dates as they are written"
+    ],
+    "engine coloursOf": [
+      "packages/engine/src/kernel/messages/presence.test.ts: each person on a board has a colour of their own, and newcomers change nobody"
+    ],
+    "engine columnLetters": [
+      "packages/react/src/cells-lost.test.ts: a change of cells that is taken back tells what was written in them"
+    ],
+    "engine commentSpot": [
+      "packages/engine/src/read/mentions.test.ts: a board from before mentions opens and saves as it was"
+    ],
+    "engine commentedOn": [
+      "packages/engine/src/edits/margin/comment-places.test.ts: drawing a line cannot be undone once somebody has commented on it"
+    ],
+    "engine commentedPlace": [
+      "packages/engine/src/edits/margin/comment-places.test.ts: a reaction that came in the meantime outlives the undo of new words, and says so in the differences"
+    ],
+    "engine connected": [
+      "packages/engine/src/import/import.test.ts: a line is a shape only when it ends where it starts, as it is filled only then"
+    ],
+    "engine connectorAt": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: a flow is turned on and off for many lines, and stands still in the picture and in files"
+    ],
+    "engine connectorMarks": ["packages/engine/src/edits/connectors/line-looks.test.ts: dashes with dots between them"],
+    "engine contentMarks": [
+      "packages/engine/src/edits/schedules/schedules.test.ts: shows an arrow for each link, and a line for today only when it is in the schedule"
+    ],
+    "engine contentName": [
+      "packages/server/src/files.test.ts: a program brings a table in, takes files out, and opens a board file as a new board"
+    ],
+    "engine copyBoard": [
+      "packages/engine/src/file/template-snapshot.test.ts: refuses malformed template tags, dangling parents and embedded source references in published Board bytes"
+    ],
+    "engine cssFont": [
+      "packages/engine/src/export/slide-tables.test.ts: a table, a chart, a schedule and a mind map in the colours of a theme are in these colours in PowerPoint"
+    ],
+    "engine deletionOf": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "engine describeBoard": [
+      "packages/engine/src/edits/theme/set-background.test.ts: a board gets a colour and a pattern, one by one, and undo takes each back"
+    ],
+    "engine differences": [
+      "packages/engine/src/edits/theme/set-background.test.ts: the background goes along in a copy, a board file, chosen frames and a restored version"
+    ],
+    "engine discussionsOn": [
+      "packages/react/src/editor/telling.test.ts: a picture without a description says so, and with one is called by it"
+    ],
+    "engine drawnExtent": [
+      "packages/react/src/editor/getting-around.test.ts: the map and the view of the whole board follow how far a frame is turned"
+    ],
+    "engine eraser": ["packages/engine/src/layout/pictures.test.ts: erases a turned stroke where it is seen"],
+    "engine extentOf": [
+      "packages/react/src/editor/drawing.test.ts: places several pictures in rows around a point without overlap"
+    ],
+    "engine faceBounds": [
+      "packages/engine/src/model/shape.test.ts: the title of a section is above its frame, also when it is turned"
+    ],
+    "engine filterSays": [
+      "packages/react/src/language/language.test.ts: a filter says in English what the engine writes below the table"
+    ],
+    "engine find": ["packages/engine/src/read/find.test.ts: what is found on a turned frame says how it is turned"],
+    "engine firstStyle": [
+      "packages/react/src/editor/private-notes.test.ts: new notes are parted from the board however they are made, and nothing else is"
+    ],
+    "engine foldedInto": [
+      "packages/engine/src/layout/mind-map.test.ts: inserts a sibling before a child and relays only affected branch positions through undo and redo"
+    ],
+    "engine fontsAsNeeded": [
+      "packages/engine/src/drawing/fonts/fonts-as-needed.test.ts: a page gets a font when a text needs it, and each one once"
+    ],
+    "engine formulaMarks": [
+      "packages/engine/src/edits/frames/formula.test.ts: a formula is outlines and no text, and gets smaller where it has no room"
+    ],
+    "engine formulaProblem": [
+      "packages/engine/src/layout/formula-loading.test.ts: what sets formulas comes only when it is asked for, and then finds what is wrong with one"
+    ],
+    "engine formulaSize": [
+      "packages/engine/src/edits/frames/formula.test.ts: a formula is added with room for all of it, and undo and redo bring back what was there"
+    ],
+    "engine formulasOf": [
+      "packages/engine/src/layout/formula-loading.test.ts: what sets formulas comes only when it is asked for, and then finds what is wrong with one"
+    ],
+    "engine frameExtras": [
+      "packages/engine/src/layout/media.test.ts: exports original bitmap bytes and rounded pressure paths as SVG"
+    ],
+    "engine frameInWorld": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "engine framesOf": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: a line saved with one label opens, is saved and replays as before"
+    ],
+    "engine freshIds": [
+      "packages/engine/src/import/import.test.ts: one picture that a drawing shows a thousand times is not a thousand pictures to keep"
+    ],
+    "engine groupExtent": [
+      "packages/engine/src/templates/templates.test.ts: a group of lines alone can be drawn and put on a board, and one undo takes it away"
+    ],
+    "engine groupOf": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "engine groupPicture": [
+      "packages/engine/src/templates/templates.test.ts: %s comes in as one change, tidy, twice on the same board"
+    ],
+    "engine headingOf": [
+      "packages/react/src/editor/writing-room.test.ts: A cell is found in its table, also in the row of names"
+    ],
+    "engine hiddenRows": [
+      "packages/react/src/editor/writing-room.test.ts: A cell is found in its table, also in the row of names"
+    ],
+    "engine holdsCells": [
+      "packages/react/src/editor/selecting.test.ts: cells that were copied in a spreadsheet become a table, and undo takes it back"
+    ],
+    "engine inReadingOrder": [
+      "packages/engine/src/layout/presentation.test.ts: slides are found quickly on a board with thousands of frames"
+    ],
+    "engine inserting": [
+      "packages/engine/src/import/office-shapes.test.ts: arcs, guides, mirrored paths and paths with fills of their own are drawn as they are"
+    ],
+    "engine isConvertible": [
+      "packages/engine/src/edits/frames/convert-frames.test.ts: frames of an older board, with or without a style, can be converted and put back"
+    ],
+    "engine isCovered": [
+      "packages/react/src/editor/table-cells.test.ts: merged cells are pasted as merged cells, and as one cell to other programs"
+    ],
+    "engine isDeep": [
+      "packages/engine/src/model/small-questions.test.ts: light things show better on deep colours, and dark things on light ones"
+    ],
+    "engine isRefusal": [
+      "packages/react/src/editor/aiming.test.ts: pictures have one size together, whose corner goes where somebody points"
+    ],
+    "engine isScattered": [
+      "packages/engine/src/import/office/chart-numbers.test.ts: a bubble chart keeps its sizes, and one without any shows points"
+    ],
+    "engine isSingle": ["packages/engine/src/model/small-questions.test.ts: four kinds of charts draw one series only"],
+    "engine isTurned": [
+      "packages/engine/src/drawing/pictures/is-turned.test.ts: a photo says whether it is shown turned, with small ends first: %s"
+    ],
+    "engine joined": [
+      "packages/engine/src/kernel/messages/presence.test.ts: laser points are passed on and not kept, and no message grows without end"
+    ],
+    "engine joinedRuns": [
+      "packages/engine/src/file/mermaid.test.ts: names the kinds that are not drawn, with what to do instead"
+    ],
+    "engine kanbanOf": [
+      "packages/server/src/agents.test.ts: an agent hears which edit of a batch was refused, and what it named that is not there"
+    ],
+    "engine labelMarks": [
+      "packages/engine/src/layout/long-words.test.ts: a long word uses the edges of its shape and then smaller letters before it is broken"
+    ],
+    "engine labelPlace": [
+      "packages/engine/src/layout/long-words.test.ts: a long word uses the edges of its shape and then smaller letters before it is broken"
+    ],
+    "engine labelRoom": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: labels on a line that is too short for them stand apart: %s"
+    ],
+    "engine labelsOf": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: labels on a line that is too short for them stand apart: %s"
+    ],
+    "engine lackingSays": [
+      "packages/engine/src/export/pdf.test.ts: a PDF has the shapes of the Chinese, Korean, Tamil and emoji that it shows, and names only what is rarer"
+    ],
+    "engine lanesSized": [
+      "packages/engine/src/edits/kanban/swimlanes.test.ts: a larger lane moves the ones after it, and all lanes get the same length"
+    ],
+    "engine linkSize": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "engine linkWords": [
+      "packages/engine/src/layout/pictures.test.ts: puts a link on the board as a card, changes where it leads, and refuses an unsafe one"
+    ],
+    "engine liveEmbed": ["packages/engine/src/model/link.test.ts: shows %s live"],
+    "engine loadFonts": ["packages/engine/src/layout/label-pieces.test.ts: keeps the gap in a formatted line: %s"],
+    "engine loadFormulas": [
+      "packages/engine/src/export/pptx.test.ts: a formula is one shape of curves on a slide, and its LaTeX is what a screen reader says"
+    ],
+    "engine lookOf": [
+      "packages/engine/src/layout/router.test.ts: each elbow goes where it would go if every frame were looked at"
+    ],
+    "engine loosened": [
+      "packages/engine/src/edits/frames/insert-frames.test.ts: lines with an end on the board are copied with their frame, and one that stands alone when it is asked for"
+    ],
+    "engine mapDiagram": [
+      "packages/engine/src/layout/mind-map.test.ts: a wide map keeps its branches beside it, so the screen and the exports show the same"
+    ],
+    "engine mapNodes": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "engine mentionsIn": [
+      "packages/engine/src/read/mentions.test.ts: finds the longest name, and leaves addresses and strangers alone"
+    ],
+    "engine mergedBlocks": [
+      "packages/engine/src/edits/tables/tables.test.ts: a board and an edit from before looks, headings and linked charts still work"
+    ],
+    "engine mermaidFault": [
+      "packages/engine/src/file/mermaid.test.ts: says what of a text is not drawn, and nothing if all of it is"
+    ],
+    "engine mermaidLeftOut": [
+      "packages/engine/src/file/mermaid.test.ts: says what of a text is not drawn, and nothing if all of it is"
+    ],
+    "engine mirror": [
+      "packages/engine/src/edits/frames/flip-frames.test.ts: a stroke is mirrored, and the eraser finds it where it is seen"
+    ],
+    "engine mondayOf": [
+      "packages/server/src/templates.test.ts: an agent puts a template on a board beside what is there, and one undo takes it away"
+    ],
+    "engine movedOn": [
+      "packages/engine/src/kernel/messages/presence.test.ts: laser points are passed on and not kept, and no message grows without end"
+    ],
+    "engine movedPath": [
+      "packages/engine/src/model/shape.test.ts: every shape stays inside its box, border included, at any proportions"
+    ],
+    "engine nextSlide": [
+      "packages/engine/src/model/small-questions.test.ts: slides that are brought in come after those of the board"
+    ],
+    "engine notFitting": [
+      "packages/react/src/editor/sections.test.ts: a card in a kanban and a lane get no section of their own"
+    ],
+    "engine noteLetters": [
+      "packages/server/src/private-notes.test.ts: if saving fails half way, the notes stay private and the board stays as it was"
+    ],
+    "engine officeContents": [
+      "packages/engine/src/import/office.test.ts: a sheet becomes a table with its headings, numbers, days and results of formulas"
+    ],
+    "engine onlyFrames": [
+      "packages/engine/src/edits/theme/set-background.test.ts: the background goes along in a copy, a board file, chosen frames and a restored version"
+    ],
+    "engine opened": ["packages/engine/src/read/find.test.ts: what is found on a turned frame says how it is turned"],
+    "engine outlined": [
+      "packages/engine/src/layout/outlined.test.ts: text becomes shapes, each letter once, in its own colour and place"
+    ],
+    "engine pagesOf": [
+      "packages/engine/src/import/pages.test.ts: the pages of a document become pictures in rows of five, with their words"
+    ],
+    "engine paletteOf": [
+      "packages/engine/src/edits/theme/theme-inside.test.ts: letters of every font take no more room than contents leave for them"
+    ],
+    "engine partsOf": [
+      "app/src/page/print.test.ts: each slide of a presentation has a page, in its order, with what lies on it and without hidden ones"
+    ],
+    "engine patternColour": [
+      "packages/engine/src/edits/theme/set-background.test.ts: PDF and PowerPoint have it on every page, and PowerPoint says that its pattern is another"
+    ],
+    "engine pdf": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: a flow is turned on and off for many lines, and stands still in the picture and in files"
+    ],
+    "engine pictureSize": [
+      "packages/server/src/hardening.test.ts: a key for reading only cannot leave pictures on the server"
+    ],
+    "engine placeForLabel": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: a new label without a place goes where the line has most room"
+    ],
+    "engine placeIndex": [
+      "packages/engine/src/model/viewport.test.ts: returns only intersecting world bounds in paint order across distant tiles"
+    ],
+    "engine placeOn": [
+      "packages/react/src/editor/line-words.test.ts: the first label goes to its usual place, or to where the line was pressed away from it"
+    ],
+    "engine planLayout": [
+      "packages/engine/src/layout/auto-layout.test.ts: a plan says where everything would go and changes nothing"
+    ],
+    "engine pointAlong": [
+      "packages/engine/src/layout/line.test.ts: a share of a line is measured along all of its legs"
+    ],
+    "engine pptx": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: a flow is turned on and off for many lines, and stands still in the picture and in files"
+    ],
+    "engine preview": [
+      "packages/server/src/shelf-actions.test.ts: an agent sorts the boards of its person into folders and stars them, and nobody else sees it"
+    ],
+    "engine reachOf": [
+      "packages/react/src/editor/finding.test.ts: typed numbers place and size one frame exactly, and several as one"
+    ],
+    "engine reactionPills": [
+      "packages/engine/src/edits/frames/text-and-notes.test.ts: one of each emoji for each person, and taking one back leaves the others"
+    ],
+    "engine readBoardFile": [
+      "packages/engine/src/import/import.test.ts: a board file from before still opens, and a damaged or newer one says so"
+    ],
+    "engine readExcalidraw": ["packages/engine/src/import/import.test.ts: files that are not drawings are refused"],
+    "engine readOffice": [
+      "packages/engine/src/import/office.test.ts: files that are broken, locked, old or made to do harm get a clear answer"
+    ],
+    "engine readTable": [
+      "packages/engine/src/import/import.test.ts: cells become a table, whether from a CSV file or from a spreadsheet"
+    ],
+    "engine recognise": ["packages/engine/src/read/recognise.test.ts: recognises a %s drawn by hand"],
+    "engine refuse": [
+      "packages/server/src/pictures.test.ts: whoever asks for too much hears why it was stopped and what to do"
+    ],
+    "engine relocated": [
+      "packages/engine/src/import/import.test.ts: a line is a shape only when it ends where it starts, as it is filled only then"
+    ],
+    "engine revealNotes": [
+      "packages/server/src/private-notes.test.ts: if saving fails half way, the notes stay private and the board stays as it was"
+    ],
+    "engine revised": [
+      "packages/engine/src/import/import.test.ts: a line is a shape only when it ends where it starts, as it is filled only then"
+    ],
+    "engine routeEach": [
+      "packages/engine/src/layout/router.test.ts: each elbow goes where it would go if every frame were looked at"
+    ],
+    "engine routes": [
+      "packages/engine/src/edits/connectors/line-labels.test.ts: labels on a line that is too short for them stand apart: %s"
+    ],
+    "engine saveBoardFile": [
+      "packages/engine/src/import/import.test.ts: a board file brings a board back without the people of the first one"
+    ],
+    "engine scaleFor": ["packages/engine/src/layout/content.test.ts: a scale covers zero in round steps"],
+    "engine scaledInk": [
+      "packages/engine/src/edits/frames/group-frame.test.ts: a drawing takes another size with its proportions, and gets its points back"
+    ],
+    "engine scene": [
+      "packages/react/src/editor/selecting.test.ts: a file that is not a picture goes to the page with its place, and nothing is added yet"
+    ],
+    "engine scheduleLayout": [
+      "packages/engine/src/edits/schedules/schedules.test.ts: shows an arrow for each link, and a line for today only when it is in the schedule"
+    ],
+    "engine seenTable": [
+      "packages/react/src/editor/writing-room.test.ts: A cell is found in its table, also in the row of names"
+    ],
+    "engine segments": [
+      "packages/engine/src/layout/media.test.ts: keeps six editable points while simplifying only redundant constant pressure segments"
+    ],
+    "engine semanticLabels": ["packages/engine/src/edits/connectors/line-looks.test.ts: dashes with dots between them"],
+    "engine seriesOf": [
+      "packages/engine/src/edits/tables/tables.test.ts: a board and an edit from before looks, headings and linked charts still work"
+    ],
+    "engine shapeIn": [
+      "packages/engine/src/model/shape.test.ts: every shape stays inside its box, border included, at any proportions"
+    ],
+    "engine shapeMarks": [
+      "packages/react/src/editor/frame-face.test.ts: the line below a participant can be told from a dark canvas, and its box stays as it is"
+    ],
+    "engine sheetsOf": [
+      "packages/engine/src/export/every-format.test.ts: a picture that cannot be cut is left out and named, because the rest of it may be private"
+    ],
+    "engine shiftCells": [
+      "packages/react/src/editor/table-cells.test.ts: a formula moves by the rows of the whole table, also past hidden ones"
+    ],
+    "engine shownFile": [
+      "packages/engine/src/export/every-format.test.ts: the hidden part of a picture can be taken off the board, and undo brings it back"
+    ],
+    "engine shownPart": [
+      "packages/react/src/editor/drawing.test.ts: keeping a crop only crops, and a crop that changed nothing changes nothing on the board"
+    ],
+    "engine shownTable": [
+      "packages/engine/src/edits/tables/formulas.test.ts: no words in a CSV file are worked out by the spreadsheet that opens it"
+    ],
+    "engine slicesOf": ["packages/engine/src/layout/chart.test.ts: a pie says what it cannot show"],
+    "engine slidesOf": [
+      "packages/engine/src/layout/presentation.test.ts: slides are found quickly on a board with thousands of frames"
+    ],
+    "engine spatialIndex": [
+      "packages/engine/src/model/viewport.test.ts: returns only intersecting world bounds in paint order across distant tiles"
+    ],
+    "engine stacks": [
+      "packages/engine/src/import/office/chart-numbers.test.ts: a stacked chart of an Office file stays stacked"
+    ],
+    "engine stepBack": [
+      "packages/engine/src/layout/presentation.test.ts: a staged slide shows its parts one by one, and going back takes them away again"
+    ],
+    "engine stepOn": [
+      "packages/engine/src/layout/presentation.test.ts: a staged slide shows its parts one by one, and going back takes them away again"
+    ],
+    "engine tableCsv": [
+      "packages/engine/src/edits/tables/formulas.test.ts: no words in a CSV file are worked out by the spreadsheet that opens it"
+    ],
+    "engine tableSize": [
+      "packages/engine/src/import/office.test.ts: of a sheet with 100,000 rows a table takes what it can hold and says so"
+    ],
+    "engine tagsOf": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "engine tally": [
+      "packages/server/src/together.test.ts: commenters and up vote, and nobody learns how before the vote is closed"
+    ],
+    "engine textsCsv": [
+      "packages/engine/src/export/texts.test.ts: every text of a board stands in one line of a spreadsheet, with what it is and where"
+    ],
+    "engine themeProblem": [
+      "packages/engine/src/edits/theme/set-theme.test.ts: own colours are taken when they can be read, and refused with what is wrong when not"
+    ],
+    "engine titleHeight": [
+      "packages/engine/src/model/shape.test.ts: the title of a section is above its frame, also when it is turned"
+    ],
+    "engine topFrames": [
+      "app/src/page/print.test.ts: each slide of a presentation has a page, in its order, with what lies on it and without hidden ones"
+    ],
+    "engine triedFormula": [
+      "packages/engine/src/model/formula/tried.test.ts: a formula shows its result while it is written, and the table stays as it is"
+    ],
+    "engine usedLetters": [
+      "packages/engine/src/export/used-letters.test.ts: a picture needs only the letters that it shows, of the font and the weight that it shows them in"
+    ],
+    "engine usualLook": [
+      "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
+    ],
+    "engine vector": ["packages/engine/src/edits/connectors/line-looks.test.ts: dashes with dots between them"],
+    "engine viewOf": [
+      "packages/engine/src/kernel/messages/presence.test.ts: a smaller window shows all that the followed one shows"
+    ],
+    "engine viewport": [
+      "packages/engine/src/model/tiny-zoom.test.ts: zooms to and from a one-pixel Board at a finite scale with an overflowing reciprocal"
+    ],
+    "engine viewportAt": [
+      "packages/engine/src/model/viewport.test.ts: a view is found again at the place that it names, and no other place is a view"
+    ],
+    "engine webAddress": ["packages/engine/src/model/link.test.ts: reads %s as a web address"],
+    "engine withBranch": [
+      "packages/engine/src/layout/mind-map.test.ts: inserts a sibling before a child and relays only affected branch positions through undo and redo"
+    ],
+    "engine withWholeCells": [
+      "packages/react/src/editor/table-cells.test.ts: choosing a part of a merged cell chooses all of it, and it counts as one"
+    ],
+    "engine withoutResult": [
+      "packages/server/src/hardening.test.ts: somebody who has signed out hears nothing more, however busy the board is"
+    ],
+    "engine wordsOf": ["packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"],
+    "engine wordsOn": [
+      "packages/server/src/shelf-actions.test.ts: an agent sorts the boards of its person into folders and stars them, and nobody else sees it"
+    ],
+    "engine wordsOnLine": [
+      "packages/react/src/editor/telling.test.ts: what is said of a frame goes along with what changes around it"
+    ],
+    "engine workIn": [
+      "packages/server/src/hardening.test.ts: formulas on one board can only be so much work, however many tables they are in"
+    ],
+    "engine wrongBallot": [
+      "packages/server/src/together.test.ts: commenters and up vote, and nobody learns how before the vote is closed"
+    ],
+    "react BoardEditor": [
+      "app/e2e/editor.test.ts: a person signs in, writes on a new board, undoes it, and another window sees it at once",
+      "app/src/page/embedding.test.ts: a page can leave out tools and add buttons of its own"
+    ],
+    "react ChooseFiles": [
+      "app/e2e/editor.test.ts: a board file opens as a new board, and the keys never lose their place when a board comes and goes"
+    ],
+    "react Icon": [
+      "app/src/page/controls.test.ts: a button with only a picture on it has a name, and its picture is there"
+    ],
+    "react IconPress": [
+      "app/src/page/controls.test.ts: a button with only a picture on it has a name, and its picture is there"
+    ],
+    "react Keep": [
+      "app/src/page/offline-copies.test.ts: signing out also removes what an older release kept and this one cannot read, but nothing of others"
+    ],
+    "react LiveBoard": [
+      "app/src/page/offline-copies.test.ts: a board that this browser never opened says that it has no copy"
+    ],
+    "react MemoryBoard": [
+      "packages/react/src/editor/selecting.test.ts: a file that is not a picture goes to the page with its place, and nothing is added yet"
+    ],
+    "react Press": ["app/src/page/toolbar.test.ts: on a %s screen each thing is offered once, whoever looks"],
+    "react StillBoard": [
+      "packages/react/src/still-board.test.ts: an earlier version is shown as it was, and nothing on it can be changed"
+    ],
+    "react Together": [
+      "packages/react/src/together.test.ts: a ballot shows at once, and of quick changes the last one counts"
+    ],
+    "react alsoSpeak": [
+      "packages/react/src/language/language.test.ts: of two languages asked for, the later one stays, and one that cannot be loaded changes nothing"
+    ],
+    "react boardCopies": [
+      "app/src/page/offline-copies.test.ts: somebody whose access was taken away loses the copy as soon as there is a connection"
+    ],
+    "react boardPicture": [
+      "packages/react/src/editor/selecting.test.ts: words become a note, and a picture file becomes a picture"
+    ],
+    "react dated": [
+      "packages/react/src/language/language.test.ts: puts names where the language wants them, and joins them its way"
+    ],
+    "react forgetCopies": [
+      "app/src/page/offline-copies.test.ts: after signing out, in this window or in another, nothing of the boards is left in the browser"
+    ],
+    "react forgetWaitingChanges": [
+      "app/src/page/offline-copies.test.ts: signing out also removes what an older release kept and this one cannot read, but nothing of others"
+    ],
+    "react keepsFocusOnPage": [
+      "app/e2e/editor.test.ts: a board file opens as a new board, and the keys never lose their place when a board comes and goes"
+    ],
+    "react language": [
+      "app/src/page/shape-picker.test.ts: people find a shape by its name, by another word for it and by its group"
+    ],
+    "react languageOf": [
+      "packages/react/src/language/language.test.ts: takes the first language of the browser that there is"
+    ],
+    "react lateInWords": [
+      "app/src/page/offline-copies.test.ts: a board that this browser never opened says that it has no copy"
+    ],
+    "react loadBoardFonts": [
+      "packages/react/src/fonts.test.ts: the page draws with the same font that its lines are measured with"
+    ],
+    "react nameIn": ["packages/react/src/controls/colour-name.test.ts: no two of the %s on offer are called the same"],
+    "react perLanguage": [
+      "packages/react/src/language/language.test.ts: a table outside of a component follows the language"
+    ],
+    "react phrase": [
+      "packages/react/src/editor/written-over.test.ts: words outlive the note that somebody else deleted"
+    ],
+    "react phraseWith": [
+      "packages/react/src/language/language.test.ts: puts a link or a button where the language wants it"
+    ],
+    "react reasonOf": [
+      "packages/react/src/language/language.test.ts: says why something was refused by its kind, and what only the English explains in English"
+    ],
+    "react sendLateChanges": [
+      "app/src/page/offline-copies.test.ts: a board that this browser never opened says that it has no copy"
+    ],
+    "react speak": [
+      "packages/react/src/language/language.test.ts: shows the English of what has no words yet, with English numbers and without its hint"
+    ],
+    "react useLanguage": ["app/src/page/controls.test.ts: what is drawn knows the language that was chosen"],
+    "react useRead": ["app/src/page/embedding.test.ts: a page can leave out tools and add buttons of its own"],
+    "react waitingChanges": [
+      "app/src/page/offline.test.ts: when the browser refuses storage, changes last as long as the page and the person is asked before it closes"
+    ],
+    "server createWhiteboard": [
+      "packages/server/src/versions.test.ts: a database from before Agent Access is refused, and stays as it is"
+    ],
+    "server peopleOf": ["packages/server/src/private-notes.test.ts: a key for reading writes and reveals nothing"]
+  },
+  "commands": {
+    "pnpm start": [
+      "app/src/start.test.ts: a server without settings makes a key that only its owner can read, lets them in and keeps their boards",
+      "app/src/start.test.ts: a server that is stopped tells Agent Access first what agents did"
+    ]
+  },
+  "panels": {
+    "read_board": [
+      "packages/server/src/panel.test.ts: a chat finds the panel where read_board says that it is",
+      "packages/server/src/panel.test.ts: changes text and undoes it on the real server, and shows its picture",
+      "packages/server/src/panel.test.ts: moves a frame with the keyboard and by dragging it",
+      "packages/server/src/panel.test.ts: what somebody typed stays with its frame until they save it or discard it",
+      "packages/server/src/panel.test.ts: follows others while a text is not saved, and does not write over theirs"
+    ]
+  }
+}

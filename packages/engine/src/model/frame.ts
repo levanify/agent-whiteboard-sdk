@@ -179,6 +179,26 @@ export class Board implements BoardReader {
     this.#unlink(id)
     this.#frames.delete(id)
   }
+  /** Gives what puts all frames and lines back into the order of now. What is taken out and put in again is last. */
+  rememberOrder(): () => void {
+    const frames = [...this.#frames.keys()],
+      edges = [...this.#edges.keys()],
+      children = [...this.#children].map(([parent, ids]) => [parent, [...ids]] as const)
+    return () => {
+      inOrder(this.#frames, frames)
+      inOrder(this.#edges, edges)
+      this.#children.clear()
+      for (const [parent, ids] of children) this.#children.set(parent, new Set(ids))
+    }
+  }
+}
+function inOrder<Id, Item>(all: Map<Id, Item>, order: readonly Id[]): void {
+  for (const id of order) {
+    const item = all.get(id)
+    if (item === undefined) continue
+    all.delete(id)
+    all.set(id, item)
+  }
 }
 
 export function ancestry(

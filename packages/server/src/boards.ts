@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { AccessError, type Principal, roleFrom, type Share } from '@agent-access/client'
 import {
   type Attempt,
@@ -25,12 +24,13 @@ import {
 } from '@agent-whiteboard/engine'
 import { z } from 'zod'
 import { inBatch } from './batch-refusal.ts'
+import { changeIn, digest, lasting, type Past, past, recorded } from './changes.ts'
 import type { Crowd } from './crowd.ts'
 import { type Actor, mayOnlyRead } from './people.ts'
 import { signedByAnother } from './signed.ts'
 import type { Store } from './store.ts'
 import { newId } from './tokens.ts'
-import { mostWork, type Weight, weightOf } from './weight.ts'
+import { mostWeight, tooHeavy, type Weight, weightOf } from './weight.ts'
 
 type File = OpenArtifact<BoardReader, Board>
 interface Held {
@@ -42,9 +42,9 @@ interface Said {
   readonly changeId: string
   readonly connection: string
   readonly says: string
-  readonly undoes?: readonly string[]
+  readonly undoes?: readonly string[] | undefined
   /** What an agent asked for. Changes of the page and older ones are saved without it. */
-  readonly asked?: string
+  readonly asked?: string | undefined
 }
 export interface HistoryPart {
   readonly before?: number | undefined
@@ -52,12 +52,8 @@ export interface HistoryPart {
   readonly author?: { readonly by: string; readonly byName: string } | undefined
 }
 const said = Change.unwrap().omit({ recorded: true, changeId: true, session: true })
-const recorded = Change.unwrap().shape.recorded.unwrap(),
-  forward = recorded.pick({ edits: true, results: true }),
+const forward = recorded.pick({ edits: true, results: true }),
   backward = recorded.pick({ undo: true, resultsBefore: true })
-/** A change with the places it touched, but without what it did there, which can be large pictures. */
-const past = Change.unwrap().extend({ recorded: recorded.pick({ touched: true }) })
-type Past = z.output<typeof past>
 /** Where a new board belongs: in an organization, or where another board of this person is. */
 export interface Place {
   readonly organization?: string | undefined
@@ -72,8 +68,6 @@ export type Uploads = (person: string, id: string) => Uint8Array | undefined
 const snapshotEvery = 50
 const openAtOnce = 100
 export const mostFrames = 20_000
-/** Letters in a saved board. A board far above this could not be saved any more, and few would fit in memory. */
-const mostWeight = 200_000_000
 /** What the pictures that one change places take together. All that a person can have uploaded fits. */
 const mostPlaced = 40 * 1024 * 1024
 const openWeight = 500_000_000
@@ -81,29 +75,19 @@ const role = z.enum(roles)
 const settle = () => ({ now: new Date().toISOString(), fresh: 'no' as const })
 const overtaken = (name: string) =>
   refuse('changed_since', `${name} changed this in the meantime. Look at it again first`)
-/** Whether a board may weigh this much. One that is too heavy already can still become lighter. */
-function tooHeavy({ letters, work }: Weight, most: number, before: Weight = { letters: 0, work: 0 }) {
-  if (letters > most && letters > before.letters)
-    return refuse('too_large', 'A board holds at most 200 MB. Take large pictures off it, or use another board')
-  return work > mostWork && work > before.work
-    ? refuse(
-        'too_large',
-        'The formulas on this board are too much work. Give them smaller ranges, or use another board',
-      )
-    : undefined
-}
+const connectionOf = (actor: Actor) => (actor.via === 'agent' ? actor.identity.agent.id : null)
 const notThere = () => refuse('not_there', 'There is no such board, or you have no access to it')
 
 export class Boards {
   readonly #store: Store
   readonly #uploads: Uploads
-  readonly #crowd: Crowd
+  readonly crowd: Crowd
   readonly #open = new Map<string, Held>()
   readonly #listeners = new Set<Listener>()
   readonly #mostWeight: number
   constructor(store: Store, uploads: Uploads, crowd: Crowd, most = mostWeight) {
     this.#store = store
-    this.#crowd = crowd
+    this.crowd = crowd
     this.#mostWeight = most
     this.#uploads = uploads
   }
@@ -117,9 +101,9 @@ export class Boards {
   /** What the actor may do here, or why they may not. */
   access(actor: Actor, board: string, needs: Role = 'viewer'): Role | Refusal {
     const isThere = this.#store.one('SELECT 1 FROM boards WHERE id = ? AND deleted IS NULL', board) !== undefined
-    const has = isThere ? roleFrom(this.#crowd.shares(board), actor.identity, { sharePublicly: false }) : null
+    const has = isThere ? roleFrom(this.crowd.shares(board), actor.identity, { sharePublicly: false }) : null
     if (has === null) return notThere()
-    this.#crowd.meet(board, actor.identity)
+    this.crowd.meet(board, actor.identity)
     if (!atLeast(has, needs)) return refuse('not_allowed', `You are ${has} of this board, and this needs ${needs}`)
     if (needs !== 'viewer' && !actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
     return has
@@ -255,10 +239,10 @@ export class Boards {
 
   /** Who can open it, as far as is known. Callers have waited for `crowd.load`, and checked access. */
   members(board: string) {
-    return this.#crowd.known(board)
+    return this.crowd.known(board)
   }
   shares(board: string): Share[] {
-    return this.#crowd.shares(board)
+    return this.crowd.shares(board)
   }
   /** Callers have checked that an owner asks. Two owners can do this at once, so the last one is counted here. */
   share(board: string, { principal, role }: Share): void {
@@ -445,7 +429,7 @@ export class Boards {
       asked?: unknown
     },
   ): Change | Refusal {
-    const asked = createHash('sha256').update(inOrder(wanted)).digest('base64url')
+    const asked = digest(wanted)
     return this.#write(actor, board, { changeId, says, connection: 'agent', asked }, (file, may) => {
       let placed = 0
       const context: Context = {
@@ -566,6 +550,31 @@ export class Boards {
       },
     }
   }
+  /** What became of this very request if it was sent before, for whoever has to do much before they can write. */
+  sentBefore(
+    actor: Actor,
+    board: string,
+    { changeId, says, asked }: { changeId: string; says: string; asked: unknown },
+  ): Change | Refusal | undefined {
+    const may = this.access(actor, board, 'commenter')
+    return isRefusal(may) ? may : this.#earlier(actor, board, { changeId, says, asked: digest(asked) })
+  }
+  #earlier(actor: Actor, board: string, { changeId, says, undoes = [], asked }: Omit<Said, 'connection'>) {
+    const before = this.#store.one(
+      'SELECT c.content,o.connection AS agent FROM changes c LEFT JOIN board_outcomes o ON c.board=o.board AND c.revision=o.revision WHERE c.board = ? AND c.by = ? AND c.change_id = ?',
+      board,
+      actor.person.id,
+      changeId,
+    )
+    if (before === undefined) return undefined
+    if (before['agent'] != null && before['agent'] !== connectionOf(actor))
+      return refuse('invalid', 'Use a new changeId for this connection')
+    const change = changeIn(before),
+      { asked: then = asked } = z.object({ asked: z.string().optional() }).parse(JSON.parse(String(before['content'])))
+    return change.says === says && change.undoes.join() === undoes.join() && then === asked
+      ? change
+      : refuse('invalid', 'This changeId was used for something else. Give each change an ID of its own')
+  }
   #write(
     actor: Actor,
     board: string,
@@ -578,23 +587,8 @@ export class Boards {
       const done = this.#store.together(() => {
         const may = this.access(actor, board, 'commenter')
         if (isRefusal(may)) return may
-        const before = this.#store.one(
-          'SELECT c.content,o.connection AS agent FROM changes c LEFT JOIN board_outcomes o ON c.board=o.board AND c.revision=o.revision WHERE c.board = ? AND c.by = ? AND c.change_id = ?',
-          board,
-          person,
-          changeId,
-        )
-        if (before !== undefined) {
-          if (before['agent'] != null && before['agent'] !== actor.connection)
-            return refuse('invalid', 'Use a new changeId for this connection')
-          const change = changeIn(before),
-            { asked: then = asked } = z
-              .object({ asked: z.string().optional() })
-              .parse(JSON.parse(String(before['content'])))
-          return change.says === says && change.undoes.join() === undoes.join() && then === asked
-            ? { change, isNew: false }
-            : refuse('invalid', 'This changeId was used for something else. Give each change an ID of its own')
-        }
+        const before = this.#earlier(actor, board, { changeId, says, undoes, asked })
+        if (before !== undefined) return isRefusal(before) ? before : { change: before, isNew: false }
         const held = this.#held(board),
           recorded = make(held.file, may)
         if (isRefusal(recorded)) return recorded
@@ -634,8 +628,8 @@ export class Boards {
           'INSERT INTO board_outcomes VALUES(?,?,?,?,?,?)',
           board,
           revision,
-          actor.connection ?? null,
-          actor.trace ?? null,
+          connectionOf(actor),
+          actor.via === 'agent' ? actor.trace : null,
           actor.via,
           at,
         )
@@ -662,25 +656,3 @@ export class Boards {
     }
   }
 }
-/** Without what was done and then undone again: the board is as if that had never been. */
-function lasting(changes: readonly Past[]): readonly Past[] {
-  const gone = new Set<string>(),
-    there = new Set(changes.map(({ id }) => id))
-  return changes
-    .toReversed()
-    .filter(({ id, undoes }) => {
-      if (gone.has(id)) return false
-      if (undoes.length === 0 || !undoes.every((one) => there.has(one))) return true
-      for (const one of undoes) gone.add(one)
-      return false
-    })
-    .reverse()
-}
-/** JSON that is the same whatever order the fields were written in. */
-const inOrder = (value: unknown): string =>
-  JSON.stringify(value, (_name, part: unknown) =>
-    typeof part === 'object' && part !== null && !Array.isArray(part)
-      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : part,
-  )
-const changeIn = (row: Readonly<Record<string, unknown>>): Change => Change.parse(JSON.parse(String(row['content'])))

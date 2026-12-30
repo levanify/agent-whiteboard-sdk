@@ -1,26 +1,31 @@
 {
   "name": "agent-whiteboard-sdk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@10.11.1",
   "engines": {
-    "node": ">=22.19"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "pnpm --filter @agent-whiteboard/app dev",
     "build": "pnpm --filter @agent-whiteboard/app build",
     "start": "pnpm --filter @agent-whiteboard/app start",
     "typecheck": "tsc -p .",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "test": "vitest run",
+    "test:page": "pnpm build && vitest run --root app",
     "texts": "node app/src/texts/main.ts",
-    "check": "pnpm lint && pnpm typecheck && pnpm texts --check && pnpm test"
+    "format": "biome check --write .",
+    "release": "node scripts/release.mjs",
+    "bench": "node scripts/bench.mjs node evals/layout.ts",
+    "standard": "node scripts/standard.mjs && node scripts/bench.mjs --check",
+    "check": "pnpm standard && pnpm lint && pnpm typecheck && pnpm texts --check && pnpm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "7.1.2",

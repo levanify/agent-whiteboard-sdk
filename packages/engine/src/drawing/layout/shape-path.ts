@@ -131,7 +131,6 @@ class Guides {
         return a * cosine(degreesTo(b, c))
       case 'sat2':
         return a * sine(degreesTo(b, c))
-      case undefined:
       default:
         return 0
     }

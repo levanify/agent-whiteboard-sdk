@@ -1,9 +1,9 @@
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 
 /** Databases from before version 0.3 had accounts of their own, and nobody in them is anybody here. */
-const first = 7
+export const first = 7
 /** Each step runs once, in order. Add a step at the end; never change one that has been released. */
-const steps = [
+export const steps = [
   // People are known elsewhere. Here they are only ids. A board without an organization belongs to one person alone.
   `CREATE TABLE boards (id TEXT PRIMARY KEY, organization TEXT, title TEXT NOT NULL, revision INTEGER NOT NULL, snapshot BLOB NOT NULL, snapshot_at INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, deleted TEXT) STRICT;
    CREATE TABLE shares (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, principal TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (board, principal)) STRICT;
@@ -27,6 +27,9 @@ const steps = [
   `CREATE TABLE board_outcomes (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE,
     revision INTEGER NOT NULL,connection TEXT,trace TEXT,via TEXT NOT NULL,at TEXT NOT NULL,
     PRIMARY KEY(board,revision)) STRICT;`,
+  // A round that is over stays as long as it has notes that were not revealed. `writer` is what let them in, as JSON.
+  `ALTER TABLE rounds ADD COLUMN is_over INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE drafts ADD COLUMN writer TEXT;`,
 ]
 
 type Row = Record<string, SQLOutputValue>
@@ -44,7 +47,7 @@ export interface Store {
 
 export function openStore(path: string): Store {
   const db = new DatabaseSync(path)
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000')
+  db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON')
   const together = <T>(work: () => T): T => {
     if (db.isTransaction) return work()
     db.exec('BEGIN IMMEDIATE')

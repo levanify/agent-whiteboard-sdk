@@ -237,3 +237,16 @@ test('an older version brings its background back, and the undo of that the newe
   done(plan.file.accept(step.undo, settle, {}, 'undo'))
   expect(plan.text()).toBe(newer)
 })
+test('an undo that is refused half way leaves the layers as they were', () => {
+  const plan = open(box('plan', 0), box('next', 200), link('plan', 'next')),
+    rename = (label: string) => ({ edit: 'renameFrame', id: 'b_plan', label }),
+    mine = plan.edit(rename('Plan A'), { edit: 'duplicateFrames', ids: ['b_plan', 'b_next'], x: 0, y: 300 }),
+    layers = () => [[...plan.file.reader.frames.keys()], [...plan.file.reader.edges.keys()]]
+  expect(layers().map(({ length }) => length)).toEqual([4, 2])
+  // Others put something in front of it, and change what comes last in the undo.
+  plan.edit(box('cover', 0), box('other', 200), link('cover', 'other'), rename('Plan B'))
+  const [before, text] = [layers(), plan.text()]
+  expect(plan.file.accept(mine.undo, settle, {}, 'undo')).toMatchObject({ refusal: { refused: 'changed_since' } })
+  expect(layers()).toEqual(before)
+  expect(plan.text()).toBe(text)
+})

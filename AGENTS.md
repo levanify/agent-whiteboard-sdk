@@ -51,7 +51,7 @@ one, as CI does each night.
 | Only `store.ts` opens the database | `noRestrictedImports` |
 | No `useEffect`. Load data through `app/src/page/resource.ts` | `noRestrictedImports` |
 | The React compiler takes every component | `app/src/page/compiled.test.ts` |
-| Every text of the interface goes through `phrase`, so it can be translated | `pnpm texts --check` |
+| Every text of the interface goes through `phrase` and is there in every language | `pnpm texts --check` |
 
 These need judgment:
 

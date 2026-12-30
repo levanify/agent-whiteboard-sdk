@@ -1,6 +1,14 @@
 import { type Pretender, pretendPeople } from '@agent-access/client/testing'
 import { peopleOf } from './index.ts'
 
+// biome-ignore lint/suspicious/noExplicitAny: each test looks at the part of an answer that it asked for
+export type Said = any
+export interface Reply {
+  readonly status: number
+  readonly body: Said
+}
+export const said = async (reply: Response): Promise<Said> => reply.json()
+
 /** For tests: a company whose people have only what is shared with them. */
 export function crew(origin: string) {
   const people = pretendPeople(peopleOf(origin)),

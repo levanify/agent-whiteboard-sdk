@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest'
-import { crew } from './crew.ts'
+import { crew, type Reply, type Said, said } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 
 const origin = 'http://localhost:4400'
@@ -16,23 +16,23 @@ function start(database = ':memory:') {
 /** Somebody in a browser, and the agent that works for them. */
 function person(app: ReturnType<typeof start>, name: string) {
   const who = staff.join(name)
-  const send = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
+  const send = async (method: string, path: string, body?: unknown): Promise<Reply> => {
     const response = await app.request(path, {
       method,
       headers: { Cookie: who.cookie, Origin: origin, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    return { status: response.status, body: await response.json() }
+    return { status: response.status, body: await said(response) }
   }
   const agent = (edits = true) => {
     const key = staff.people.allow(who.id, { name: 'Agent', scopes: edits ? ['read', 'write'] : ['read'] })
-    return async (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }> => {
+    return async (method: string, path: string, body?: unknown): Promise<Reply> => {
       const response = await app.request(`/v1${path}`, {
         method,
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       })
-      return { status: response.status, body: await response.json() }
+      return { status: response.status, body: await said(response) }
     }
   }
   return { who, send, agent }
@@ -47,17 +47,17 @@ test('an agent puts a template on a board beside what is there, and one undo tak
   expect(kept).toEqual([])
   const first = await agent('POST', `/boards/${board}/templates`, { revision: 0, template: 'kanban' })
   expect(first.body).toMatchObject({ revision: 1 })
-  const dues = (await agent('GET', `/boards/${board}`)).body.frames.flatMap((one: any) => one.card?.due ?? [])
+  const dues = (await agent('GET', `/boards/${board}`)).body.frames.flatMap((one: Said) => one.card?.due ?? [])
   // The dates in the examples are of this week, not of the day the template was written.
   for (const due of dues) expect(Math.abs(Date.parse(due) - Date.now())).toBeLessThan(15 * 86_400_000)
   expect(dues.length).toBeGreaterThan(0)
   await agent('POST', `/boards/${board}/templates`, { revision: 1, template: 'mind-map' })
   const { frames } = (await agent('GET', `/boards/${board}`)).body
-  const [kanban, map] = frames.filter((one: any) => one.parent === null)
+  const [kanban, map] = frames.filter((one: Said) => one.parent === null)
   expect(kanban.id).toBe(first.body.made[0])
   expect(map.x).toBeGreaterThanOrEqual(kanban.x + kanban.width + 80)
   await agent('POST', `/boards/${board}/undo`, { change: first.body.change })
-  expect((await agent('GET', `/boards/${board}`)).body.frames.map((one: any) => one.id)).toEqual([map.id])
+  expect((await agent('GET', `/boards/${board}`)).body.frames.map((one: Said) => one.id)).toEqual([map.id])
   const missing = await agent('POST', `/boards/${board}/templates`, { revision: 3, template: 'nothing' })
   expect(missing.status).toBe(404)
 })
@@ -124,7 +124,7 @@ test('lines that are on no frame can be kept too, and a line between frames only
   const put = await agent('POST', `/boards/${board}/templates`, { revision: 1, template })
   expect(put.body.made).toHaveLength(1)
   const { connectors } = (await agent('GET', `/boards/${board}`)).body,
-    copy = connectors.find((one: any) => one.id === put.body.made[0])
+    copy = connectors.find((one: Said) => one.id === put.body.made[0])
   expect(copy).toMatchObject({ label: 'free' })
   // Beside the loose end at 500, and not only beside the frame.
   expect(copy.from.x).toBeGreaterThan(560)

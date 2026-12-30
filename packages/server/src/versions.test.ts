@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, expect, test } from 'vitest'
-import { crew } from './crew.ts'
+import { crew, type Reply, type Said, said } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 
 const origin = 'http://localhost:4400'
@@ -18,7 +18,7 @@ function start(database = ':memory:'): App {
   closing.push(whiteboard.close)
   return whiteboard.app
 }
-type Send = (method: string, path: string, body?: unknown) => Promise<{ status: number; body: any }>
+type Send = (method: string, path: string, body?: unknown) => Promise<Reply>
 function caller(app: App, headers: Record<string, string>): Send {
   return async (method, path, body) => {
     const response = await app.request(path, {
@@ -26,7 +26,7 @@ function caller(app: App, headers: Record<string, string>): Send {
       headers: { ...headers, Origin: origin, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    return { status: response.status, body: await response.json() }
+    return { status: response.status, body: await said(response) }
   }
 }
 type Someone = Send & { readonly who: ReturnType<typeof staff.join> }
@@ -62,7 +62,7 @@ async function drawn(app: App) {
   await edit(1, 'Add payment', box('2', 'Payment gateway', 300), { edit: 'renameFrame', id: 'b_1', label: 'Cart' })
   const labels = async (send = ann, at?: number) => {
     const path = at === undefined ? `/api/boards/${board}` : `/api/boards/${board}/versions/${at}`
-    return JSON.parse((await send('GET', path)).body.snapshot).frames.map((frame: any) => frame.label)
+    return JSON.parse((await send('GET', path)).body.snapshot).frames.map((frame: Said) => frame.label)
   }
   const share = async (name: string, role: string, to = board) => {
     const other = person(app, name)
@@ -85,7 +85,7 @@ test('an old version can be seen, named and compared, and restoring it can be un
   expect(await labels()).toEqual(['Basket'])
 
   const { changes } = (await ann('GET', `${path}/history`)).body
-  expect(changes.map((change: any) => [change.revision, change.byName])).toEqual([
+  expect(changes.map((change: Said) => [change.revision, change.byName])).toEqual([
     [3, 'ann'],
     [2, 'Claude for ann'],
     [1, 'Claude for ann'],
@@ -131,7 +131,7 @@ test('history can be read for one agent', async () => {
   ])
   const asked = new URLSearchParams({ by: authors[0].by, byName: authors[0].byName })
   const { changes } = (await ann('GET', `/api/boards/${board}/history?${asked}`)).body
-  expect(changes.map((change: any) => change.says)).toEqual(['Add payment', 'Draw the basket'])
+  expect(changes.map((change: Said) => change.says)).toEqual(['Add payment', 'Draw the basket'])
 })
 
 test('an agent restores only what it has seen, and a read-only one not at all', async () => {
@@ -139,7 +139,7 @@ test('an agent restores only what it has seen, and a read-only one not at all', 
     { ann, agent, board, edit, labels } = await drawn(app)
   const path = `/v1/boards/${board}`
   const reader = agentOf(app, ann, 'Reader', false)
-  expect((await reader('GET', `${path}/differences?from=1&to=2`)).body.changes.map((one: any) => one.says)).toEqual([
+  expect((await reader('GET', `${path}/differences?from=1&to=2`)).body.changes.map((one: Said) => one.says)).toEqual([
     'Changed the text “Basket” to “Cart”',
     'Added “Payment gateway”',
   ])
@@ -165,7 +165,7 @@ test('a new board can start from an old version', async () => {
   const copy = await agent('POST', `/v1/boards/${board}/duplicate`, { title: 'Now' })
   expect(copy.body.revision).toBe(0)
   const all = (await ann('GET', '/api/boards')).body.boards
-  expect(all.map((one: any) => [one.title, one.role]).toSorted()).toEqual([
+  expect(all.map((one: Said) => [one.title, one.role]).toSorted()).toEqual([
     ['Again', 'owner'],
     ['Now', 'owner'],
     ['Plan', 'owner'],

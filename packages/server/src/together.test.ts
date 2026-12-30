@@ -12,7 +12,7 @@ import {
   viewOf,
 } from '@agent-whiteboard/engine'
 import { afterEach, expect, test, vi } from 'vitest'
-import { crew } from './crew.ts'
+import { crew, type Reply, said } from './crew.ts'
 import { createWhiteboard } from './index.ts'
 import { mostWindows } from './live.ts'
 
@@ -30,11 +30,6 @@ function start(database = ':memory:') {
 }
 type App = ReturnType<typeof start>
 type Of<Kind extends LiveEvent['kind']> = Extract<LiveEvent, { kind: Kind }>
-interface Reply {
-  readonly status: number
-  // biome-ignore lint/suspicious/noExplicitAny: each test looks at the part it asked for
-  readonly body: any
-}
 const pause = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds))
 
 /** One open window. It keeps all it was told, as a page would. */
@@ -101,7 +96,7 @@ class Browser {
       headers: { Cookie: this.cookie, Origin: origin, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    return { status: response.status, body: await response.json() }
+    return { status: response.status, body: await said(response) }
   }
   async open(board: string): Promise<Line> {
     const response = await this.app.request(`/api/boards/${board}/live?after=0`, { headers: { Cookie: this.cookie } })
@@ -135,7 +130,7 @@ async function agentOf(who: Browser, name = 'Claude') {
       headers: { Authorization: `Bearer ${key}` },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    return { status: response.status, body: await response.json() }
+    return { status: response.status, body: await said(response) }
   }
 }
 const box = (id: string, x = 0) => ({ edit: 'addFrame', id, x, y: 0, width: 200, height: 100, label: id, clip: true })

@@ -242,13 +242,20 @@ export const fileActions = [
     async ({ boards, looks, uploads }, actor, { board, revision, frame, changeId }) => {
       const may = boards.access(actor, board, 'editor')
       if (isRefusal(may)) return may
+      const sent = {
+        changeId: changeId ?? newId(''),
+        says: 'Remove the hidden part of a picture',
+        asked: { hiddenPartOf: frame },
+      }
+      // Once it is gone there is nothing to cut, so ask first whether this request did that.
+      const before = boards.sentBefore(actor, board, sent)
+      if (before !== undefined) return isRefusal(before) ? before : { revision: before.revision, change: before.id }
       const cut = await looks.cut(actor.person.id, { board: boards.atItsTurn(actor, board).board, frame })
       if (isRefusal(cut)) return cut
       const kept = uploads.add(actor.person.id, cut.bytes)
       if (isRefusal(kept)) return kept
       const change = boards.edit(actor, board, {
-        changeId: changeId ?? newId(''),
-        says: 'Remove the hidden part of a picture',
+        ...sent,
         edits: [{ edit: 'replacePicture', id: frame, upload: kept.upload, alt: cut.alt }],
         baseRevision: revision,
       })

@@ -78,6 +78,7 @@ All paths start with `/v1`. `:board` is the ID of the board.
 | `list_boards` | `GET /boards` | The boards your person can open, 200 at a time, with their stars and folders. `text` searches names and what is written on them. `folder` and `starred` narrow it down |
 | `create_board` | `POST /boards` | Make an empty one |
 | `read_board` | `GET /boards/:board` | All of it, or a part by `region`, `ids`, `text` or `tag`. 200 frames at a time, `after` for more. With `version`, as it was then |
+| `read_object` | `GET /boards/:board/objects/:object` | Read one shared frame or connector by ID with its board revision. Personal notes stay private. |
 | `list_comments` | `GET /boards/:board/comments` | The open comments, what each is on and where. `which` can be `resolved` or `all` |
 | `list_edits` | `GET /edits` | Every edit there is |
 | `edit_board` | `POST /boards/:board/edits` | Make 1 to 1,000 edits |

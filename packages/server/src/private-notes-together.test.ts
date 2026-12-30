@@ -1,10 +1,10 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { AccessError } from '@agent-access/client'
+import { AccessError, hostApp, signHostPerson } from '@agent-access/client'
 import { board as boardType, type Role } from '@agent-whiteboard/engine'
-import { expect, test } from 'vitest'
-import { createWhiteboard } from './index.ts'
+import { expect, test, vi } from 'vitest'
+import { createWhiteboard, peopleOf } from './index.ts'
 import {
   agentOf,
   allThat,
@@ -177,6 +177,56 @@ test('no note is lost when Agent Access cannot say whether its writer may still 
   expect(await labelsOn(again, path)).toEqual(['Pear', 'Plum'])
   await second.close()
   rmSync(folder, { recursive: true })
+})
+test('a note that the reveal leaves out stays with its writer, and is back when they are let in again', async () => {
+  const here = await room('editor'),
+    { ann, board, path, others, remove } = here,
+    [cat] = others as [Browser]
+  const round = await roundIn(here)
+  await ann.send('POST', `${path}/private-note`, noteOf(round, 'b_ann', 'Pear'))
+  await cat.send('POST', `${path}/private-note`, noteOf(round, 'b_cat', 'Kiwi'))
+  await remove(cat)
+  const line = await ann.open(board)
+  expect((await ann.send('POST', `${path}/round/${round}/reveal`)).status).toBe(200)
+  // For everybody else the round is over.
+  await line.until((one) => one.all('changed').length === 1 && one.meeting.round === null)
+  expect((await ann.send('POST', `${path}/round/${round}/reveal`)).status).toBe(409)
+  expect(await labelsOn(ann, path)).toEqual(['Pear'])
+  await staff.share(ann.app, ann.cookie, board, cat.who, 'editor')
+  const next = await roundIn(here)
+  expect(next).not.toBe(round)
+  expect((await cat.open(board)).meeting.round?.notes).toMatchObject([{ whose: 'mine', id: 'b_cat', words: 'Kiwi' }])
+  expect(JSON.stringify(line.heard)).not.toContain('Kiwi')
+  expect((await ann.send('POST', `${path}/round/${next}/reveal`)).status).toBe(200)
+  expect(await labelsOn(ann, path)).toEqual(['Pear', 'Kiwi'])
+})
+test.each([
+  ['are revealed', 'editor', ['Plum']],
+  ['are left out if nobody there may write any more', 'viewer', []],
+] as const)('in an app that names nobody who is away, the notes of somebody who left %s', async (_, role, labels) => {
+  const secret = 's'.repeat(40),
+    people = hostApp({ ...peopleOf(origin), secret, signInUrl: `${origin}/app` }),
+    { app, close } = createWhiteboard({ database: ':memory:', origin, people })
+  const enter = async (name: string) => {
+    const who = { id: name, name, organizations: [{ id: 'acme', name: 'Acme' }] },
+      token = await signHostPerson(secret, origin, who, { seconds: 3_000 }),
+      { headers } = await app.request(`/access/enter?${new URLSearchParams({ token })}`)
+    const cookie = headers.getSetCookie().map((one) => one.split(';')[0])
+    return new Browser(app, staff.join(name), cookie.join('; '))
+  }
+  const [ann, ben] = [await enter('ann'), await enter('ben')]
+  const { id: board } = (await ann.send('POST', '/api/boards', { title: 'Plan', organization: 'acme' })).body,
+    path = `/api/boards/${board}`,
+    share = (role: Role) => ann.send('POST', `${path}/sharing`, { principal: 'organization:acme', role })
+  expect((await share('editor')).status).toBe(200)
+  const round = await roundIn({ ann, path })
+  expect((await ben.send('POST', `${path}/private-note`, noteOf(round, 'b_ben', 'Plum'))).status).toBe(200)
+  // Later nobody remembers that he was here.
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 40_000 })
+  expect((await share(role)).status).toBe(200)
+  expect((await ann.send('POST', `${path}/round/${round}/reveal`)).status).toBe(200)
+  expect(await labelsOn(ann, path)).toEqual(labels)
+  await close()
 })
 test('private notes are still there after a restart, and go along with no copy, export or deleted board', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'private-')),

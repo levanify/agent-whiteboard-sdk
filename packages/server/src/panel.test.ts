@@ -280,3 +280,21 @@ test('a drag that the browser breaks off leaves the frame where it is', async ()
   expect(await left()).toBe(before)
   expect((await label()).x).toBe(0)
 })
+
+test('a drag goes on when somebody else changes the board meanwhile', async () => {
+  const { frame, start, label, change, lookNow } = await withTwo(),
+    { mouse } = start.page()
+  const from = await start.boundingBox()
+  if (from === null) throw new Error('No frame')
+  await mouse.move(from.x + 5, from.y + 5)
+  await mouse.down()
+  await mouse.move(from.x + 45, from.y + 5)
+  await change({ edit: 'renameFrame', id: 'b_2', label: 'Theirs' })
+  await lookNow()
+  // Long enough for the panel to hear of it and to draw.
+  await new Promise((done) => setTimeout(done, 500))
+  await mouse.move(from.x + 105, from.y + 5, { steps: 3 })
+  await mouse.up()
+  await frame.getByRole('button', { name: 'Frame Theirs' }).waitFor()
+  await expect.poll(async () => (await label()).x, { timeout: 10_000 }).toBeGreaterThan(90)
+})

@@ -64,3 +64,14 @@ test('rejects pixel data that would silently coerce to a number', async () => {
   expect(view.unproject(bad)).toMatchObject({ refused: 'invalid' })
   expect(view.zoomAt(bad, 2)).toMatchObject({ refused: 'invalid' })
 })
+
+test('a view is found again at the place that it names, and no other place is a view', async () => {
+  const { viewport, viewportAt } = await import('../index.ts')
+  const view = value(viewport(initial)),
+    { place } = view.request
+  expect(viewportAt(place)).toMatchObject({ camera: view.camera, region: view.region })
+  expect(viewportAt('b_1')).toBeUndefined()
+  expect(viewportAt(undefined)).toBeUndefined()
+  for (const wrong of ['{', '{"zoom":1}', JSON.stringify({ ...initial, zoom: 0 }), ' '.repeat(3000)])
+    expect(viewportAt(`board.viewport:${wrong}`)).toMatchObject({ refused: 'invalid' })
+})

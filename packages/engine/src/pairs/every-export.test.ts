@@ -68,7 +68,7 @@ test('each board can be looked at and described, and comes back from its own fil
   expect(problems).toEqual([])
 }, 200_000)
 test('each board becomes a PDF and slides', async () => {
-  const problems = await overBoards(oneOf(16), async (file, wrong) => {
+  const problems = await overBoards(oneOf(16, 8), async (file, wrong) => {
     for (const each of ['one', 'frames'] as const) {
       const sheets = await sheetsOf(file.reader, {}, each)
       if (isRefusal(sheets)) return void wrong(sheets.message)

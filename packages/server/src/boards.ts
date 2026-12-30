@@ -81,13 +81,13 @@ const notThere = () => refuse('not_there', 'There is no such board, or you have 
 export class Boards {
   readonly #store: Store
   readonly #uploads: Uploads
-  readonly #crowd: Crowd
+  readonly crowd: Crowd
   readonly #open = new Map<string, Held>()
   readonly #listeners = new Set<Listener>()
   readonly #mostWeight: number
   constructor(store: Store, uploads: Uploads, crowd: Crowd, most = mostWeight) {
     this.#store = store
-    this.#crowd = crowd
+    this.crowd = crowd
     this.#mostWeight = most
     this.#uploads = uploads
   }
@@ -101,9 +101,9 @@ export class Boards {
   /** What the actor may do here, or why they may not. */
   access(actor: Actor, board: string, needs: Role = 'viewer'): Role | Refusal {
     const isThere = this.#store.one('SELECT 1 FROM boards WHERE id = ? AND deleted IS NULL', board) !== undefined
-    const has = isThere ? roleFrom(this.#crowd.shares(board), actor.identity, { sharePublicly: false }) : null
+    const has = isThere ? roleFrom(this.crowd.shares(board), actor.identity, { sharePublicly: false }) : null
     if (has === null) return notThere()
-    this.#crowd.meet(board, actor.identity)
+    this.crowd.meet(board, actor.identity)
     if (!atLeast(has, needs)) return refuse('not_allowed', `You are ${has} of this board, and this needs ${needs}`)
     if (needs !== 'viewer' && !actor.mayEdit) return refuse('not_allowed', mayOnlyRead)
     return has
@@ -239,10 +239,10 @@ export class Boards {
 
   /** Who can open it, as far as is known. Callers have waited for `crowd.load`, and checked access. */
   members(board: string) {
-    return this.#crowd.known(board)
+    return this.crowd.known(board)
   }
   shares(board: string): Share[] {
-    return this.#crowd.shares(board)
+    return this.crowd.shares(board)
   }
   /** Callers have checked that an owner asks. Two owners can do this at once, so the last one is counted here. */
   share(board: string, { principal, role }: Share): void {

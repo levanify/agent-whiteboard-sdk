@@ -25,6 +25,7 @@ const isOver = () => refuse('changed_since', 'These private notes are revealed a
  *
  * A note counts while its writer may put notes on the board. Whoever loses that takes their words along: nobody sees
  * the note any more, and the reveal leaves it out. If they are let in again before that, it is back.
+ * Nothing is revealed while nobody can say whether a writer has lost it, because the notes are gone after that.
  */
 export class PrivateNotes {
   readonly #store: Store
@@ -39,10 +40,8 @@ export class PrivateNotes {
     const row = this.#store.one('SELECT id, by_name FROM rounds WHERE board = ?', board)
     return row === undefined ? undefined : { id: String(row['id']), byName: String(row['by_name']) }
   }
-  #drafts(board: string) {
-    const writers = new Set(
-      this.#boards.members(board).flatMap(({ id, role }) => (atLeast(role, meetingNeeds.write) ? [id] : [])),
-    )
+  #drafts(board: string, members = this.#boards.members(board)) {
+    const writers = new Set(members.flatMap(({ id, role }) => (atLeast(role, meetingNeeds.write) ? [id] : [])))
     return this.#store
       .all('SELECT id, person, by_name, words, x, y FROM drafts WHERE board = ? ORDER BY rowid', board)
       .map((row) => ({
@@ -138,7 +137,13 @@ export class PrivateNotes {
     const may = this.#boards.access(actor, board, meetingNeeds.run)
     if (isRefusal(may)) return may
     if (this.#round(board)?.id !== round) return isOver()
-    const notes = this.#drafts(board).map((note) => ({
+    const members = this.#boards.members(board)
+    if (this.#boards.crowd.isUnsure(board, members))
+      return refuse(
+        'upstream',
+        'Agent Access cannot say who may still write here. Try again soon. The private notes are still private',
+      )
+    const notes = this.#drafts(board, members).map((note) => ({
       ...note,
       // Somebody may have used the ID on the board since. That must not hold up the reveal.
       id: this.#isOnBoard(board, note.id) ? newId('b_') : note.id,

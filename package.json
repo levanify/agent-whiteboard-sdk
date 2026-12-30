@@ -19,7 +19,8 @@
     "texts": "node app/src/texts/main.ts",
     "format": "biome check --write .",
     "release": "node scripts/release.mjs",
-    "standard": "node scripts/standard.mjs",
+    "bench": "node scripts/bench.mjs node evals/layout.ts",
+    "standard": "node scripts/standard.mjs && node scripts/bench.mjs --check",
     "check": "pnpm standard && pnpm lint && pnpm typecheck && pnpm texts --check && pnpm test"
   },
   "devDependencies": {

@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises'
-import { crew, mcp } from '../../packages/server/src/crew.ts'
 import * as engine from '@agent-whiteboard/engine'
 import * as react from '@agent-whiteboard/react'
 import * as server from '@agent-whiteboard/server'
 import { expect, test } from 'vitest'
+import { crew, mcp } from '../../packages/server/src/crew.ts'
 
 const read = async (path: string) =>
   JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8')) as Record<string, object>
@@ -39,7 +39,10 @@ test('catalogue.json lists all that others can use, and nothing else', async () 
     panels: tools.filter(({ _meta }) => _meta?.ui?.resourceUri !== undefined).map(({ name }) => name),
   }
   expect((await read('package.json'))['scripts']).toHaveProperty('start')
-  const listed = Object.entries(await read('catalogue.json')).map(([kind, entries]) => [kind, Object.keys(entries).sort()])
+  const listed = Object.entries(await read('catalogue.json')).map(([kind, entries]) => [
+    kind,
+    Object.keys(entries).sort(),
+  ])
   expect(Object.fromEntries(listed)).toEqual(
     Object.fromEntries(Object.entries(offered).map(([kind, names]) => [kind, [...new Set(names)].sort()])),
   )

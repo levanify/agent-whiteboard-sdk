@@ -37,12 +37,12 @@ const tag = fc.constantFrom(
   'x',
 )
 
-test('no text that somebody writes as a formula breaks the board', () => {
+test('no text that somebody writes as a formula breaks the board', async () => {
   const formula = fc.oneof(
     fc.string({ unit: 'binary' }),
     fc.array(sign, { maxLength: 30 }).map((all) => all.join('')),
   )
-  fc.assert(
+  await fc.assert(
     fc.property(formula, (text) => {
       const tried = triedFormula(table(), at, `=${text}`)
       expect(tried === undefined || 'value' in tried || typeof tried.fault === 'string').toBe(true)
@@ -50,13 +50,13 @@ test('no text that somebody writes as a formula breaks the board', () => {
     { numRuns },
   )
 })
-test('no text breaks what reads XML, places and board files', () => {
+test('no text breaks what reads XML, places and board files', async () => {
   const text = fc.oneof(
     fc.string({ unit: 'binary' }),
     fc.json(),
     fc.array(tag, { maxLength: 40 }).map((all) => all.join('')),
   )
-  fc.assert(
+  await fc.assert(
     fc.property(text, (given) => {
       expect(() => readIfWhole(given)).not.toThrow()
       expect(() => viewportAt(`board.viewport:${given}`)).not.toThrow()
@@ -65,11 +65,11 @@ test('no text breaks what reads XML, places and board files', () => {
     { numRuns },
   )
 })
-test('a board file that was damaged anywhere is refused, or is a whole board', () => {
+test('a board file that was damaged anywhere is refused, or is a whole board', async () => {
   const file = saveBoardFile(reader(), 'Sums')
   if (isRefusal(file)) throw new Error(file.message)
   const whole = new TextDecoder().decode(file)
-  fc.assert(
+  await fc.assert(
     fc.property(fc.nat(whole.length - 1), fc.nat(40), fc.string({ maxLength: 5 }), (from, length, instead) => {
       const read = readBoardFile(whole.slice(0, from) + instead + whole.slice(from + length))
       if (isRefusal(read)) return

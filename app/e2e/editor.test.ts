@@ -8,13 +8,13 @@ let browser: Browser
 beforeAll(async () => {
   const { CHROMIUM } = process.env
   browser = await chromium.launch(CHROMIUM === undefined ? { channel: 'chrome' } : { executablePath: CHROMIUM })
-})
-afterAll(() => browser.close())
+}, 60_000)
+afterAll(() => browser.close(), 60_000)
 const patient = { timeout: 15_000 }
 
 /** A server of its own, with its owner signed in. */
 async function signedIn() {
-  const { origin, said } = await start({ DATABASE: `${folder()}/boards.db` }),
+  const { origin, madeKey } = await start({ DATABASE: `${folder()}/boards.db` }),
     context = await browser.newContext({ viewport: { width: 1280, height: 800 } }),
     page = await context.newPage(),
     faults: string[] = []
@@ -22,7 +22,7 @@ async function signedIn() {
   listen(page)
   await page.goto(origin)
   await page.getByText('Sign in', { exact: true }).click()
-  await page.getByLabel('Owner key').fill(/key: (\S+)/.exec(said())?.[1] ?? '')
+  await page.getByLabel('Owner key').fill(await madeKey())
   await page.getByRole('button', { name: 'Sign in' }).click()
   return { origin, context, page, faults, listen }
 }

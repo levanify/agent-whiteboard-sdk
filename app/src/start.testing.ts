@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
 
 const ends: (() => void)[] = []
 afterEach(() => {
@@ -49,5 +49,12 @@ export async function start(settings: Readonly<Record<string, string>>, ...flags
     child.kill('SIGTERM')
     return (await hasEnded)[0]
   }
-  return { origin, stop, said: () => said }
+  /** The key that it made for its owner. It says so after its address, so that may come a moment later. */
+  const madeKey = () =>
+    vi.waitFor(() => {
+      const [, key] = /Sign in with this key: (\S+)\n/.exec(said) ?? []
+      if (key === undefined) throw new Error(`It made no key: ${said}`)
+      return key
+    }, 10_000)
+  return { origin, stop, madeKey }
 }

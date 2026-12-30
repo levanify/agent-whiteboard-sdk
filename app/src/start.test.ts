@@ -57,7 +57,7 @@ test('a server without settings makes a key that only its owner can read, lets t
     settings = { DATABASE: join(at, 'boards.db') }
   const first = await start(settings)
   expect((await fetch(`${first.origin}/healthz`)).status).toBe(200)
-  const key = /Sign in with this key: (\S+)/.exec(first.said())?.[1] ?? ''
+  const key = await first.madeKey()
   expect(statSync(join(at, 'owner-key')).mode & 0o777).toBe(0o600)
   expect((await signIn(first.origin, 'wrong')).status).toBe(403)
   const headers = {
@@ -91,8 +91,8 @@ test('a server that is stopped tells Agent Access first what agents did', async 
 })
 
 test('a page can throw a board away and bring it back, which it asks for without a body', async () => {
-  const { origin, said } = await start({ DATABASE: join(folder(), 'boards.db') }),
-    key = /Sign in with this key: (\S+)/.exec(said())?.[1] ?? '',
+  const { origin, madeKey } = await start({ DATABASE: join(folder(), 'boards.db') }),
+    key = await madeKey(),
     headers = { Cookie: await cookieOf(origin, key), Origin: origin, 'Content-Type': 'application/json' }
   const ask = async (method: string, path: string, body?: string) => {
     const reply = await fetch(`${origin}/api${path}`, { method, headers, ...(body === undefined ? {} : { body }) })

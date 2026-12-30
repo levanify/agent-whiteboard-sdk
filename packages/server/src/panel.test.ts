@@ -10,8 +10,8 @@ let chromiumHere: Chromium
 beforeAll(async () => {
   const { CHROMIUM } = process.env
   chromiumHere = await chromium.launch(CHROMIUM === undefined ? { channel: 'chrome' } : { executablePath: CHROMIUM })
-})
-afterAll(() => chromiumHere.close())
+}, 60_000)
+afterAll(() => chromiumHere.close(), 60_000)
 
 type Answer = (call: ToolCall) => unknown
 async function show(args: Record<string, unknown>, callTool: Answer): Promise<FrameLocator> {

@@ -27,12 +27,12 @@ const say = (value: unknown, kit: object = {}) => ({
 })
 
 /** A board with one frame, the panel on it for an agent of this person, and all that the panel asked. */
-async function onRealBoard({ edits = true, role = 'editor', args = {} } = {}) {
+async function onRealBoard({ edits = true, role = 'editor', args = {}, label: first = 'Start' } = {}) {
   const { app, ann, bob, board } = await shared(role)
   const owner = mcp(app, ann.allow('Claude')),
     agent = mcp(app, bob.allow('Claude', edits)),
     asked: ToolCall[] = []
-  await owner.call('edit_board', { board, revision: 0, says: 'Add', edits: [{ ...box, id: 'b_1', label: 'Start' }] })
+  await owner.call('edit_board', { board, revision: 0, says: 'Add', edits: [{ ...box, id: 'b_1', label: first }] })
   const frame = await show({ board, ...args }, (call) => {
     asked.push(call)
     return agent.call(call.name, call.arguments)
@@ -137,4 +137,146 @@ test('the new text of a frame survives a lost reply, and is saved once', async (
   await frame.getByRole('button', { name: 'Save text' }).click()
   await frame.getByRole('button', { name: 'Frame Kick-off' }).waitFor()
   expect(changeIds).toEqual([expect.any(String), changeIds[0]])
+})
+
+/** With a second frame, and what is not saved yet. */
+async function withTwo() {
+  const here = await onRealBoard(),
+    { frame, owner, board } = here
+  const change = async (...edits: object[]) => {
+    const { revision } = JSON.parse((await owner.call('read_board', { board })).content[0].text)
+    expect((await owner.call('edit_board', { board, revision, says: 'Change', edits })).isError).not.toBe(true)
+  }
+  /** Asks at once for what others changed, and not only after some seconds. */
+  const lookNow = () => frame.locator('body').evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await drawn(frame)
+  await change({ ...box, id: 'b_2', x: 300, y: 150, label: 'Other' })
+  await lookNow()
+  const [start, other] = ['Start', 'Other'].map((name) => frame.getByRole('button', { name: `Frame ${name}` }))
+  if (start === undefined || other === undefined) throw new Error('Two frames')
+  await other.waitFor()
+  await drawn(frame)
+  return { ...here, change, lookNow, start, other, field: frame.getByLabel('Frame text') }
+}
+
+test('keeps the line breaks of a text', async () => {
+  const { frame, label } = await onRealBoard({ label: 'Milk\nEggs' }),
+    field = frame.getByLabel('Frame text')
+  await drawn(frame)
+  await frame.getByRole('button', { name: 'Frame Milk' }).click()
+  expect(await field.inputValue()).toBe('Milk\nEggs')
+  await field.fill('Milk\nEggs\nBread')
+  await frame.getByRole('button', { name: 'Save text' }).click()
+  await frame.getByText(/^Revision 2/).waitFor()
+  expect(await label()).toMatchObject({ label: 'Milk\nEggs\nBread' })
+})
+
+test('what somebody typed stays with its frame until they save it or discard it', async () => {
+  const { frame, label, start, other, field } = await withTwo(),
+    list = frame.getByLabel('Frames', { exact: true }),
+    unsaved = (text: string) => frame.getByText(`Not saved: ${text}`)
+  await start.click()
+  await field.fill('First')
+  await other.click()
+  await unsaved('First').waitFor()
+  expect(await field.inputValue()).toBe('Other')
+  await field.fill('Second')
+  await list.selectOption('b_1')
+  await unsaved('Second').waitFor()
+  expect(await field.inputValue()).toBe('First')
+  await start.dragTo(frame.locator('#canvas'), { targetPosition: { x: 400, y: 250 } })
+  await frame.getByText(/^Revision 3/).waitFor()
+  await drawn(frame)
+  expect(await field.inputValue()).toBe('First')
+  await frame.getByRole('button', { name: 'Undo' }).click()
+  await frame.getByText(/^Revision 4/).waitFor()
+  await drawn(frame)
+  await frame.getByRole('button', { name: 'Refresh' }).click()
+  await drawn(frame)
+  expect(await field.inputValue()).toBe('First')
+  await frame.getByRole('button', { name: 'Save text' }).click()
+  await frame.getByText(/^Revision 5/).waitFor()
+  await drawn(frame)
+  expect(await label()).toMatchObject({ label: 'First' })
+  // Only the one that was saved is no longer waiting.
+  await unsaved('Second').waitFor()
+  await frame.getByRole('button', { name: 'Discard' }).click()
+  await other.click()
+  expect([await field.inputValue(), await unsaved('').count()]).toEqual(['Other', 0])
+})
+
+test('what somebody typed stays when they go to other frames and back', async () => {
+  const pages = [
+    { next: 200, frames: [{ id: 'b_1', label: 'Start', x: 10, y: 10, width: 200, height: 90 }] },
+    { next: null, frames: [{ id: 'b_201', label: 'Late', x: 10, y: 10, width: 200, height: 90 }] },
+  ]
+  const frame = await show({ board: 'a_1' }, ({ name, arguments: { after } }) =>
+    name === 'look_at_board'
+      ? say('Refused (too_large): no', { refused: 'request' })
+      : say({
+          ...{ title: 'Plan', yourRole: 'editor', mayEdit: true, revision: 1, connectors: [] },
+          ...pages[after === 200 ? 1 : 0],
+        }),
+  )
+  await frame.getByRole('button', { name: 'Frame Start' }).click()
+  await frame.getByLabel('Frame text').fill('Typed')
+  await frame.getByRole('button', { name: 'Next' }).click()
+  await frame.getByText('Not saved: Typed').waitFor()
+  await frame.getByRole('button', { name: 'Previous' }).click()
+  await expect.poll(() => frame.getByLabel('Frame text').inputValue()).toBe('Typed')
+})
+
+test('follows others while a text is not saved, and does not write over theirs', async () => {
+  const { frame, label, start, other, field, change, lookNow } = await withTwo()
+  await start.click()
+  await field.fill('Mine')
+  await other.click()
+  await change({ edit: 'renameFrame', id: 'b_1', label: 'Theirs' })
+  await lookNow()
+  await frame.getByRole('button', { name: 'Frame Theirs' }).click()
+  await drawn(frame)
+  expect(await field.inputValue()).toBe('Mine')
+  const save = frame.getByRole('button', { name: 'Save text' })
+  await save.click()
+  await frame.locator('#status[data-alert="yes"]').waitFor()
+  expect([(await label()).label, await field.inputValue()]).toEqual(['Theirs', 'Mine'])
+  // They know now that there is another text, so this time they mean it.
+  await save.click()
+  await expect.poll(async () => (await label()).label, { timeout: 10_000 }).toBe('Mine')
+})
+
+test('the arrow keys move a frame again and again, and others are still followed', async () => {
+  const { frame, label, start, change, lookNow } = await withTwo()
+  await start.focus()
+  for (const [steps, revision] of [
+    [1, 3],
+    [2, 4],
+  ] as const) {
+    await start.and(frame.locator(':focus')).press('ArrowRight')
+    await frame.getByText(`Revision ${revision}`).waitFor()
+    await drawn(frame)
+    await start.and(frame.locator(':focus')).waitFor()
+    expect((await label()).x).toBe(steps * 10)
+  }
+  await change({ edit: 'renameFrame', id: 'b_2', label: 'Theirs' })
+  await lookNow()
+  await frame.getByRole('button', { name: 'Frame Theirs' }).waitFor()
+  await start.and(frame.locator(':focus')).waitFor()
+})
+
+test('a drag that the browser breaks off leaves the frame where it is', async () => {
+  const { start, label } = await withTwo(),
+    left = async () => (await start.boundingBox())?.x
+  await start.click()
+  const before = await left()
+  const point = (type: string, clientX: number) =>
+    start.dispatchEvent(type, { clientX, clientY: 10, pointerId: 1, bubbles: true, cancelable: true })
+  // The browser knows no such pointer, so it cannot be captured.
+  await start.evaluate((element) => Object.assign(element, { setPointerCapture: () => undefined }))
+  await point('pointerdown', 10)
+  await point('pointermove', 110)
+  expect(await left()).not.toBe(before)
+  await point('pointercancel', 110)
+  expect(await left()).toBe(before)
+  expect((await label()).x).toBe(0)
 })

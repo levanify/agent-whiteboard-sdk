@@ -256,6 +256,7 @@ export const board = defineType<BoardReader, Board>()({
     return result
   },
   save: saveBoard,
+  checkpoint: (state) => state.rememberOrder(),
   overlaps: (_state, a, b) => typeof a === 'string' && (a === b || a.startsWith(b + '/') || b.startsWith(a + '/')),
   settle: () => undefined,
   follow: function* (state, touched) {

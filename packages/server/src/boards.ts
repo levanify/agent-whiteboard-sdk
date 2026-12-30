@@ -579,12 +579,14 @@ export class Boards {
         const may = this.access(actor, board, 'commenter')
         if (isRefusal(may)) return may
         const before = this.#store.one(
-          'SELECT content FROM changes WHERE board = ? AND by = ? AND change_id = ?',
+          'SELECT c.content,o.connection AS agent FROM changes c LEFT JOIN board_outcomes o ON c.board=o.board AND c.revision=o.revision WHERE c.board = ? AND c.by = ? AND c.change_id = ?',
           board,
           person,
           changeId,
         )
         if (before !== undefined) {
+          if (before['agent'] != null && before['agent'] !== actor.connection)
+            return refuse('invalid', 'Use a new changeId for this connection')
           const change = changeIn(before),
             { asked: then = asked } = z
               .object({ asked: z.string().optional() })
@@ -627,6 +629,15 @@ export class Boards {
           changeId,
           person,
           JSON.stringify({ ...change, asked }),
+        )
+        this.#store.run(
+          'INSERT INTO board_outcomes VALUES(?,?,?,?,?,?)',
+          board,
+          revision,
+          actor.connection ?? null,
+          actor.trace ?? null,
+          actor.via,
+          at,
         )
         this.#store.run('UPDATE boards SET revision = ?, updated = ? WHERE id = ?', revision, at, board)
         if (revision % snapshotEvery === 0)

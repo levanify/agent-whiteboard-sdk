@@ -45,6 +45,7 @@ function serverFor(parts: Parts, actor: Actor): McpServer {
         const result = await run(parts, actor, given)
         if (result instanceof Drawn)
           return {
+            structuredContent: { ...result.about },
             content: [
               { type: 'image', data: Buffer.from(result.png).toString('base64'), mimeType: 'image/png' },
               { type: 'text', text: JSON.stringify(result.about) },
@@ -52,6 +53,7 @@ function serverFor(parts: Parts, actor: Actor): McpServer {
           }
         const text = isRefusal(result) ? `Refused (${result.refused}): ${result.message}` : JSON.stringify(result)
         return {
+          structuredContent: { ...result },
           content: [{ type: 'text', text }],
           ...(isRefusal(result) ? { isError: true } : {}),
           ...kitResult(action, result),

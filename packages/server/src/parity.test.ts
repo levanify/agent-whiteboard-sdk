@@ -37,7 +37,7 @@ const routes: Table = {
   'GET /api/search': 'list_boards',
   'POST /api/boards': 'create_board',
   'POST /api/board-files': 'open_board_file',
-  'GET /api/boards/:id': 'read_board',
+  'GET /api/boards/:id': ['read_board', 'read_object'],
   'PATCH /api/boards/:id': 'rename_board',
   'DELETE /api/boards/:id': 'trash_board',
   'POST /api/boards/:id/bring-back': 'bring_back_board',

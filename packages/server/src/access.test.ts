@@ -83,6 +83,7 @@ const tools: Readonly<Record<string, Rule>> = {
   list_boards: ['person'],
   create_board: ['person', () => ({ title: 'New' })],
   read_board: ['viewer'],
+  read_object: ['viewer'],
   list_comments: ['viewer'],
   list_edits: ['person'],
   edit_board: ['editor', () => ({ revision: 1, says: 'Move', edits: [{ edit: 'moveFrame', id: 'b_1', x: 9, y: 9 }] })],
@@ -223,6 +224,7 @@ const filled = (path: string, { board, template, folder }: Where) =>
     .replace(/:(?:board|id)\b/, board)
     .replace(':vote', 'v_none')
     .replace(':note', 'b_none')
+    .replace(':object', 'b_1')
 /** Whether an answer is about rights, and not about what was asked. */
 async function isRefused(reply: Response): Promise<boolean> {
   if (![401, 403, 404].includes(reply.status)) return false

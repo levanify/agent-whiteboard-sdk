@@ -24,6 +24,9 @@ const steps = [
    CREATE TABLE seen_comments (person TEXT NOT NULL, board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, ids TEXT NOT NULL, PRIMARY KEY (person, board)) STRICT;
    CREATE TABLE versions (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE, revision INTEGER NOT NULL, name TEXT NOT NULL, by_name TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (board, revision)) STRICT;
    CREATE TABLE previews (board TEXT PRIMARY KEY REFERENCES boards ON DELETE CASCADE, revision INTEGER NOT NULL, preview TEXT NOT NULL, words TEXT NOT NULL, searched TEXT NOT NULL) STRICT;`,
+  `CREATE TABLE board_outcomes (board TEXT NOT NULL REFERENCES boards ON DELETE CASCADE,
+    revision INTEGER NOT NULL,connection TEXT,trace TEXT,via TEXT NOT NULL,at TEXT NOT NULL,
+    PRIMARY KEY(board,revision)) STRICT;`,
 ]
 
 type Row = Record<string, SQLOutputValue>

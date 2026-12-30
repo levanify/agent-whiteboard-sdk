@@ -123,6 +123,26 @@ export const actions: readonly Action[] = [
   ),
   action(
     {
+      name: 'read_object',
+      kit: {},
+      says: 'Read a shared board frame or connector by stable ID. Private drafts are unavailable.',
+      reads: true,
+      method: 'GET',
+      path: '/boards/:board/objects/:object',
+    },
+    { board, object: z.string().min(1).max(128) },
+    ({ boards }, actor, { board, object }) => {
+      const role = boards.access(actor, board)
+      if (isRefusal(role)) return role
+      const seen = boards.version(board, undefined)
+      if (isRefusal(seen)) return seen
+      const { frames, connectors } = describeBoard(seen.reader, { ids: [object] })
+      const item = [...frames, ...connectors].find((one) => one.id === object)
+      return item ? { board, revision: seen.revision, item } : refuse('not_there', 'No shared object at this ID')
+    },
+  ),
+  action(
+    {
       name: 'read_board',
       kit: {},
       says: 'What is on a board, as data: frames, connectors and comments with their IDs and places on the board. A table cell with a formula has the formula and its value, or its fault. Read a large board in parts: by region, by ID or by a text to look for. Pass the revision on to edit_board. To see it as a picture use look_at_board.',

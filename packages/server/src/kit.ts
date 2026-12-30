@@ -9,8 +9,20 @@ export interface ForKit {
   /** On the action that lists what somebody worked on last. It names the input that takes words to look for. */
   readonly home?: string
 }
-export const kitTool = ({ kit }: Action) =>
-  kit === undefined ? {} : { _meta: { kit: { v: 1, ...(kit.home && { home: { search: kit.home } }) } } }
+export const kitTool = ({ kit, name, reads }: Action) =>
+  kit === undefined
+    ? {}
+    : {
+        _meta: {
+          kit: {
+            v: 1,
+            actionVersion: 1,
+            retry: reads ? 'read' : name === 'edit_board' ? 'key' : 'reconcile',
+            ...(name === 'read_object' && { reference: ['board', 'object'] }),
+            ...(kit.home && { home: { search: kit.home } }),
+          },
+        },
+      }
 
 /** Refusals that are about the request. Any other can mean that somebody lost their access. */
 const aboutTheRequest = new Set<string>(['invalid', 'too_large', 'no_change', 'changed_since'])

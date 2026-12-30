@@ -781,8 +781,17 @@ test('an agent draws a process, looks at it, checks it and puts right what is wr
   const forKit = async (name: string, input: Record<string, unknown>) =>
     (await client.callTool({ name, arguments: input }))._meta?.['kit']
   const { tools } = await client.listTools()
-  expect(tools.find(({ name }) => name === 'list_boards')?._meta?.['kit']).toEqual({ v: 1, home: { search: 'text' } })
-  expect(tools.find(({ name }) => name === 'edit_board')?._meta?.['kit']).toEqual({ v: 1 })
+  expect(tools.find(({ name }) => name === 'list_boards')?._meta?.['kit']).toEqual({
+    v: 1,
+    actionVersion: 1,
+    retry: 'read',
+    home: { search: 'text' },
+  })
+  expect(tools.find(({ name }) => name === 'edit_board')?._meta?.['kit']).toEqual({
+    v: 1,
+    actionVersion: 1,
+    retry: 'key',
+  })
   expect(tools.find(({ name }) => name === 'trash_board')?._meta).toBeUndefined()
   expect(await forKit('list_boards', {})).toMatchObject({
     items: [{ id: board, type: 'board', at: expect.any(String), open: { tool: 'read_board', arguments: { board } } }],
@@ -791,6 +800,9 @@ test('an agent draws a process, looks at it, checks it and puts right what is wr
     refused: 'request',
   })
   expect(await forKit('read_board', { board: 'a_notmine' })).toBeUndefined()
+  const hidden = await client.callTool({ name: 'read_object', arguments: { board, object: 'missing' } })
+  expect(hidden.isError).toBe(true)
+  expect(hidden.structuredContent).toMatchObject({ refused: 'not_there' })
   const { made } = await call('edit_board', {
     board,
     revision: 0,

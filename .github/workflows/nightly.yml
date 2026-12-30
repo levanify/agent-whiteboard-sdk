@@ -28,6 +28,6 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test packages/engine/src/pairs --shard=${{ matrix.shard }}/4
+      - run: pnpm test packages/engine/src/pairs any-text --shard=${{ matrix.shard }}/4
         env:
           PAIRS: all

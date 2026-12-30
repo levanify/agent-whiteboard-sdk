@@ -141,7 +141,12 @@ export function createApp(parts: Parts): Hono<Env> {
       })
     }
     return agent.scopes.includes('read')
-      ? agentOf(agent)
+      ? {
+          ...agentOf(agent),
+          ...(/^[a-f0-9-]{36}$/i.test(c.req.header('x-kit-trace') ?? '')
+            ? { trace: String(c.req.header('x-kit-trace')) }
+            : {}),
+        }
       : c.json({ refused: 'not_allowed', message: 'This agent may not read boards. Connect it again and let it' }, 403)
   }
   app.use(async (c, next) => {

@@ -277,6 +277,101 @@ test('every route, every action and every edit has a rule about who may use it',
   expect(open.toSorted()).toEqual(forCommenters.toSorted())
 })
 
+/** Every row of every table, as text. */
+async function everyRow(): Promise<readonly string[]> {
+  const { db } = behind
+  if (db === undefined) throw new Error('No database')
+  const tables = await db.all<{ name: string }>(
+    'SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1',
+  )
+  const rows: string[] = []
+  for (const { name } of tables)
+    for (const { row } of await db.all<{ row: string }>(`SELECT to_jsonb(t)::text AS row FROM ${name} t`))
+      rows.push(`${name} ${row}`)
+  return rows
+}
+// Before the long tests: one that runs out of time goes on writing, and that would look like a leak here.
+test('an organization cannot see or change anything of another, whatever it asks for', {
+  timeout: 60_000,
+}, async () => {
+  const { people: everybodyKnown, home } = staff,
+    rival = everybodyKnown.organization('Rival'),
+    { id, cookie } = everybodyKnown.person('Zoe', rival),
+    keyFor = (scopes: ('read' | 'write')[]) => everybodyKnown.allow(id, { scopes }),
+    zoe: Person = { id, cookie, key: keyFor(['read', 'write']), readKey: keyFor(['read']) }
+  // Everything a board can have, with a word that no answer to Zoe may hold.
+  const secret = 'Walrus',
+    where = await place(),
+    { board } = where,
+    path = `/api/boards/${board}`
+  const did = async (reply: Response | Promise<Response>) => {
+    const { status } = await reply
+    expect(status).toBe(200)
+  }
+  await did(ask(path, 'PATCH', owner(), { title: secret }))
+  const edits = [
+    { edit: 'renameFrame', id: 'b_1', label: secret },
+    { edit: 'addComment', at: 'b_1', text: secret },
+  ]
+  await did(askWithKey(`/boards/${board}/edits`, 'POST', owner().key, { revision: 1, says: secret, edits }))
+  await did(ask(`${path}/sharing`, 'POST', owner(), { principal: `organization:${home}`, role: 'editor' }))
+  await did(ask(`${path}/filed`, 'PUT', owner(), { starred: true, folder: where.folder }))
+  await did(ask(`${path}/versions/2`, 'PUT', owner(), { name: secret }))
+  await did(ask(`${path}/timer`, 'POST', owner(), { do: 'start', seconds: 600 }))
+  await did(ask(`${path}/vote`, 'POST', owner(), { frames: ['b_1'], each: 1 }))
+  await did(ask(`${path}/round`, 'POST', owner()))
+  await did(askWithKey(`/boards/${board}/private-notes/note`, 'POST', owner().key, { x: 0, y: 0, words: secret }))
+  await did(ask('/api/templates', 'POST', owner(), { board, frames: ['b_1'], title: secret }))
+  const { id: thrownAway } = await said(await ask('/api/boards', 'POST', owner(), { title: secret }))
+  await did(ask(`/api/boards/${thrownAway}`, 'DELETE', owner()))
+  const { connection = '', leave } = await windowOf(owner(), board),
+    { id: hers } = await said(await ask('/api/boards', 'POST', zoe, { title: 'Hers' }))
+
+  const theirs = new RegExp([secret, home, board, thrownAway, owner().id].join('|')),
+    find = `/api/search?text=${secret}`
+  expect(await (await ask(find, 'GET', owner())).text()).toMatch(board)
+  const before = await everyRow(),
+    answers: [asked: string, reply: Response][] = [
+      ['search', await ask(find, 'GET', zoe)],
+      ['search by an agent', await askWithKey('/boards', 'GET', zoe.key, { text: secret })],
+    ]
+  for (const [route, [needs, body]] of Object.entries(routes)) {
+    const [method = '', at = ''] = route.split(' ')
+    if (needs === 'nobody') continue
+    for (const one of [board, thrownAway])
+      answers.push([
+        route,
+        await ask(filled(at, { ...where, board: one }), method, zoe, body?.({ ...where, connection })),
+      ])
+  }
+  for (const { name, method, path: at, isTool } of actions) {
+    const [, body] = tools[name],
+      inPath = { board, template: where.template, note: 'b_none', object: 'b_1', change: where.change },
+      named = Object.fromEntries(Object.entries(inPath).filter(([field]) => at.includes(`:${field}`)))
+    answers.push([name, await askWithKey(filled(at, where), method, zoe.key, body?.(where))])
+    if (isTool !== false) answers.push([name, await askThroughMcp(name, zoe.key, { ...named, ...body?.(where) })])
+  }
+  // On a board of her own she can use nothing of theirs either, and she can make none for them.
+  const { template, folder } = where,
+    insert = { revision: 0, template }
+  answers.push(
+    ['theirs in a folder', await ask(`/api/boards/${hers}/filed`, 'PUT', zoe, { folder })],
+    ['their template', await askWithKey(`/boards/${hers}/templates`, 'POST', zoe.key, insert)],
+    ['a board for them', await ask('/api/boards', 'POST', zoe, { title: 'New', organization: home })],
+    ['her board for them', await askWithKey('/boards', 'POST', zoe.key, { title: 'New', organization: home })],
+  )
+  for (const [asked, reply] of answers) expect(await reply.text(), asked).not.toMatch(theirs)
+  for (const [asked, reply] of answers.slice(-4)) expect(reply.ok, asked).toBe(false)
+
+  const after = await everyRow(),
+    made = after.filter((row) => !before.includes(row))
+  expect(before.filter((row) => !after.includes(row))).toEqual([])
+  // What is new is all hers: boards, folders, templates.
+  expect(made.length).toBeGreaterThan(3)
+  for (const row of made) expect(row).not.toMatch(theirs)
+  await leave()
+})
+
 test('a page gives each person what their role allows, and nobody anything without signing in', {
   timeout: 60_000,
 }, async () => {
@@ -363,98 +458,4 @@ test('each edit asks for its role, from a page and from an agent', { timeout: 60
         expect(isAboutRole, `${name} as ${role}: ${message}`).toBe(!isAllowed)
       }
     }
-})
-
-/** Every row of every table, as text. */
-async function everyRow(): Promise<readonly string[]> {
-  const { db } = behind
-  if (db === undefined) throw new Error('No database')
-  const tables = await db.all<{ name: string }>(
-    'SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1',
-  )
-  const rows: string[] = []
-  for (const { name } of tables)
-    for (const { row } of await db.all<{ row: string }>(`SELECT to_jsonb(t)::text AS row FROM ${name} t`))
-      rows.push(`${name} ${row}`)
-  return rows
-}
-test('an organization cannot see or change anything of another, whatever it asks for', {
-  timeout: 60_000,
-}, async () => {
-  const { people: everybodyKnown, home } = staff,
-    rival = everybodyKnown.organization('Rival'),
-    { id, cookie } = everybodyKnown.person('Zoe', rival),
-    keyFor = (scopes: ('read' | 'write')[]) => everybodyKnown.allow(id, { scopes }),
-    zoe: Person = { id, cookie, key: keyFor(['read', 'write']), readKey: keyFor(['read']) }
-  // Everything a board can have, with a word that no answer to Zoe may hold.
-  const secret = 'Walrus',
-    where = await place(),
-    { board } = where,
-    path = `/api/boards/${board}`
-  const did = async (reply: Response | Promise<Response>) => {
-    const { status } = await reply
-    expect(status).toBe(200)
-  }
-  await did(ask(path, 'PATCH', owner(), { title: secret }))
-  const edits = [
-    { edit: 'renameFrame', id: 'b_1', label: secret },
-    { edit: 'addComment', at: 'b_1', text: secret },
-  ]
-  await did(askWithKey(`/boards/${board}/edits`, 'POST', owner().key, { revision: 1, says: secret, edits }))
-  await did(ask(`${path}/sharing`, 'POST', owner(), { principal: `organization:${home}`, role: 'editor' }))
-  await did(ask(`${path}/filed`, 'PUT', owner(), { starred: true, folder: where.folder }))
-  await did(ask(`${path}/versions/2`, 'PUT', owner(), { name: secret }))
-  await did(ask(`${path}/timer`, 'POST', owner(), { do: 'start', seconds: 600 }))
-  await did(ask(`${path}/vote`, 'POST', owner(), { frames: ['b_1'], each: 1 }))
-  await did(ask(`${path}/round`, 'POST', owner()))
-  await did(askWithKey(`/boards/${board}/private-notes/note`, 'POST', owner().key, { x: 0, y: 0, words: secret }))
-  await did(ask('/api/templates', 'POST', owner(), { board, frames: ['b_1'], title: secret }))
-  const { id: thrownAway } = await said(await ask('/api/boards', 'POST', owner(), { title: secret }))
-  await did(ask(`/api/boards/${thrownAway}`, 'DELETE', owner()))
-  const { connection = '', leave } = await windowOf(owner(), board),
-    { id: hers } = await said(await ask('/api/boards', 'POST', zoe, { title: 'Hers' }))
-
-  const theirs = new RegExp([secret, home, board, thrownAway, owner().id].join('|')),
-    find = `/api/search?text=${secret}`
-  expect(await (await ask(find, 'GET', owner())).text()).toMatch(board)
-  const before = await everyRow(),
-    answers: [asked: string, reply: Response][] = [
-      ['search', await ask(find, 'GET', zoe)],
-      ['search by an agent', await askWithKey('/boards', 'GET', zoe.key, { text: secret })],
-    ]
-  for (const [route, [needs, body]] of Object.entries(routes)) {
-    const [method = '', at = ''] = route.split(' ')
-    if (needs === 'nobody') continue
-    for (const one of [board, thrownAway])
-      answers.push([
-        route,
-        await ask(filled(at, { ...where, board: one }), method, zoe, body?.({ ...where, connection })),
-      ])
-  }
-  for (const { name, method, path: at, isTool } of actions) {
-    const [, body] = tools[name],
-      inPath = { board, template: where.template, note: 'b_none', object: 'b_1', change: where.change },
-      named = Object.fromEntries(Object.entries(inPath).filter(([field]) => at.includes(`:${field}`)))
-    answers.push([name, await askWithKey(filled(at, where), method, zoe.key, body?.(where))])
-    if (isTool !== false) answers.push([name, await askThroughMcp(name, zoe.key, { ...named, ...body?.(where) })])
-  }
-  // On a board of her own she can use nothing of theirs either, and she can make none for them.
-  const { template, folder } = where,
-    insert = { revision: 0, template }
-  answers.push(
-    ['theirs in a folder', await ask(`/api/boards/${hers}/filed`, 'PUT', zoe, { folder })],
-    ['their template', await askWithKey(`/boards/${hers}/templates`, 'POST', zoe.key, insert)],
-    ['a board for them', await ask('/api/boards', 'POST', zoe, { title: 'New', organization: home })],
-    ['her board for them', await askWithKey('/boards', 'POST', zoe.key, { title: 'New', organization: home })],
-  )
-  for (const [asked, reply] of answers) expect(await reply.text(), asked).not.toMatch(theirs)
-  for (const [asked, reply] of answers.slice(-4)) expect(reply.ok, asked).toBe(false)
-
-  const after = await everyRow(),
-    made = after.filter((row) => !before.includes(row))
-  expect(before.filter((row) => !after.includes(row))).toEqual([])
-  // What is new is all hers: boards, folders, templates.
-  expect(made.length).toBeGreaterThan(3)
-  for (const row of made) expect(row).not.toMatch(theirs)
-  await leave()
 })

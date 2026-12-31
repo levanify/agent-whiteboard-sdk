@@ -1,7 +1,7 @@
 /** The files that a browser takes from here and brings back, and the letters that boards are written in. */
 import { boardFileLimit } from '@agent-whiteboard/engine'
 import { Effect, Schema } from 'effect'
-import { formats, pages } from '../../data/looks.ts'
+import { formats, pages } from '../../rules/looks.ts'
 import type { Actor } from '../../rules/people.ts'
 import { BoardFiles } from '../../services/board-files.ts'
 import { Boards } from '../../services/boards.ts'

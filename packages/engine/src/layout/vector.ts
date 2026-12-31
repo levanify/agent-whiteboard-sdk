@@ -20,7 +20,7 @@ const elementOfMark = ({ tag, at, text, inside = [] }: ConnectorMark): Element =
   element(tag, at, text === undefined ? inside.map(elementOfMark) : [text])
 const translated = (x: number, y: number) => 'translate(' + x + ' ' + y + ')'
 
-export function vector(
+export function vectorOn(
   state: BoardReader | undefined,
   bounds: typeof crop.Encoded,
   fonts: FontBook,

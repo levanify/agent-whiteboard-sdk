@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from 'vitest'
 import { boards, isRefusal, loadFonts } from '../index.ts'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { run } from '../model/run.ts'
 import { labelMarks } from './label.ts'
 

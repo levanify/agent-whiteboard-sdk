@@ -2,8 +2,9 @@ import { Result, Schema } from 'effect'
 import { isCalendarDate } from '../kernel/define/formats.ts'
 import { lastingId, lastingNumber, lastingText, record } from '../kernel/define/ids.ts'
 import { problemsOf } from '../kernel/define/input-problem.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import type { Unread } from '../kernel/define/read-as.ts'
-import { mustBe, readAs } from '../kernel/define/read-as.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { refuse } from '../kernel/define/refusal.ts'
 
 const row = lastingId('Record', 'r_')
@@ -25,6 +26,11 @@ type Task = typeof task.Type
 const milliseconds = 86_400_000
 export const invalidCalendar = () =>
   refuse('invalid', 'Use ISO task dates, valid lanes and acyclic finish-to-start dependencies')
+/** The day it is at a time, in the time zone of this computer. */
+export function dayAt(time: number): string {
+  const at = new Date(time)
+  return [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}
 export function ordinal(day: string) {
   return (
     new Date(0).setUTCFullYear(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))) /

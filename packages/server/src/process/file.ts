@@ -16,9 +16,10 @@ import {
   vector,
 } from '@agent-whiteboard/engine'
 import { Effect } from 'effect'
-import type { Contents, Jobs } from '../data/looks.ts'
 import { orRefuse, refused } from '../data/refusals.ts'
+import type { Contents, Jobs } from '../rules/looks.ts'
 import { drawnAt, encoded, imageOf } from './canvas.ts'
+import { made } from './fault.ts'
 import { Fonts } from './fonts.ts'
 import { withFonts } from './svg-fonts.ts'
 
@@ -59,7 +60,7 @@ const jpegOf = Effect.fnUntraced(
         number,
         number,
       ]
-    const { svg: drawn, missing } = yield* Effect.promise(() => outlined(svg, fonts, { width, height })),
+    const { svg: drawn, missing } = yield* made(() => outlined(svg, fonts, { width, height })),
       canvas = yield* drawnAt(yield* imageOf(drawn), { width, height }, '#ffffff')
     return {
       bytes: new Uint8Array(yield* encoded(canvas, 92)),
@@ -87,14 +88,14 @@ export const fileOf = Effect.fnUntraced(function* (reader: BoardReader, job: Job
     return { bytes, leftOut: ['Comments, reactions and the history of the board'] }
   }
   const isOne = format === 'svg' || format === 'jpeg',
-    wanted = yield* Effect.promise(() => sheetsOf(reader, { ids, region }, isOne ? 'one' : pages)),
+    wanted = yield* made(() => sheetsOf(reader, { ids, region }, isOne ? 'one' : pages)),
     { sheets, leftOut } = yield* orRefuse(wanted),
     [first] = sheets
   if (first === undefined) return yield* refused('invalid', 'Choose something to export')
   const fonts = yield* (yield* Fonts).all
   if (!isOne) {
-    const made = yield* orRefuse(yield* Effect.promise(() => (format === 'pdf' ? pdf : pptx)(sheets, title, fonts)))
-    return { bytes: made.bytes, leftOut: [...leftOut, ...made.leftOut] }
+    const file = yield* orRefuse(yield* made(() => (format === 'pdf' ? pdf : pptx)(sheets, title, fonts)))
+    return { bytes: file.bytes, leftOut: [...leftOut, ...file.leftOut] }
   }
   const picture = yield* orRefuse(vector(first.state, first.area, fonts, clear === true && format === 'svg'))
   if (format === 'svg') return { bytes: yield* withFonts(picture.bytes), leftOut: [...leftOut, ...picture.warnings] }

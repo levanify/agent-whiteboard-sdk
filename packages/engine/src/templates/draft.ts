@@ -1,5 +1,5 @@
 import type { FrameGroup } from '../edits/frames/insert-frames.ts'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { cardLayout } from '../layout/card.ts'
 import { scheduleHeight } from '../layout/schedule.ts'
 import { calendar } from '../model/calendar.ts'

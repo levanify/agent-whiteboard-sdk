@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { exactly } from '../../kernel/define/exactly.ts'
-import { mustBe } from '../../kernel/define/read-as.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { newOrder, slidesChange } from '../undo/restore-slides.ts'

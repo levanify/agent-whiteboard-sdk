@@ -1,6 +1,6 @@
 import { type Area, frameGroup, loosely, type OfficeWish } from '@agent-whiteboard/engine'
 import { Schema } from 'effect'
-import { refusals } from './refusals.ts'
+import { refusals } from '../data/refusals.ts'
 
 /*
  * What the second process is asked to do, and what it may answer. Files of strangers go through it, so what it says is

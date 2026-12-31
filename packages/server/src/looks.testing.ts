@@ -1,14 +1,14 @@
 /** For tests: the service that draws, with promises. */
 import type { Refusal } from '@agent-whiteboard/engine'
 import { Context, Duration, Effect, Exit, Layer, Scope } from 'effect'
-import type { Cut, FileAsked, FileMade, Findings, Jobs, OfficeRead, Picture } from './data/looks.ts'
 import { type Fails, orRefuse } from './data/refusals.ts'
 import { toErrors } from './logs.ts'
 import { asPromised } from './promised.testing.ts'
+import type { Cut, FileAsked, FileMade, Findings, Jobs, OfficeRead, Picture } from './rules/looks.ts'
 import { Looks as LooksService, Patience } from './services/looks.ts'
 
 export type { Area } from '@agent-whiteboard/engine'
-export type { Cut, Findings, OfficeRead, Picture } from './data/looks.ts'
+export type { Cut, Findings, OfficeRead, Picture } from './rules/looks.ts'
 
 type Board = () => Uint8Array | Refusal | Promise<Uint8Array | Refusal>
 type Asked<Job> = Omit<Job, 'board'> & { readonly board: Board }

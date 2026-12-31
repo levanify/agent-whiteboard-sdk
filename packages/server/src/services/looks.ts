@@ -1,5 +1,8 @@
 import { type Area, ifReads, isRefusal, type OfficeWish, refuse } from '@agent-whiteboard/engine'
-import { Cause, Context, Data, Deferred, Duration, Effect, Fiber, Layer, RcRef, type Schema } from 'effect'
+import { Cause, Context, Deferred, Duration, Effect, Layer, RcRef, Schema } from 'effect'
+import { type Fails, isRefused, orRefuse, refused } from '../data/refusals.ts'
+import { emptyLine, type FairLine, joinLine, leaveLine, nextInLine } from '../rules/fair-line.ts'
+import { fileKind } from '../rules/file-kinds.ts'
 import {
   answers,
   type Cut,
@@ -11,10 +14,7 @@ import {
   type OfficeRead,
   type Picture,
   Said,
-} from '../data/looks.ts'
-import { type Fails, isRefused, orRefuse, refused } from '../data/refusals.ts'
-import { emptyLine, type FairLine, joinLine, leaveLine, nextInLine } from '../rules/fair-line.ts'
-import { fileKind } from '../rules/file-kinds.ts'
+} from '../rules/looks.ts'
 import { drawingProcess } from './drawing-process.ts'
 
 /** How long one job may take. A test brings less. */
@@ -33,7 +33,7 @@ const advice: Readonly<Record<Kind, string>> = {
 }
 
 /** What the process said is no answer to what it was asked. */
-class Nonsense extends Data.TaggedError('Nonsense') {}
+class Nonsense extends Schema.TaggedError<Nonsense, { readonly brand: unique symbol }>()('Nonsense', {}) {}
 
 interface Asked {
   /** Fetched when it is the turn of the job, because many large ones can wait: `atItsTurn`. */
@@ -134,6 +134,7 @@ export class Looks extends Context.Service<
           around = yield* Effect.context<never>()
         const job = ready.pipe(
           Effect.provideContext(around),
+          // All that can go wrong with it, also a board that cannot be read: the line goes on either way.
           Effect.catchCause((cause) =>
             isRefused(Cause.squash(cause))
               ? Effect.failCause(cause)
@@ -148,7 +149,13 @@ export class Looks extends Context.Service<
         const joined = joinLine(line, person, job)
         if (isRefusal(joined)) return yield* orRefuse(joined)
         line = joined
-        if (line.serving === undefined) Fiber.runIn(Effect.runForkWith(context)(serve(next())), scope)
+        // It does not end with whoever came first, and has nothing of theirs.
+        if (line.serving === undefined)
+          yield* Effect.forkIn(
+            Effect.updateContext(serve(next()), (_: Context.Context<never>) => context),
+            scope,
+            { startImmediately: true },
+          )
         unanswered.add(giveUp)
         return yield* Deferred.await(done).pipe(
           Effect.ensuring(Effect.sync(() => unanswered.delete(giveUp))),
@@ -163,7 +170,7 @@ export class Looks extends Context.Service<
       // Before the process ends, so that nobody hears that their job was too much.
       yield* Effect.addFinalizer(() => {
         isStopping = true
-        return Effect.all([...unanswered], { discard: true })
+        return Effect.all([...unanswered], { discard: true, concurrency: 1 })
       })
 
       return Looks.of({

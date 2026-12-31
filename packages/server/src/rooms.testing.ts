@@ -8,6 +8,7 @@ import type { openedBoards } from './opened.testing.ts'
 import { withPromises } from './promised.testing.ts'
 import type { Actor } from './rules/people.ts'
 import { aroundLayer } from './services/around.ts'
+import { Changes } from './services/changes.ts'
 import { coreLayer } from './services/core.ts'
 import { CheckEvery, Rooms } from './services/rooms.ts'
 import { type Of, staff } from './windows.testing.ts'
@@ -30,7 +31,8 @@ export async function serverOn(
         Layer.provide(Layer.succeed(CheckEvery, checkEvery)),
       ),
     ),
-    rooms = Context.get(await runtime.context(), Rooms),
+    services = await runtime.context(),
+    [rooms, changes] = [Context.get(services, Rooms), Context.get(services, Changes)],
     { boards, meetings } = await withPromises(runtime)
   /** One window that takes what it is told as fast as it comes, or waits for `slowly` after each. */
   const windowOf = (
@@ -61,8 +63,8 @@ export async function serverOn(
       stop: () => Effect.runPromise(Fiber.interrupt(reading)),
       /** How its line ended. */
       over: () => Effect.runPromise(Fiber.await(reading)),
-      until: (look: () => unknown) => expect.poll(look, { timeout: 5_000, interval: 5 }).toBeTruthy(),
+      until: (look: () => unknown, timeout = 5_000) => expect.poll(look, { timeout, interval: 5 }).toBeTruthy(),
     }
   }
-  return { ...{ boards, meetings, rooms, windowOf }, run: runtime.runPromise, close: () => runtime.dispose() }
+  return { ...{ boards, changes, meetings, rooms, windowOf }, run: runtime.runPromise, close: () => runtime.dispose() }
 }

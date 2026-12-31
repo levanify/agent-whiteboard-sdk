@@ -9,7 +9,7 @@ import {
   readTable,
   refuse,
 } from '@agent-whiteboard/engine'
-import type { OfficeRead } from '../data/looks.ts'
+import type { OfficeRead } from './looks.ts'
 
 export const importKinds = ['excalidraw', 'table', 'office'] as const
 /** What somebody wants to bring in, and where it goes. */

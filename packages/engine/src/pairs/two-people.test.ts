@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { type BoardReader, deletionOf, isRefusal } from '../index.ts'
 import type { RawEdit } from '../kernel/define/edit.ts'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { objectId } from '../model/spatial-index.ts'
 import { asks } from './asks.ts'
 import { kinds } from './kinds.ts'

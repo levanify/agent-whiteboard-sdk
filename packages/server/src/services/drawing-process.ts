@@ -1,14 +1,16 @@
 import { type ChildProcess, fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { Context, Data, Effect, type Scope } from 'effect'
-import type { SentJob } from '../data/looks.ts'
+import { Context, Effect, Schema, type Scope } from 'effect'
+import type { SentJob } from '../rules/looks.ts'
 
 /** The program that the second process runs. A test brings one that misbehaves. */
 export const DrawingProgram = Context.Reference<URL>('whiteboard/DrawingProgram', {
   defaultValue: () => new URL('../process/main.ts', import.meta.url),
 })
 /** It ended while it had a job, or the job could not be handed over. */
-export class Broken extends Data.TaggedError('Broken')<{ readonly hasNoMemory: boolean }> {}
+export class Broken extends Schema.TaggedError<Broken, { readonly brand: unique symbol }>()('Broken', {
+  hasNoMemory: Schema.Boolean,
+}) {}
 
 export interface DrawingProcess {
   /** Whether it can be asked. It can end by itself, and one that speaks without being asked is not asked again. */

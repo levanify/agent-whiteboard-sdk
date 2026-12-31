@@ -1,8 +1,9 @@
 import { Result } from 'effect'
 import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { listOf, type NonEmpty, record } from '../../kernel/define/ids.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
-import { mustBe, readAs } from '../../kernel/define/read-as.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../../kernel/define/refusal.ts'
 import {
   type Connector,

@@ -1,5 +1,5 @@
 import { boardFileEnd } from '@agent-whiteboard/engine'
-import type { FileAsked } from '../data/looks.ts'
+import type { FileAsked } from './looks.ts'
 
 const kinds = {
   svg: { end: '.svg', type: 'image/svg+xml' },

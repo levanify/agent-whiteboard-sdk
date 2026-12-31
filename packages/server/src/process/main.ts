@@ -1,5 +1,8 @@
-import { Cause, Effect, Queue } from 'effect'
-import type { SentJob } from '../data/looks.ts'
+import { Cause, Effect, Layer, Queue } from 'effect'
+import { isRefused } from '../data/refusals.ts'
+import { toErrors } from '../logs.ts'
+import type { SentJob } from '../rules/looks.ts'
+import { Fault } from './fault.ts'
 import { Fonts } from './fonts.ts'
 import { done } from './job.ts'
 
@@ -12,20 +15,19 @@ const program = Effect.gen(function* () {
   process.on('message', (job: SentJob) => Queue.offerUnsafe(jobs, job))
   for (;;) {
     const { number, job } = yield* Queue.take(jobs),
-      answer = yield* Effect.match(done(job), {
-        onSuccess: (value) => ({ number, value }),
-        onFailure: ({ code, message }) => ({ number, refused: code, message }),
-      })
+      answer = yield* done(job).pipe(
+        Effect.map((value) => ({ number, value })),
+        Effect.catchIf(isRefused, ({ code, message }) => Effect.succeed({ number, refused: code, message })),
+      )
     process.send?.(answer)
   }
 }).pipe(
-  Effect.catchCause((cause) =>
-    Effect.sync(() => {
-      console.error('Could not look at a board:', Cause.squash(cause))
-      process.exit(1)
-    }),
-  ),
-  Effect.provide(Fonts.layer),
+  Effect.catchCause((cause) => {
+    const fault = Cause.squash(cause)
+    return Effect.logError('Could not look at a board:', fault instanceof Fault ? fault.cause : fault)
+  }),
+  Effect.andThen(Effect.sync(() => process.exit(1))),
+  Effect.provide(Layer.merge(Fonts.layer, toErrors)),
 )
 process.on('disconnect', () => process.exit())
 Effect.runFork(program)

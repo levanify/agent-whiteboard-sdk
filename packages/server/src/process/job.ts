@@ -7,10 +7,11 @@ import {
   readOffice,
   shownFile,
 } from '@agent-whiteboard/engine'
-import { Effect } from 'effect'
-import type { Answers, Job, Jobs, Kind } from '../data/looks.ts'
+import { Effect, FiberSet } from 'effect'
 import { orRefuse, type Refused, refused } from '../data/refusals.ts'
+import type { Answers, Job, Jobs, Kind } from '../rules/looks.ts'
 import { newId } from '../rules/tokens.ts'
+import { type Fault, made } from './fault.ts'
 import { fileOf } from './file.ts'
 import { findingsOf } from './findings.ts'
 import { Fonts } from './fonts.ts'
@@ -25,7 +26,7 @@ const cutOf = Effect.fnUntraced(function* (reader: BoardReader, id: string) {
   if (picture?.kind !== 'picture') return yield* refused('invalid', `${id} is not a picture`)
   if (picture.crop === undefined)
     return yield* refused('invalid', `Nothing of ${id} is hidden, because it is not cropped`)
-  const bytes = yield* Effect.promise(() => shownFile(picture))
+  const bytes = yield* made(() => shownFile(picture))
   return bytes === undefined
     ? yield* refused('unsupported', `This kind of picture cannot be cut here. ${byHand}`)
     : { bytes, alt: picture.alt }
@@ -33,16 +34,15 @@ const cutOf = Effect.fnUntraced(function* (reader: BoardReader, id: string) {
 /** What is in a Word, Excel or PowerPoint file, as frames. */
 const officeOf = Effect.fnUntraced(function* ({ office, wish }: Jobs['office']) {
   const fonts = yield* (yield* Fonts).all,
-    picture = (bytes: Uint8Array, most: number) => Effect.runPromise(smallPicture(bytes, most))
-  return yield* orRefuse(
-    yield* Effect.promise(() => readOffice(office, wish, { fonts, picture, next: () => newId('') })),
-  )
-})
+    run = yield* FiberSet.makeRuntimePromise(),
+    picture = (bytes: Uint8Array, most: number) => run(smallPicture(bytes, most))
+  return yield* orRefuse(yield* made(() => readOffice(office, wish, { fonts, picture, next: () => newId('') })))
+}, Effect.scoped)
 
-export const done = Effect.fnUntraced(function* (job: Job): Effect.fn.Return<Answers[Kind], Refused, Fonts> {
+export const done = Effect.fnUntraced(function* (job: Job): Effect.fn.Return<Answers[Kind], Refused | Fault, Fonts> {
   if (job.kind === 'office') return yield* officeOf(job)
   const { reader } = new OpenArtifact(boardType, job.board)
-  yield* Effect.promise(() => formulasOf(reader.frames.values()))
+  yield* made(() => formulasOf(reader.frames.values()))
   switch (job.kind) {
     case 'picture':
       return yield* pictureOf(reader, job)

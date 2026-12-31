@@ -1,5 +1,6 @@
 import { listOf, record } from '../kernel/define/ids.ts'
-import { ifReads, mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
+import { ifReads } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { boxAt, type Connector, type End, frameOf, framesOf } from '../model/connector.ts'
 import { ancestry, type BoardReader, extent, type Frame, type FrameId, origin } from '../model/frame.ts'
@@ -51,8 +52,7 @@ type Targets = Map<FrameId, { readonly x: number; readonly y: number }>
 const edge = 20
 
 function boxOf(frame: Placed): Region {
-  const nodes = frame.branches === undefined ? [] : mapNodes(frame)
-  return around([frame.paint, ...nodes.map(branchBox)])
+  return around([frame.paint, ...(frame.branches === undefined ? [] : mapNodes(frame)).map(branchBox)])
 }
 function stepOf({ frame, box }: Item, direction: Direction): Step {
   const { left, top } = box,

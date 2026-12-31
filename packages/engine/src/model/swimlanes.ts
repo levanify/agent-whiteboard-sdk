@@ -1,4 +1,4 @@
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { type BoardReader, extent, type Frame, frame } from './frame.ts'
 
 /** Lanes across lie below one another with their names at the left. Lanes down stand side by side with names on top. */

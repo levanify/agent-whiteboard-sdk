@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 import { lastingText, record } from '../kernel/define/ids.ts'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { contrastOf } from './contrast.ts'
 import { colour, fontNames } from './style.ts'
 

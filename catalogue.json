@@ -838,6 +838,7 @@
     "engine cssFont": [
       "packages/engine/src/export/slide-tables.test.ts: a table, a chart, a schedule and a mind map in the colours of a theme are in these colours in PowerPoint"
     ],
+    "engine dayAt": ["packages/engine/src/published.test.ts: a day begins at midnight where this runs"],
     "engine deletionOf": [
       "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
     ],
@@ -1079,6 +1080,9 @@
     "engine pdf": [
       "packages/engine/src/edits/connectors/line-labels.test.ts: a flow is turned on and off for many lines, and stands still in the picture and in files"
     ],
+    "engine pdfOn": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
+    ],
     "engine pictureSize": [
       "packages/server/src/hardening.test.ts: a key for reading only cannot leave pictures on the server"
     ],
@@ -1099,6 +1103,9 @@
     ],
     "engine pptx": [
       "packages/engine/src/edits/connectors/line-labels.test.ts: a flow is turned on and off for many lines, and stands still in the picture and in files"
+    ],
+    "engine pptxOn": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
     ],
     "engine preview": [
       "packages/server/src/shelf-actions.test.ts: an agent sorts the boards of its person into folders and stars them, and nobody else sees it"
@@ -1124,6 +1131,9 @@
     "engine readExcalidraw": ["packages/engine/src/import/import.test.ts: files that are not drawings are refused"],
     "engine readOffice": [
       "packages/engine/src/import/office.test.ts: files that are broken, locked, old or made to do harm get a clear answer"
+    ],
+    "engine readOfficeBy": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
     ],
     "engine readTable": [
       "packages/engine/src/import/import.test.ts: cells become a table, whether from a CSV file or from a spreadsheet"
@@ -1242,6 +1252,9 @@
       "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
     ],
     "engine vector": ["packages/engine/src/edits/connectors/line-looks.test.ts: dashes with dots between them"],
+    "engine vectorOn": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
+    ],
     "engine viewOf": [
       "packages/engine/src/kernel/messages/presence.test.ts: a smaller window shows all that the followed one shows"
     ],

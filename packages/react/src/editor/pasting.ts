@@ -214,3 +214,8 @@ export function pasting({ host, send, choose, issue, look, wrote, onFiles }: Inp
     },
   }
 }
+/** The same from one press to the next. */
+export function usePasting(input: Input): ReturnType<typeof pasting> {
+  'use memo'
+  return pasting(input)
+}

@@ -5,7 +5,7 @@ import type { Actor } from './rules/people.ts'
 
 /** A file of a board for somebody who may see it. People see their own private notes, so it says that it has none. */
 export async function takeFile(
-  { boards, looks, meetings }: Parts,
+  { boards, looks, meetings }: Pick<Parts, 'boards' | 'looks' | 'meetings'>,
   actor: Actor,
   board: string,
   asked: Asked,

@@ -22,6 +22,6 @@
     "packages/react/src/editor/gestures.ts": 524,
     "packages/react/src/editor/selecting.test.ts": 696,
     "packages/react/src/editor/table-on-board.tsx": 693,
-    "packages/react/src/live-board.ts": 790,
+    "packages/react/src/live-board.ts": 790
   }
 }

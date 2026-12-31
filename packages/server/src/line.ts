@@ -1,5 +1,5 @@
 import type { Change, LiveEvent } from '@agent-whiteboard/engine'
-import { queued } from './live.ts'
+import { queued } from './rules/line.ts'
 
 /**
  * What one window still has to hear. A reader can be slow or start far behind, so changes do not wait here: they

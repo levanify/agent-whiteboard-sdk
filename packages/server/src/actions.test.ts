@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, expect, test, vi } from 'vitest'
-import { type ActionName, actions } from './actions.ts'
+import { type ActionName, actions } from './actions/index.ts'
 import { crew, mcp } from './crew.ts'
 import { add, any, type Call, containing, type Example, examples, photo } from './examples.testing.ts'
 import { opened } from './opened.testing.ts'
@@ -78,22 +78,26 @@ async function prepare({ first }: Example) {
 
 test('every action that changes something is asked about afterwards', () => {
   const nothingStays: readonly ActionName[] = ['show_reaction', 'show_place']
-  const silent = actions.filter(({ name, reads }) => !reads && examples[name].leaves === undefined)
+  const silent = actions.filter(({ name, scope }) => scope === 'write' && examples[name].leaves === undefined)
   expect(silent.map(({ name }) => name).toSorted()).toEqual(nothingStays.toSorted())
 })
 
-const ways = actions.flatMap(({ name, isTool }) => [
-  ...(isTool === false ? [] : [{ name, way: 'MCP', over: overMcp }]),
+const ways = actions.flatMap(({ name, tool }) => [
+  ...(tool === false ? [] : [{ name, way: 'MCP', over: overMcp }]),
   { name, way: 'HTTP', over: overHttp },
 ])
 test.each(ways)('$name does what it says over $way, also when it is sent twice', async ({ name, over }) => {
   const example = examples[name],
     { key, ask, world } = await prepare(example),
     call = over(key),
-    input = example.input(world)
+    input = example.input(world),
+    logged = vi.spyOn(console, 'error')
   const started = people.actions.length,
     given = await call(name, input)
   expect(given).toMatchObject(example.gives(world))
+  // Such as that its answer is not as its schema says.
+  expect(logged.mock.calls).toEqual([])
+  logged.mockRestore()
   // Told once, with nothing that somebody wrote.
   const item = 'board' in input ? world.board : (given.board ?? null)
   expect(people.actions.slice(started)).toEqual([

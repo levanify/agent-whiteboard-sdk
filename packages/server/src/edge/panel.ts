@@ -5,5 +5,5 @@ import { panelPage } from '@agent-kit/product/page'
 export const panel = panelPage(
   'agent-whiteboard',
   'Agent Whiteboard',
-  readFileSync(new URL('panel.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('../panel.js', import.meta.url), 'utf8'),
 )

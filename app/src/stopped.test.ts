@@ -1,10 +1,11 @@
+import { connect } from 'node:net'
 import { join } from 'node:path'
 import { testDatabase } from '@agent-kit/database/testing'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { gate, listenTo, startBucket } from '../../packages/server/src/stopped.testing.ts'
 import { folder, start } from './start.testing.ts'
 
-// A real server is started three times here.
+// Real servers are started here, several times.
 vi.setConfig({ testTimeout: 60_000 })
 
 /** A real server that is stopped or killed while people and agents work, and one that starts on the same data. */
@@ -217,4 +218,51 @@ test('a server that is stopped while people work ends soon, and has all that it 
   if (told < all) expect((await line.until(all)).length).toBe(all - told)
   await line.stop()
   expect(await next.stop()).toBe(0)
+})
+
+test('what still waits when the server is asked to stop is saved and answered before it ends', async () => {
+  const bucket = await startBucket()
+  onTestFinished(bucket.close)
+  const settings = { ...(await place()), ...bucket.env },
+    first = await start(settings),
+    owner = await ownerOf(first.origin),
+    { wait, open } = gate(),
+    uploads = bucket.asked
+  // A new board is saved once its contents are in the storage, which does not answer yet.
+  bucket.onUpload = () => wait
+  const sent = owner.page('POST', '/boards', { title: 'Late' })
+  await vi.waitFor(() => expect(bucket.asked).toBe(uploads + 1), 10_000)
+  const stopped = first.stop()
+  // It takes nothing new any more, so the signal has arrived.
+  await vi.waitFor(() => expect(fetch(`${first.origin}/healthz`)).rejects.toThrow(), 10_000)
+  open()
+  const { id } = await sent
+  expect(await stopped).toBe(0)
+  expect(first.said()).not.toMatch(/failed|Error/)
+
+  const next = await start(settings)
+  expect((await (await ownerOf(next.origin)).page('GET', `/boards/${String(id)}`))['title']).toBe('Late')
+  expect(await next.stop()).toBe(0)
+})
+
+test('a request that never ends does not keep a server from stopping', async () => {
+  const bucket = await startBucket()
+  onTestFinished(bucket.close)
+  const { wait, open } = gate()
+  onTestFinished(open)
+  const server = await start({ ...(await place()), ...bucket.env }),
+    owner = await ownerOf(server.origin),
+    uploads = bucket.asked
+  bucket.onUpload = () => wait
+  const { hostname, port } = new URL(server.origin),
+    half = connect(Number(port), hostname),
+    closed = new Promise((resolve) => half.on('error', () => undefined).on('close', resolve))
+  onTestFinished(() => void half.destroy())
+  half.write('POST /v1/boards HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 99\r\n\r\n{"ti')
+  const never = owner.page('POST', '/boards', { title: 'Never' }).catch((error: unknown) => String(error))
+  await vi.waitFor(() => expect(bucket.asked).toBe(uploads + 1), 10_000)
+  expect(await server.stop()).toBe(0)
+  await closed
+  // Whoever still listens hears that nobody knows.
+  expect(await never).toContain('"refused":"stopped"')
 })

@@ -1,11 +1,12 @@
 import { isRefusal, type Refusal } from '@agent-whiteboard/engine'
 import type { Asked, FileMade } from './exports.ts'
-import type { Parts } from './http.ts'
+import type { Looks } from './looks.ts'
+import type { OldParts } from './old-core.ts'
 import type { Actor } from './rules/people.ts'
 
 /** A file of a board for somebody who may see it. People see their own private notes, so it says that it has none. */
 export async function takeFile(
-  { boards, looks, meetings }: Pick<Parts, 'boards' | 'looks' | 'meetings'>,
+  { boards, looks, meetings }: Pick<OldParts, 'boards' | 'meetings'> & { readonly looks: Looks },
   actor: Actor,
   board: string,
   asked: Asked,

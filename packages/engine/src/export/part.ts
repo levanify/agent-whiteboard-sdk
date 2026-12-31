@@ -1,3 +1,4 @@
+import type { FontBook } from '../drawing/fonts/font-book.ts'
 import { groupOf } from '../edits/frames/insert-frames.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { formulasOf } from '../layout/formula.ts'
@@ -70,6 +71,11 @@ export function topFrames(state: BoardReader): readonly Frame[] {
   ]
 }
 
+/** What pages and slides are drawn with. A calendar marks the day `today`. */
+export interface Pen {
+  readonly fonts: FontBook
+  readonly today: string
+}
 /** One part of a board that is drawn by itself: a picture, a page or a slide. */
 export interface Sheet {
   readonly state: BoardReader

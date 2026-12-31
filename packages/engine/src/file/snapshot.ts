@@ -1,7 +1,7 @@
 import { Result, Schema } from 'effect'
 import { Comment } from '../drawing/model/margin.ts'
 import { exactly } from '../kernel/define/exactly.ts'
-import { readAs } from '../kernel/define/read-as.ts'
+import { jsonIn, readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { background } from '../model/background.ts'
 import { connector } from '../model/connector.ts'
@@ -40,13 +40,8 @@ const invalid = () => refuse('invalid', 'Supply a version 1 board with unique fr
 export function readBoard(bytes: Uint8Array): Board | Refusal {
   const text = strictUtf8(bytes)
   if (text === undefined) return invalid()
-  let value: unknown
-  try {
-    value = JSON.parse(text)
-  } catch (error) {
-    if (error instanceof SyntaxError) return refuse('invalid', 'Supply valid JSON')
-    throw error
-  }
+  const value = jsonIn(text)
+  if (value === undefined) return refuse('invalid', 'Supply valid JSON')
   return boardIn(value)
 }
 /** Checks everything about a saved board, wherever it comes from. */

@@ -24,6 +24,7 @@ export function vector(
   state: BoardReader | undefined,
   bounds: typeof crop.Encoded,
   fonts: FontBook,
+  today: string,
   /** Leaves out what lies under everything, so that what is behind the picture shows. */
   isClear = false,
 ) {
@@ -120,7 +121,7 @@ export function vector(
       continue
     }
     const face = shapeMarks(item),
-      inside = contentMarks(item)
+      inside = contentMarks(item, today)
     if (inside !== undefined) {
       put([...drawn([...face.marks, ...inside, ...face.edge]), ...extras])
       continue

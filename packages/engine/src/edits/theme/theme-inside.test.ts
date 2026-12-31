@@ -15,11 +15,11 @@ import {
   vector,
 } from '../../index.ts'
 import { mustBe } from '../../kernel/define/read-as.ts'
-import { contentMarks } from '../../layout/content.ts'
 import { paletteOf } from '../../layout/palette.ts'
 import { contrastOf } from '../../model/contrast.ts'
 import { scene } from '../../model/frame.ts'
 import { firstStyle, fontNames, style } from '../../model/style.ts'
+import { contentMarks } from '../../published.ts'
 import { textOfBytes } from '../../xml/encoding.ts'
 
 function value<T>(result: T | Refusal | undefined): T {

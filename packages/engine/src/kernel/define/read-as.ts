@@ -36,6 +36,10 @@ export const readAs = <S extends Readable>(schema: S, given: unknown): Result.Re
 export const ifReads = <S extends Readable>(schema: S, given: unknown): S['Type'] | undefined =>
   Result.getOrUndefined(readerOf(schema)(given))
 
+const json = Schema.fromJsonString(Schema.Unknown)
+/** What a text says in JSON, or nothing if it is not JSON. */
+export const jsonIn = (text: string): unknown => ifReads(json, text)
+
 /** For what cannot be wrong, and for what has to stop everything if it is. */
 export function mustBe<S extends Readable>(schema: S, given: unknown): S['Type'] {
   const read = readerOf(schema)(given)

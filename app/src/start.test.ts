@@ -1,6 +1,7 @@
 import { once } from 'node:events'
-import { statSync } from 'node:fs'
+import { copyFileSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { testDatabase } from '@agent-kit/database/testing'
 import { serve } from '@hono/node-server'
 import { expect, onTestFinished, test } from 'vitest'
 import { folder, start } from './start.testing.ts'
@@ -22,9 +23,9 @@ async function cookieOf(origin: string, key: string): Promise<string> {
   return reply.headers.get('Set-Cookie')?.split(';')[0] ?? ''
 }
 /** Agent Access, as far as a server asks it: who an agent is. It keeps what it hears about them. */
-async function agentAccess() {
+async function agentAccess(principals = ['person:usr_1', 'member:org_1:usr_1']) {
   const heard: unknown[] = [],
-    everybody = { principals: ['person:usr_1', 'member:org_1:usr_1'], signedOutAt: null }
+    everybody = { principals, signedOutAt: null }
   const who = {
     ...everybody,
     person: { id: 'usr_1', name: 'Ann', email: 'ann@example.com', image: null },
@@ -88,6 +89,38 @@ test('a server that is stopped tells Agent Access first what agents did', async 
   const { board } = (await reply.json()) as { board: string }
   expect(await stop()).toBe(0)
   expect(heard).toMatchObject([{ action: 'create_board', outcome: 'ok', item: board, connection: 'con_1' }])
+})
+
+const onServer = process.env['TEST_DATABASE_URL'] !== undefined
+test(`the file of an earlier version moves by itself at the first start, ${onServer ? 'to a server' : 'beside it'}`, {
+  timeout: 60_000,
+}, async () => {
+  const at = folder(),
+    file = join(at, 'boards.db'),
+    { url: server, remove } = await testDatabase(),
+    { url } = await agentAccess(['member:org_0001:usr_0002', 'member:org_1:usr_1'])
+  onTestFinished(remove)
+  copyFileSync(new URL('../../packages/server/fixtures/boards-0.6.0.db', import.meta.url), file)
+  const before = readFileSync(file),
+    settings = {
+      ...(onServer ? { DATABASE_URL: server, DATABASE_POOL: '3', SQLITE_FILE: file } : { DATABASE: file }),
+      ...{ AGENT_ACCESS_URL: url, AGENT_ACCESS_ID: 'whiteboard', AGENT_ACCESS_SECRET: 'secret' },
+    }
+  const titles = async (origin: string) => {
+    const { boards } = (await (await agent('key')(origin, '/boards')).json()) as { boards: { title: string }[] }
+    return boards.map(({ title }) => title)
+  }
+  const first = await start(settings)
+  expect(await titles(first.origin)).toEqual(['From 0.6'])
+  expect((await agent('key')(first.origin, '/boards', { title: 'After' })).status).toBe(200)
+  expect(await first.stop()).toBe(0)
+  expect(first.said()).toMatch(/Moved \d+ rows/)
+  expect(readFileSync(file).equals(before)).toBe(true)
+
+  const again = await start(settings)
+  expect((await titles(again.origin)).toSorted()).toEqual(['After', 'From 0.6'])
+  expect(await again.stop()).toBe(0)
+  expect(again.said()).not.toContain('Moved')
 })
 
 test('a page can throw a board away and bring it back, which it asks for without a body', async () => {

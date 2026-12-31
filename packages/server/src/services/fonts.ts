@@ -18,14 +18,12 @@ export class Fonts extends Context.Service<
     Fonts.of({
       read: Effect.fnUntraced(function* (file) {
         if (!known.has(file)) return undefined
-        return yield* Effect.tryPromise({
+        const bytes = yield* Effect.tryPromise({
           try: () => readFile(fontAt(file)),
           catch: (cause) => new NotRead({ cause }),
           // It came with this program, so nobody can do anything about it but us.
-        }).pipe(
-          Effect.map((bytes) => new Uint8Array(bytes)),
-          Effect.catchTag('NotRead', ({ cause }) => Effect.die(cause)),
-        )
+        }).pipe(Effect.catchTag('NotRead', ({ cause }) => Effect.die(cause)))
+        return new Uint8Array(bytes)
       }),
     }),
   )

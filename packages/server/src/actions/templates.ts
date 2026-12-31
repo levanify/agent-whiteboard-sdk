@@ -67,7 +67,7 @@ export const templateActions = [
         newId = yield* NewId
       yield* boards.access(actor, board, 'editor')
       const known = ready.find(({ id }) => id === template),
-        today = DateTime.toDateUtc(yield* DateTime.now)
+        today = DateTime.toDate(yield* DateTime.now)
       const content =
         known === undefined ? yield* (yield* SavedTemplates).content(actor, template) : known.content(mondayOf(today))
       const group = yield* orRefuse(freshIds(content, () => newId('')))

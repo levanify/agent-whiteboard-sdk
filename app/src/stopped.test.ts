@@ -256,7 +256,7 @@ test('a request that never ends does not keep a server from stopping', async () 
   bucket.onUpload = () => wait
   const { hostname, port } = new URL(server.origin),
     half = connect(Number(port), hostname),
-    closed = new Promise((resolve) => half.on('error', () => undefined).on('close', resolve))
+    closed = new Promise((resolve) => half.resume().on('error', () => undefined).on('close', resolve))
   onTestFinished(() => void half.destroy())
   half.write('POST /v1/boards HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 99\r\n\r\n{"ti')
   const never = owner.page('POST', '/boards', { title: 'Never' }).catch((error: unknown) => String(error))

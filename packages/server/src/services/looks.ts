@@ -1,5 +1,5 @@
 import { type Area, ifReads, isRefusal, type OfficeWish, refuse } from '@agent-whiteboard/engine'
-import { Cause, Context, Deferred, Duration, Effect, Layer, RcRef, Schema } from 'effect'
+import { Cause, Context, Deferred, Duration, Effect, Exit, Layer, RcRef, Schema } from 'effect'
 import { type Fails, isRefused, orRefuse, refused } from '../data/refusals.ts'
 import { emptyLine, type FairLine, joinLine, leaveLine, nextInLine } from '../rules/fair-line.ts'
 import { fileKind } from '../rules/file-kinds.ts'
@@ -113,6 +113,16 @@ export class Looks extends Context.Service<
           Effect.flatMap((given) => orRefuse(given)),
         )
 
+      /** Others wait behind this job, so one whose board cannot be read is refused, whatever broke, and the log says what. */
+      const openedFor =
+        (kind: Kind) =>
+        (ready: Effect.Effect<Job, Fails>): Effect.Effect<Job, Fails> =>
+          Effect.flatMap(Effect.exit(ready), (exit) =>
+            Exit.isSuccess(exit) || isRefused(Cause.squash(exit.cause)) || Cause.hasInterruptsOnly(exit.cause)
+              ? exit
+              : Effect.andThen(Effect.logError('Could not open a board for a job:', exit.cause), wentWrong(kind)),
+          )
+
       /** The next job. It counts as being done from this moment. */
       const next = (): Effect.Effect<void> | undefined => {
         const [job, later] = nextInLine(line)
@@ -134,12 +144,7 @@ export class Looks extends Context.Service<
           around = yield* Effect.context<never>()
         const job = ready.pipe(
           Effect.provideContext(around),
-          // All that can go wrong with it, also a board that cannot be read: the line goes on either way.
-          Effect.catchCause((cause) =>
-            isRefused(Cause.squash(cause))
-              ? Effect.failCause(cause)
-              : Effect.andThen(Effect.logError('Could not open a board for a job:', cause), wentWrong(kind)),
-          ),
+          openedFor(kind),
           Effect.flatMap((job) => work(job, shape)),
           // However this one ends, the others get their turn.
           Effect.exit,

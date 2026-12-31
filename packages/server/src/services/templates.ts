@@ -1,8 +1,9 @@
 import { Database, type DatabaseError } from '@agent-kit/database/effect'
-import { type FrameGroup, frameGroup, freshIds, groupOf, mustBe } from '@agent-whiteboard/engine'
+import { type FrameGroup, frameGroup, freshIds, groupOf } from '@agent-whiteboard/engine'
 import { Context, Effect, Layer } from 'effect'
 import { type Fails, orRefuse, refused } from '../data/refusals.ts'
 import { type Actor, mayOnlyRead } from '../rules/people.ts'
+import { saved } from '../rules/saved.ts'
 import { Boards } from './boards.ts'
 import { NewId } from './ids.ts'
 import { now } from './time.ts'
@@ -48,7 +49,7 @@ export class SavedTemplates extends Context.Service<
             'SELECT content FROM templates WHERE id = $1 AND person = $2',
             [id, person.id],
           )
-          return row === undefined ? yield* notThere : mustBe(frameGroup, JSON.parse(row.content))
+          return row === undefined ? yield* notThere : saved(frameGroup, row.content)
         }),
         save: Effect.fn('SavedTemplates.save')(function* (actor, board, frames, title) {
           yield* boards.access(actor, board)

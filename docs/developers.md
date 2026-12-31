@@ -71,7 +71,7 @@ page that comes from the same origin as the server.
 
 If your page has a Content-Security-Policy, it needs `'wasm-unsafe-eval'` for scripts, `data:` for
 pictures, `'unsafe-inline'` for styles, and the addresses in `embedOrigins` for frames, if links may
-show live. `app/src/main.ts` has the whole policy.
+show live. `app/src/page-files.ts` has the whole policy.
 
 ## The engine
 
@@ -136,8 +136,19 @@ const { app, close } = await createWhiteboard({ database: 'whiteboard', origin, 
 serve({ fetch: app.fetch, port: 4400 })
 ```
 
-`app` is a [Hono](https://hono.dev) app with `/api`, `/v1`, `/mcp`, `/access`, `/fonts` and `/healthz`. It has
-no pages: [`app`](../app) adds them. Wait for `close()` before the process ends: it saves what is still on its way.
+`app.fetch` takes a `Request` and gives a `Response`, so any server can stand in front of it. It answers `/api`, `/v1`,
+`/mcp`, `/access`, `/fonts` and `/healthz`, and has no pages: [`app`](../app) adds them. For pages of your own, let your
+server answer first and give it the rest, with [Hono](https://hono.dev) for example:
+
+```ts
+yours.get('/mine', (c) => c.text('Mine'))
+yours.all('*', (c) => app.fetch(c.req.raw))
+```
+
+Wait for `close()` before the process ends: it saves what is still on its way.
+
+A program on [Effect](https://effect.website) takes `whiteboardLayer(settings)` and `whiteboardApp(origin, pages)` from
+`@agent-whiteboard/server/effect` instead. `app/src/main.ts` is one.
 
 `database` is a Postgres server (`postgres://…`), a folder for the database that is built in, or `memory:`. The SQLite
 file of version 0.7 or earlier works too, and moves by itself. Other settings:
@@ -200,9 +211,8 @@ smaller, and `LICENCES.txt` says how.
 | `mathjax-full` | Draws LaTeX formulas. New since 0.1.1 | Apache-2.0 |
 | `@napi-rs/canvas` | PNG pictures on the server, for agents. New since 0.1.1 | MIT |
 | `pdfjs-dist` | Draws the pages of a PDF in the browser. The page loads it when somebody chooses a PDF. New since 0.1.1 | Apache-2.0 |
-| `effect` | Checks what comes in | MIT |
+| `effect`, `@effect/platform-node`, `@effect/atom-react` | Checks what comes in, and runs the server and what the editor keeps | MIT |
 | `react` | The editor | MIT |
-| `hono`, `@hono/node-server` | HTTP | MIT |
-| `@modelcontextprotocol/server` | MCP | Apache-2.0 |
+| `@agent-kit/product` | HTTP, MCP, and how the server starts and stops | Apache-2.0 |
 
 `@babel/core` is new for building the page: the React compiler runs in it.

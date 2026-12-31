@@ -72,3 +72,14 @@ test('everybody who waits for a turn when the server ends is saved and answered,
   expect((await Promise.all(sent)).map(({ status }) => status)).toEqual(names.map(() => 200))
   expect((await framesOn(database, board)).toSorted()).toEqual(names.toSorted())
 })
+test('neither half a request nor an open line holds up the end, which comes once', async () => {
+  const { app, close } = await opened({ origin, people: staff.people }),
+    { board } = (await asked(app, '/boards', { title: 'Plan' })).said
+  const body = new ReadableStream({ start: (half) => half.enqueue(new TextEncoder().encode('{"title":')) }),
+    never = app.fetch(new Request(`${origin}/v1/boards`, { method: 'POST', headers, body, duplex: 'half' })),
+    line = await app.request(`/api/boards/${board}/live`, { headers: { Cookie: ann.cookie, Origin: origin } })
+  await Promise.all([close(), close()])
+  await close()
+  expect((await never).status).toBe(503)
+  expect(await line.text()).toContain('"title":"Plan"')
+})

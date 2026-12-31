@@ -8,7 +8,7 @@ export interface Camera {
   readonly center: { readonly x: number; readonly y: number }
   readonly zoom: number
 }
-const middleOf = ({ x, y, width, height }: Box) => ({ x: x + width / 2, y: y + height / 2 })
+export const middleOf = ({ x, y, width, height }: Box) => ({ x: x + width / 2, y: y + height / 2 })
 
 /** Where to look from to see all of a box, no closer than `most`. */
 export function sightOf(box: Box, { width, height }: Size, most: number, margin = 80, beside = margin): Camera {

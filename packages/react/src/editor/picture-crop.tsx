@@ -1,5 +1,6 @@
 import { isRefusal, type Picture, shownPart, type Viewport } from '@agent-whiteboard/engine'
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react'
+import { useWork } from '../controls/hooks/use-work.ts'
 import { Press } from '../controls/press.tsx'
 import { perLanguage, phrase } from '../language/phrase.ts'
 import type { Point } from './chosen.ts'
@@ -47,7 +48,7 @@ interface Hidden {
 }
 /** Says that a crop only hides, and takes the hidden part away if that is wanted. */
 export function HiddenPart({ picture, remove }: Hidden): ReactNode {
-  const [removing, setRemoving] = useState(false)
+  const [removing, start] = useWork()
   return (
     <>
       <p className="ao-quiet">
@@ -64,10 +65,7 @@ export function HiddenPart({ picture, remove }: Hidden): ReactNode {
           says={removing ? phrase('Removing') : phrase('Remove hidden part')}
           look="plain"
           off={removing}
-          onPress={() => {
-            setRemoving(true)
-            void remove().finally(() => setRemoving(false))
-          }}
+          onPress={() => start(remove)}
         />
       </div>
     </>

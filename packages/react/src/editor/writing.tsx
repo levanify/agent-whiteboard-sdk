@@ -1,107 +1,18 @@
-import {
-  type FontBook,
-  isRefusal,
-  joinedRuns,
-  plain,
-  readAs,
-  type Viewport,
-  type WrittenRun,
-  webLink,
-  wordsOf,
-} from '@agent-whiteboard/engine'
-import { Result } from 'effect'
+import { type FontBook, isRefusal, type Viewport, wordsOf } from '@agent-whiteboard/engine'
 import { type ClipboardEvent, type KeyboardEvent, type ReactNode, useState } from 'react'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { IconPress, Press } from '../controls/press.tsx'
 import { perLanguage, phrase } from '../language/phrase.ts'
 import type { Command, WorldFrame } from './frame-properties.tsx'
 import { writingKey } from './keys.ts'
 import { inkOn, schemeOn } from './on-canvas.ts'
-import { inks, wholeLink } from './style-controls.tsx'
+import { inks } from './style-controls.tsx'
 import { wordless, writingLook, writingPlace } from './writing-look.ts'
-import { askToReplace, endOf, mayNotKeep } from './written-over.ts'
+import { begin, linkOf, type Message, type On, update } from './writing-model.ts'
+import { editFor, hasLooks, lookOf, partOf, runsIn } from './written-words.ts'
 
-type Look = Required<Pick<NonNullable<WorldFrame['style']>, 'bold' | 'italic'>> & {
-  readonly underline: boolean
-  readonly strike: boolean
-}
-const lookOf = ({ style = plain }: Pick<WorldFrame, 'style'>): Look => ({
-  bold: style.bold,
-  italic: style.italic,
-  underline: style.underline ?? false,
-  strike: style.strike ?? false,
-})
 const escaped = (text: string): string =>
   text.replace(/[&<>"]/g, (letter) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[letter] ?? letter)
-const isLink = (link: string | null): link is string => Result.isSuccess(readAs(webLink, link))
-
-/** One run as an element. Lines under and through a text cannot be taken off by a part of it, so each part has its own. */
-function partOf(run: WrittenRun, look: Look): HTMLElement {
-  const part = document.createElement(run.link === undefined ? 'span' : 'a')
-  if (run.link !== undefined) part.setAttribute('href', run.link)
-  if (run.bold !== undefined) part.style.fontWeight = run.bold ? '700' : '400'
-  if (run.italic !== undefined) part.style.fontStyle = run.italic ? 'italic' : 'normal'
-  if (run.colour !== undefined) part.style.color = run.colour
-  const lines = [
-    (run.underline ?? look.underline) ? 'underline' : '',
-    (run.strike ?? look.strike) ? 'line-through' : '',
-  ].filter((line) => line !== '')
-  if (lines.length > 0) part.style.textDecoration = lines.join(' ')
-  part.textContent = run.text
-  return part
-}
-const hexOf = (colour: string): string | undefined => {
-  const numbers = colour.match(/\d+(?:\.\d+)?/g)?.slice(0, 3)
-  if (/^#[0-9a-f]{6}$/i.test(colour)) return colour.toLowerCase()
-  return numbers?.length === 3
-    ? `#${numbers.map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join('')}`
-    : undefined
-}
-/** What stands in the field, as runs that say only what differs from the style of the frame. */
-function runsIn(field: HTMLElement, look: Look): readonly WrittenRun[] {
-  const runs: WrittenRun[] = []
-  const walk = (node: Node): void => {
-    if (node instanceof Text) {
-      const parent = node.parentElement ?? field,
-        css = getComputedStyle(parent)
-      let link: string | undefined,
-        colour: string | undefined,
-        lines = ''
-      for (let at: HTMLElement | null = parent; at !== null && at !== field; at = at.parentElement) {
-        link ??= at.getAttribute('href') ?? undefined
-        colour ??= hexOf(at.style.color)
-        lines += ` ${at.style.textDecorationLine} ${at.tagName === 'U' ? 'underline' : ''} ${/^(?:S|STRIKE)$/.test(at.tagName) ? 'line-through' : ''}`
-      }
-      const bold = Number(css.fontWeight) >= 600,
-        italic = css.fontStyle === 'italic',
-        underline = lines.includes('underline'),
-        strike = lines.includes('line-through')
-      runs.push({
-        text: node.data,
-        ...(bold === look.bold ? {} : { bold }),
-        ...(italic === look.italic ? {} : { italic }),
-        // A link has a line under it anyway.
-        ...(underline === look.underline || link !== undefined ? {} : { underline }),
-        ...(strike === look.strike ? {} : { strike }),
-        ...(colour === undefined ? {} : { colour }),
-        ...(link === undefined ? {} : { link }),
-      })
-      return
-    }
-    if (node.nodeName === 'BR') runs.push({ text: '\n' })
-    else {
-      if (/^(?:DIV|P)$/.test(node.nodeName) && runs.length > 0 && !(runs.at(-1)?.text.endsWith('\n') ?? false))
-        runs.push({ text: '\n' })
-      for (const child of node.childNodes) walk(child)
-    }
-  }
-  for (const child of field.childNodes) walk(child)
-  let last: Node | null = field
-  while (last?.lastChild != null) last = last.lastChild
-  // The browser ends a text with a line break that only holds the cursor.
-  if (last?.nodeName === 'BR') runs.pop()
-  return joinedRuns(runs)
-}
-
 const command = (name: string, value?: string): boolean => document.execCommand(name, false, value)
 const marks = perLanguage(
   () =>
@@ -112,7 +23,6 @@ const marks = perLanguage(
       ['strike', 'strikeThrough', phrase('Strikethrough')],
     ] as const,
 )
-type On = Readonly<Partial<Record<(typeof marks)[number][0] | 'link', boolean>>>
 const linkAt = (): Element | null => {
   const node = document.getSelection()?.focusNode ?? null
   return (node instanceof Element ? node : node?.parentElement)?.closest('.ao-board-writing a') ?? null
@@ -162,16 +72,10 @@ export function WritingField({
 }: Write): ReactNode {
   const isCode = frame.style?.preset === 'code',
     look = lookOf(frame)
-  const [on, setOn] = useState<On>({}),
-    [field, setField] = useState<HTMLElement | null>(null),
-    [asking, ask] = useState<Range>(),
-    [address, setAddress] = useState(''),
-    [isEmpty, setEmpty] = useState(frame.label === '')
-  /** The words that this person knows of. Others can write here too. */
+  /** What stands on the frame now. Others can write here too. */
   const now = isGone ? undefined : inFull(frame.label, frame.runs)
-  const [opened, setOpened] = useState(now),
-    /** They were told that their words could not go on the board just so. From then on Escape lets them go. */
-    [told, setTold] = useState<'role' | 'others'>()
+  const [field, setField] = useState<HTMLElement | null>(null),
+    [{ on, isEmpty, asking, address }, change] = useModel(() => begin(frame.label, now), update)
   // React must not touch what the person writes, so it is filled once and read at the end.
   const [fill] = useState(() => (box: HTMLDivElement | null) => {
     setField(box)
@@ -189,60 +93,72 @@ export function WritingField({
   if (isRefusal(at)) return null
   const { zoom, width } = viewport.camera,
     place = writingPlace(frame, fonts, at, zoom)
-  const keep = () => {
-    if (field === null) return done(undefined)
-    const runs = runsIn(field, look),
-      label = wordsOf(runs),
-      hasLooks = runs.some(({ text: _text, ...parts }) => Object.keys(parts).length > 0)
-    const end = endOf({ opened, now, mine: inFull(label, hasLooks ? runs : undefined) })
-    if (end === 'nothing' || (isGone && label.trim() === '')) return done(undefined)
-    if (!mayWrite || end === 'ask') {
-      // Whoever goes on elsewhere after they were told lets the words go.
-      if (!mayWrite && told === 'role') return done(undefined)
-      setTold(mayWrite ? 'others' : 'role')
-      setOpened(now)
-      issue(mayWrite ? askToReplace(isGone ? undefined : frame.label) : mayNotKeep())
-      requestAnimationFrame(() => field.focus({ preventScroll: true }))
-      return
-    }
-    if (isGone) return done({ edit: 'insertNotes', notes: [label], x: frame.x, y: frame.y })
-    if (!hasLooks && frame.runs === undefined) return done({ edit: 'renameFrame', id: frame.id, label })
-    return done({ edit: 'writeFrame', id: frame.id, runs: [...runs] })
+  const focus = () => field?.focus({ preventScroll: true })
+  const dispatch = (message: Message) => {
+    for (const command of change(message))
+      switch (command._tag) {
+        case 'Done':
+          done(command.keeps && field !== null ? wordsIn(field).edit : undefined)
+          break
+        case 'Issue':
+          issue(command.says)
+          break
+        case 'FocusField':
+          // The field may be losing the focus just now.
+          requestAnimationFrame(focus)
+          break
+        default:
+          linkTo(command)
+      }
   }
+  const wordsIn = (box: HTMLElement) => {
+    const runs = runsIn(box, look),
+      label = wordsOf(runs)
+    return { mine: inFull(label, hasLooks(runs) ? runs : undefined), label, edit: editFor(frame, runs, label, isGone) }
+  }
+  const end = (leaves: boolean) => {
+    if (field === null) return done(undefined)
+    const { mine, label } = wordsIn(field)
+    dispatch({
+      ...{ _tag: leaves ? 'Left' : 'Kept', now, mine, mayWrite },
+      ...{ label: isGone ? undefined : frame.label, isEmpty: label.trim() === '' },
+    })
+  }
+  const keep = () => end(false)
   const put = (name: string, value?: string) => {
     command(name, value)
-    setOn(onNow())
+    dispatch({ _tag: 'LookRead', on: onNow() })
+  }
+  const linkTo = ({
+    on: range,
+    link,
+    words,
+  }: {
+    readonly on: Range
+    readonly link: string
+    readonly words: string
+  }) => {
+    const selection = document.getSelection()
+    focus()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    if (range.collapsed) put('insertHTML', `<a href="${escaped(link)}">${escaped(words)}</a>`)
+    else put('createLink', link)
   }
   const press = (event: KeyboardEvent) => {
     event.stopPropagation()
     if (event.nativeEvent.isComposing) return
     const does = writingKey(event, { isCode, touches })
     if (does === undefined) return
-    if (event.key === 'Escape' && told !== undefined) {
-      issue(undefined)
-      return done(undefined)
-    }
     event.preventDefault()
     if (does === 'tab') command('insertText', '\t')
     else if (does === 'line') command('insertLineBreak')
-    else keep()
+    else end(event.key === 'Escape')
   }
   const paste = (event: ClipboardEvent) => {
     event.preventDefault()
     event.stopPropagation()
     command('insertHTML', escaped(event.clipboardData.getData('text/plain').replaceAll(/\r\n?/g, '\n')))
-  }
-  const addLink = () => {
-    const link = wholeLink(address.trim()),
-      selection = document.getSelection()
-    if (asking === undefined || !isLink(link) || selection === null) return
-    field?.focus({ preventScroll: true })
-    selection.removeAllRanges()
-    selection.addRange(asking)
-    if (selection.isCollapsed) put('insertHTML', `<a href="${escaped(link)}">${escaped(address.trim())}</a>`)
-    else put('createLink', link)
-    ask(undefined)
-    setAddress('')
   }
   return (
     <div
@@ -280,9 +196,9 @@ export function WritingField({
           ...writingLook(frame),
           ...place,
         }}
-        onSelect={() => setOn(onNow())}
+        onSelect={() => dispatch({ _tag: 'LookRead', on: onNow() })}
         // A browser leaves a line break in a field that was emptied.
-        onInput={(event) => setEmpty(event.currentTarget.innerText.trim() === '')}
+        onInput={(event) => dispatch({ _tag: 'Written', isEmpty: event.currentTarget.innerText.trim() === '' })}
         onKeyDown={press}
         onPaste={paste}
       />
@@ -326,7 +242,7 @@ export function WritingField({
                   if (link !== null) {
                     selection.selectAllChildren(link)
                     put('unlink')
-                  } else ask(selection.getRangeAt(0).cloneRange())
+                  } else dispatch({ _tag: 'LinkAsked', on: selection.getRangeAt(0).cloneRange() })
                 }}
               />
               {inks.map((ink) => (
@@ -350,25 +266,22 @@ export function WritingField({
                 aria-label={phrase('Address of the link')}
                 placeholder="https://"
                 value={address}
-                onChange={(event) => setAddress(event.currentTarget.value)}
+                onChange={(event) => dispatch({ _tag: 'AddressWritten', address: event.currentTarget.value })}
                 onKeyDown={(event) => {
                   if (event.nativeEvent.isComposing) return
                   if (event.key === 'Enter') {
                     event.preventDefault()
-                    addLink()
+                    dispatch({ _tag: 'LinkMade' })
                   }
-                  if (event.key === 'Escape') {
-                    ask(undefined)
-                    field?.focus({ preventScroll: true })
-                  }
+                  if (event.key === 'Escape') dispatch({ _tag: 'LinkLeft' })
                 }}
               />
               <button
                 type="button"
                 className="ao-press"
                 data-look="main"
-                disabled={!isLink(wholeLink(address.trim()))}
-                onClick={addLink}
+                disabled={linkOf(address) === undefined}
+                onClick={() => dispatch({ _tag: 'LinkMade' })}
               >
                 {phrase('Link')}
               </button>

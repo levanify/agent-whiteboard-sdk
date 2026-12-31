@@ -4,12 +4,7 @@ import {
   extentOf,
   type FontBook,
   isRefusal,
-  partsOf,
   type Role,
-  type Step,
-  slidesOf,
-  stepBack,
-  stepOn,
   type Viewport,
   viewport,
 } from '@agent-whiteboard/engine'
@@ -17,6 +12,7 @@ import { type KeyboardEvent, type ReactNode, useState } from 'react'
 import type { Herald } from '../controls/herald.ts'
 import { watchSize } from '../controls/hooks/frames.ts'
 import { usableIn } from '../controls/hooks/keep-focus.ts'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { IconPress, Press } from '../controls/press.tsx'
 import { Spoken } from '../controls/spoken.tsx'
 import { phrase } from '../language/phrase.ts'
@@ -31,7 +27,8 @@ import { isTyping } from './keys.ts'
 import { MindMaps } from './mind-map.tsx'
 import { paperUnder } from './on-canvas.ts'
 import { Others } from './others.tsx'
-import { before, isNear, type Move, moveFrom, type Size, slideSight } from './sight.ts'
+import { begin, deckOf, nextPlace, placeIn, update, type Way } from './presenter-model.ts'
+import { before, isNear, type Move, slideSight } from './sight.ts'
 import type { Telling } from './telling.ts'
 import { onSlide } from './tree.ts'
 import { spotOf, World } from './world.tsx'
@@ -80,54 +77,37 @@ const takeScreen = (end: () => void) => (stage: HTMLDivElement | null) => {
  */
 export function Presenter(props: Input): ReactNode {
   const { frames, edges, fonts, faces, together, role, issue, tell, voice, background, end } = props
-  const [{ step: asked, move }, go] = useState<{ readonly step: Step; readonly move?: Move | undefined }>({
-    step: { at: 0, shown: 0 },
-  })
-  const [size, setSize] = useState<Size>({ width: innerWidth, height: innerHeight })
-  const [notes, showNotes] = useState(false)
+  const [{ place, move, size, notes }, change] = useModel(
+    () => begin({ width: innerWidth, height: innerHeight }),
+    update,
+  )
   const [take] = useState(() => takeScreen(end)),
     [swipe] = useState(watchSwipe)
   const [measure] = useState(() => (box: HTMLDivElement | null) => {
     if (box === null) return undefined
-    const read = () => setSize({ width: box.clientWidth, height: box.clientHeight })
+    const read = () => change({ _tag: 'Measured', size: { width: box.clientWidth, height: box.clientHeight } })
     read()
     return watchSize(box, read)
   })
-  const slides = slidesOf(frames),
-    parts = slides.map((slide) => partsOf(slide, frames)),
-    counts = parts.map((ids) => ids.length)
-  // Somebody may delete slides meanwhile.
-  const at = Math.max(0, Math.min(asked.at, slides.length - 1)),
-    step = { at, shown: Math.min(asked.shown, counts[at] ?? 0) }
-  const slide = slides[at]
-  const cameraOf = (one: WorldFrame) => slideSight(extentOf(one), size)
-  const view = slide === undefined ? undefined : viewport({ ...cameraOf(slide), ...size }),
-    late = new Set<string>(parts[at]?.slice(step.shown)),
+  const deck = deckOf(frames),
+    byId = new Map<string, WorldFrame>(frames.map((frame) => [frame.id, frame]))
+  const { slides } = deck,
+    { at, shown } = placeIn(deck, place)
+  const slide = byId.get(slides[at]?.id ?? '')
+  const view = slide === undefined ? undefined : viewport({ ...slideSight(extentOf(slide), size), ...size }),
+    late = new Set<string>(slides[at]?.parts.slice(shown)),
     omitted = new Set<string>()
   for (const frame of frames)
     if (frame.hidden === true || late.has(frame.id) || (frame.parent !== null && omitted.has(frame.parent)))
       omitted.add(frame.id)
-  const show = (next: Step | undefined): void => {
-    if (next === undefined) return
-    const to = slides[next.at],
-      byId = new Map<string, WorldFrame>(frames.map((frame) => [frame.id, frame]))
-    // The slide itself is a drawing. A screen reader hears which one it is, and each part as it appears.
-    if (to !== undefined && next.at !== at)
-      voice.say(
-        phrase('Slide {at} of {slides}: {called}', {
-          at: next.at + 1,
-          slides: slides.length,
-          called: tell.called(to.id),
-        }),
-        'slide',
-      )
-    else
-      for (const id of parts[at]?.slice(step.shown, next.shown) ?? []) {
-        const part = byId.get(id)
-        if (part !== undefined) voice.say(tell.frame(part).name)
-      }
-    if (slide === undefined || to === undefined || next.at === at) go({ step: next, move })
-    else go({ step: next, move: moveFrom(cameraOf(slide), cameraOf(to)) })
+  const go = (way: Way): void => {
+    for (const command of change({ _tag: 'Went', way, deck })) {
+      const part = byId.get(command.id)
+      if (command._tag === 'SaySlide') {
+        const { at, slides, id } = command
+        voice.say(phrase('Slide {at} of {slides}: {called}', { at: at + 1, slides, called: tell.called(id) }), 'slide')
+      } else if (part !== undefined) voice.say(tell.frame(part).name)
+    }
   }
   const press = (event: KeyboardEvent): void => {
     event.stopPropagation()
@@ -147,28 +127,28 @@ export function Presenter(props: Input): ReactNode {
       case 'Enter':
       case ' ':
         if (isButton) return
-        show(stepOn(counts, step))
+        go('on')
         break
       case 'ArrowRight':
       case 'ArrowDown':
       case 'PageDown':
-        show(stepOn(counts, step))
+        go('on')
         break
       case 'ArrowLeft':
       case 'ArrowUp':
       case 'PageUp':
       case 'Backspace':
-        show(stepBack(counts, step))
+        go('back')
         break
       case 'Home':
-        show({ at: 0, shown: 0 })
+        go('first')
         break
       case 'End':
-        show({ at: slides.length - 1, shown: counts.at(-1) ?? 0 })
+        go('last')
         break
       case 'n':
       case 'N':
-        showNotes(!notes)
+        change({ _tag: 'NotesTurned' })
         break
       case 'Escape':
         end()
@@ -191,14 +171,14 @@ export function Presenter(props: Input): ReactNode {
       onPointerCancel={swipe.cancel}
       onPointerUp={(event) => {
         const way = swipe.up(event)
-        if (way !== undefined) show((way === 'on' ? stepOn : stepBack)(counts, step))
+        if (way !== undefined) go(way)
       }}
       onClick={(event) => {
         const isTool =
           (event.target as Element).closest(
             '.ao-stage-bar, .ao-stage-notes, .ao-others-bar, .ao-board-top, .ao-vote-mark',
           ) !== null
-        if (!isTool) show(stepOn(counts, step))
+        if (!isTool) go('on')
       }}
     >
       <div
@@ -244,7 +224,7 @@ export function Presenter(props: Input): ReactNode {
         <Others
           together={together}
           role={role}
-          frames={new Map(frames.map((frame) => [frame.id, frame]))}
+          frames={byId}
           edges={edges}
           omitted={omitted}
           viewport={view}
@@ -270,17 +250,17 @@ export function Presenter(props: Input): ReactNode {
         <IconPress
           icon="left"
           says={phrase('Back')}
-          off={stepBack(counts, step) === undefined}
-          onPress={() => show(stepBack(counts, step))}
+          off={nextPlace(deck, place, 'back') === undefined}
+          onPress={() => go('back')}
         />
         <output aria-live="off">{slides.length === 0 ? '0 / 0' : `${at + 1} / ${slides.length}`}</output>
         <IconPress
           icon="right"
           says={phrase('Next')}
-          off={stepOn(counts, step) === undefined}
-          onPress={() => show(stepOn(counts, step))}
+          off={nextPlace(deck, place, 'on') === undefined}
+          onPress={() => go('on')}
         />
-        <Press says={phrase('Notes@speaker')} on={notes} onPress={() => showNotes(!notes)} />
+        <Press says={phrase('Notes@speaker')} on={notes} onPress={() => change({ _tag: 'NotesTurned' })} />
         <Press says={phrase('End')} onPress={end} />
       </div>
     </div>

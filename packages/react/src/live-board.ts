@@ -28,6 +28,7 @@ import { wordsWritten } from './cells-lost.ts'
 import { nameIn, phrase } from './language/phrase.ts'
 import { reasonOf } from './language/refusals.ts'
 import { lateInWords, Outbox, sendLateChanges, undoOf } from './outbox.ts'
+import { newsAfter, OwnChanges } from './own-changes.ts'
 import type { NoteStep, OwnNote } from './private-writing.ts'
 import { type Say, Together } from './together.ts'
 
@@ -91,9 +92,9 @@ export class LiveBoard implements FileHost<BoardReader> {
   readonly #id: string
   readonly #me: Me
   readonly #copy: LocalCopy<BoardReader, Board>
-  readonly #connection: string
   readonly #keep: Keep
   readonly #outbox: Outbox
+  readonly #own: OwnChanges
   readonly #listeners = new Set<() => void>()
   readonly #early = new Map<number, Change>()
   readonly #pictures = new Map<string, Uint8Array>()
@@ -142,7 +143,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     this.#address = address
     this.#keep = keep
     this.#outbox = outbox
-    this.#connection = outbox.connection
+    this.#own = new OwnChanges(outbox.connection)
     for (const message of news) this.#say(message)
     this.#id = id
     this.#me = me
@@ -205,9 +206,10 @@ export class LiveBoard implements FileHost<BoardReader> {
     for (const one of left) {
       if (one.kind !== 'change' || this.#copy.waiting.some(({ changeId }) => changeId === one.sent.changeId)) continue
       this.#tried.add(one.sent.changeId)
+      this.#own.made(one.sent.changeId, one.sent.connection)
       if (one.undone === true) {
         this.#turns.set(one.sent.changeId, ++this.#turn)
-        this.#withdraw({ ...one.sent, connection: this.#connection })
+        this.#withdraw(one.sent)
         continue
       }
       const { edits, changeId, says, baseRevision } = one.sent,
@@ -322,7 +324,7 @@ export class LiveBoard implements FileHost<BoardReader> {
       since,
     )
     if ('refusal' in done) return done
-    this.#outbox.add(this.#sent(done))
+    this.#keepUnsent(done)
     // The edit holds them now.
     for (const id of used) this.#pictures.delete(id)
     this.#turns.set(done.changeId, ++this.#turn)
@@ -333,7 +335,12 @@ export class LiveBoard implements FileHost<BoardReader> {
     return undefined
   }
   #sent({ changeId, base, says, recorded }: Waiting): SentChange {
-    return { changeId, baseRevision: base, connection: this.#connection, says, edits: recorded.edits }
+    return { changeId, baseRevision: base, connection: this.#own.nameOf(changeId), says, edits: recorded.edits }
+  }
+  /** It can be about what waits before it, so it goes under the same name. */
+  #keepUnsent(done: Waiting): void {
+    this.#own.made(done.changeId, this.#own.nameOf(this.#copy.waiting.at(-2)?.changeId))
+    this.#outbox.add(this.#sent(done))
   }
   /** Somebody else may have signed in to this browser since. The server then does not take this for theirs. */
   #asMe(what: string): string {
@@ -369,7 +376,7 @@ export class LiveBoard implements FileHost<BoardReader> {
       }
       const { changeId } = next
       this.#tried.add(changeId)
-      const answer = await this.#ask('changes', next)
+      const answer = await this.#ask('changes', this.#own.onTop(next))
       if (answer === undefined) return
       const waiting = this.#copy.waiting.find((one) => one.changeId === changeId)
       if (this.#withdrawn.has(changeId)) await this.#undoUnseen(next, answer)
@@ -440,7 +447,9 @@ export class LiveBoard implements FileHost<BoardReader> {
       if (response?.ok === true && answer !== undefined) {
         // What failed may have been this request alone, while the line stayed open.
         if (!this.#connected && this.#line?.readyState === EventSource.OPEN) this.#online()
-        return mustBe(saved, answer)
+        const done = mustBe(saved, answer)
+        this.#own.saved(done.change)
+        return done
       }
       if (response?.status === 401) this.#end('signed_out')
       else if (response !== undefined && response.status < 500 && response.status !== 429) {
@@ -476,7 +485,8 @@ export class LiveBoard implements FileHost<BoardReader> {
     if (!isMine && change.undoes.length === 0 && mentionedIn(change).includes(this.#me.id))
       this.#say(phrase('{byName} mentioned you in a comment.', { byName: change.byName }))
     this.#early.set(change.revision, change)
-    for (let news = this.#ready(); news.length > 0; news = this.#ready()) {
+    const ready = () => newsAfter(this.#copy.revision, this.#early, this.#unseen)
+    for (let news = ready(); news.length > 0; news = ready()) {
       const [first] = news
       let lost: readonly Lost[]
       try {
@@ -498,17 +508,6 @@ export class LiveBoard implements FileHost<BoardReader> {
         }
       }
     }
-  }
-  /** The next change, or one that was taken back here with all up to its undo. Nothing if some of it is not here yet. */
-  #ready(): readonly Change[] {
-    const next = this.#early.get(this.#copy.revision + 1)
-    if (next === undefined) return []
-    const last = this.#unseen.has(next.changeId)
-      ? [...this.#early.values()].find(({ undoes }) => undoes.includes(next.id))?.revision
-      : next.revision
-    if (last === undefined) return []
-    const all = Array.from({ length: last - next.revision + 1 }, (_, at) => this.#early.get(next.revision + at))
-    return all.every((one) => one !== undefined) ? all : []
   }
   /**
    * Whoever was still writing a private note when all was revealed goes on with it. The end of it is a change like any
@@ -638,7 +637,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     const done = this.#copy.again(edits, newId(), says)
     if ('refusal' in done) this.#say(reasonOf(done.refusal))
     else {
-      this.#outbox.add(this.#sent(done))
+      this.#keepUnsent(done)
       this.#turns.set(done.changeId, ++this.#turn)
     }
     this.#tell()
@@ -647,7 +646,7 @@ export class LiveBoard implements FileHost<BoardReader> {
   /** Redo undoes the undo, so both are changes like any other and everybody sees them. */
   async #askFor(way: 'undo' | 'redo', last: Extract<Done, { change: string }>, isLate: () => boolean): Promise<void> {
     const undone = this.#undone,
-      answer = await this.#ask('undo', { changeId: newId(), connection: this.#connection, undoes: last.change })
+      answer = await this.#ask('undo', { changeId: newId(), connection: this.#outbox.connection, undoes: last.change })
     if (answer === undefined) return
     // Something can have been done while the server was asked. That can be undone, and leaves nothing to redo.
     const isLast = this.#undone === undone

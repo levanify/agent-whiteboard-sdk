@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import { Press } from '../controls/press.tsx'
 import { perLanguage, phrase } from '../language/phrase.ts'
 import { CellField } from './cell-field.tsx'
+import { canGoRight, canTurn, goneRight, namedBy, turned } from './chart-steps.ts'
 import type { Command, Controls, WorldFrame } from './frame-properties.tsx'
 import { whenChanged } from './style-controls.tsx'
 
@@ -110,11 +111,7 @@ export function ChartEditor({ frame, table, send }: Input): ReactNode {
             <select
               className="ao-input"
               value={plot.labels}
-              onChange={(event) => {
-                const labels = event.currentTarget.value,
-                  values = shown.filter((one) => one !== labels)
-                set({ labels, ...(values.length > 0 ? { values } : {}) })
-              }}
+              onChange={(event) => set(namedBy(event.currentTarget.value, shown))}
             >
               {(isScatter ? numbers : columns).map((column) => (
                 <option key={column.id} value={column.id}>
@@ -137,16 +134,8 @@ export function ChartEditor({ frame, table, send }: Input): ReactNode {
                         type={isOne ? 'radio' : 'checkbox'}
                         name={isOne ? `${id}-numbers` : undefined}
                         checked={isOne ? shown[0] === column.id : isOn}
-                        disabled={!isOne && ((isOn && shown.length === 1) || (!isOn && shown.length >= 8))}
-                        onChange={() =>
-                          set({
-                            values: isOne
-                              ? [column.id]
-                              : isOn
-                                ? shown.filter((one) => one !== column.id)
-                                : [...shown, column.id],
-                          })
-                        }
+                        disabled={!isOne && !canTurn(column.id, shown)}
+                        onChange={() => set({ values: [...turned(column.id, shown, isOne)] })}
                       />
                       {column.label}
                     </label>
@@ -175,12 +164,10 @@ export function ChartEditor({ frame, table, send }: Input): ReactNode {
                           type="checkbox"
                           aria-label={phrase('{label} as a line on the right', { label: column.label })}
                           checked={onRight.includes(column.id)}
-                          disabled={!onRight.includes(column.id) && onRight.length >= shown.length - 1}
+                          disabled={!canGoRight(column.id, shown, onRight)}
                           onChange={(event) => {
-                            const lines = event.currentTarget.checked
-                              ? [...onRight, column.id]
-                              : onRight.filter((one) => one !== column.id)
-                            set({ lines: lines.length === 0 ? null : lines })
+                            const lines = goneRight(column.id, onRight, event.currentTarget.checked)
+                            set({ lines: lines && [...lines] })
                           }}
                         />
                         {phrase('Line')}

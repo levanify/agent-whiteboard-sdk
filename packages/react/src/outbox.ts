@@ -3,6 +3,7 @@ import { Schema } from 'effect'
 import { type Keep, keptInBrowser } from './browser-rows.ts'
 import { nameIn, phrase } from './language/phrase.ts'
 import { reasonOf } from './language/refusals.ts'
+import { OwnChanges } from './own-changes.ts'
 
 const of = {
   key: Schema.String,
@@ -130,7 +131,7 @@ export class Outbox {
   get isSafe(): boolean {
     return [...this.#keys.keys()].every((id) => this.#safe.has(id))
   }
-  /** Takes over what earlier pages of this person on this board left here. */
+  /** Takes over what earlier pages of this person on this board left here. The changes keep the name of their page. */
   async adopt(): Promise<readonly Kept[]> {
     const adopted: Kept[] = []
     const left = async () =>
@@ -139,7 +140,7 @@ export class Outbox {
       )
     await eachLeft(left, async (mine) => {
       for (const one of mine) {
-        if (one.kind === 'change') this.add({ ...one.sent, connection: this.connection }, one.undone)
+        if (one.kind === 'change') this.add(one.sent, one.undone)
         else this.addNote(one.round, one.id, one.note)
         adopted.push(one)
         await this.#keep.remove(one.key).catch(() => undefined)
@@ -163,7 +164,17 @@ export interface LateChanges {
 }
 const signedIn = Schema.Struct({ person: Schema.NullOr(Schema.Struct({ id: Schema.String })) })
 const refusal = Schema.Struct({ refused: Schema.String, message: Schema.String })
-const saved = Schema.Struct({ change: Schema.Struct({ id: Schema.String }) })
+const saved = Schema.Struct({
+  change: Schema.Struct({ id: Schema.String, revision: Schema.Finite, session: Schema.String }),
+})
+const savedIn = async (answer: Response) =>
+  ifReads(
+    saved,
+    await answer
+      .clone()
+      .json()
+      .catch(() => undefined),
+  )?.change
 
 const waitingOf = async (person: string, server: string, keep: Keep): Promise<readonly Kept[]> =>
   (await parsed(keep)).filter((one) => one.person === person && one.address.startsWith(`${server}/api/boards/`))
@@ -210,7 +221,7 @@ async function takeBack(
   me: string,
   answer: Response,
 ): Promise<Response | undefined> {
-  const change = ifReads(saved, await answer.json().catch(() => undefined))?.change.id
+  const change = (await savedIn(answer))?.id
   if (change === undefined) return undefined
   return fetch(`${one.address}/undo?as=${encodeURIComponent(me)}`, {
     method: 'POST',
@@ -243,10 +254,16 @@ export async function sendLateChanges(board?: string, server = '', keep: Keep = 
   if (me === undefined) return result
   const as = me
   await eachLeft(left, async (mine) => {
-    for (const [index, one] of mine.entries()) {
-      const isUndone = one.kind === 'change' && one.undone === true,
+    const own = new OwnChanges('')
+    for (const [index, left] of mine.entries()) {
+      const one = left.kind === 'change' ? { ...left, sent: own.onTop(left.sent) } : left,
+        isUndone = one.kind === 'change' && one.undone === true,
         first = await fetch(...request(one, as)).catch(() => undefined),
         response = isUndone && first?.ok === true ? await takeBack(one, as, first) : first
+      for (const answer of new Set([first, response])) {
+        const change = answer?.ok === true && one.kind === 'change' ? await savedIn(answer) : undefined
+        if (change !== undefined) own.saved(change)
+      }
       if (response === undefined || response.status >= 500 || response.status === 429 || response.status === 401) {
         result.left += mine.length - index
         return

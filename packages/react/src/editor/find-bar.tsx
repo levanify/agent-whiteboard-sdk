@@ -7,11 +7,13 @@ import {
   isRefusal,
   type Viewport,
 } from '@agent-whiteboard/engine'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { IconPress, Press } from '../controls/press.tsx'
 import { nameIn, perLanguage, phrase } from '../language/phrase.ts'
 import { foldsAbove } from './branch-steps.ts'
 import { turnedBy } from './chosen.ts'
+import { begin, type Message, placeIn, update } from './find-model.ts'
 import type { Controls } from './frame-properties.tsx'
 
 const kinds: Readonly<Record<Found['kind'], string>> = perLanguage(() => ({
@@ -47,35 +49,12 @@ function opening({ reader }: FileView<BoardReader>, { key, on, folded }: Found, 
   return new Set([...open, ...foldsAbove(branches, key.slice(on.length + 1)).map((id) => `${on}/${id}`)])
 }
 
-/** What replacing did, and what it left as it was. */
-export function replacedIn(found: readonly Found[]): string {
-  const kept = found.filter(({ keeps }) => keeps !== undefined),
-    whys = [...new Set(kept.map(({ keeps = '' }) => nameIn(keeps)))].join(', ')
-  const count = found.length - kept.length
-  if (kept.length === 0) return phrase('Replaced in {count} place|Replaced in {count} places', { count })
-  return phrase('{done}, and left {left} alone: {whys}', {
-    done: phrase('Replaced in {count} place|Replaced in {count} places', { count }),
-    left: phrase('{count} place|{count} places', { count: kept.length }),
-    whys,
-  })
-}
-
 /** Where the words are on the board, with the turn of their frame. */
 export function placeOf({ box, turn }: Pick<Found, 'box' | 'turn'>): Box {
   if (turn === undefined) return box
   const { x, y } = turnedBy({ x: box.x + box.width / 2 - turn.x, y: box.y + box.height / 2 - turn.y }, turn.degrees)
   return { ...box, x: turn.x + x - box.width / 2, y: turn.y + y - box.height / 2 }
 }
-/** The one to go to once this one is replaced: the next that can be, from the top again after the last. */
-export function afterReplacing(found: readonly Found[], at: number, now: readonly Found[]): Found | undefined {
-  const next = [...found.slice(at + 1), ...found.slice(0, at)].filter(({ keeps }) => keeps === undefined)
-  for (const { key } of next) {
-    const still = now.find((one) => one.key === key)
-    if (still !== undefined) return still
-  }
-  return now[0]
-}
-
 interface Input extends Controls {
   readonly view: FileView<BoardReader>
   readonly viewport: Viewport
@@ -86,19 +65,12 @@ interface Input extends Controls {
   readonly close: () => void
 }
 export function FindBar({ view, viewport, can, send, look, open, unfold, select, close }: Input): ReactNode {
-  const [text, write] = useState(''),
-    [matchCase, match] = useState(false),
-    [by, writeBy] = useState(''),
-    // The one that is shown keeps its place in the list by name, also when the board changes.
-    [key, setKey] = useState<string>(),
-    [said, say] = useState<string>()
+  const [model, change] = useModel(begin, update)
+  const { text, matchCase, by, said } = model
   const found = foundOn(view, text, matchCase, open),
-    at = found.findIndex((one) => one.key === key),
+    at = placeIn(model, found),
     current = found[at]
-  const go = (one: Found | undefined, words = text, isCase = matchCase): void => {
-    setKey(one?.key)
-    say(undefined)
-    if (one === undefined) return
+  const show = (one: Found, words: string, isCase: boolean): void => {
     const now = opening(view, one, open)
     if (now !== open) unfold(now)
     // It has a place of its own only once it is unfolded.
@@ -106,24 +78,22 @@ export function FindBar({ view, viewport, can, send, look, open, unfold, select,
     // A comment on the board itself is on nothing that can be chosen.
     select(one.on.startsWith('m_') ? undefined : one.on)
   }
-  const search = (next: string, nextCase: boolean): void => {
-    write(next)
-    match(nextCase)
-    const list = foundOn(view, next, nextCase, open)
-    go(list.find((one) => one.key === key) ?? list[0], next, nextCase)
+  const dispatch = (message: Message): void => {
+    const words = message._tag === 'Searched' ? message : model
+    for (const command of change(message))
+      if (command._tag === 'Show') show(command.one, words.text, words.matchCase)
+      else {
+        const { current } = command,
+          place = current === undefined ? {} : { at: current.key }
+        const says = `Replace "${text.slice(0, 40)}"`
+        if (send([{ edit: 'replaceText', find: text, by, matchCase, ...place }], says))
+          dispatch({ _tag: 'Replaced', current, found, now: foundOn(view, text, matchCase, open) })
+      }
   }
-  const step = (by: 1 | -1): void => go(found.at(at < 0 ? 0 : (at + by) % found.length))
-  const changeable = found.filter((one) => one.keeps === undefined)
-  const says = `Replace "${text.slice(0, 40)}"`
-  const replaceAll = (): void => {
-    if (send([{ edit: 'replaceText', find: text, by, matchCase }], says)) say(replacedIn(found))
-  }
-  const replaceOne = (): void => {
-    if (current === undefined) return
-    if (!send([{ edit: 'replaceText', find: text, by, matchCase, at: current.key }], says)) return
-    go(afterReplacing(found, at, foundOn(view, text, matchCase, open)))
-    say(replacedIn([current]))
-  }
+  const search = (next: string, isCase: boolean): void =>
+    dispatch({ _tag: 'Searched', text: next, matchCase: isCase, found: foundOn(view, next, isCase, open) })
+  const step = (by: 1 | -1): void => dispatch({ _tag: 'Stepped', by, found })
+  const replaceOne = (): void => dispatch({ _tag: 'ReplaceAsked', found })
   return (
     <>
       <Marks found={found} current={current} viewport={viewport} />
@@ -179,11 +149,11 @@ export function FindBar({ view, viewport, can, send, look, open, unfold, select,
               placeholder={phrase('Replace with')}
               maxLength={2000}
               value={by}
-              onChange={(event) => writeBy(event.currentTarget.value)}
+              onChange={(event) => dispatch({ _tag: 'ByWritten', by: event.currentTarget.value })}
               onKeyDown={(event) => {
                 if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
                 event.preventDefault()
-                if (current?.keeps === undefined) replaceOne()
+                replaceOne()
               }}
             />
             <Press
@@ -192,7 +162,12 @@ export function FindBar({ view, viewport, can, send, look, open, unfold, select,
               off={current === undefined || current.keeps !== undefined}
               onPress={replaceOne}
             />
-            <Press says={phrase('Replace all')} look="plain" off={changeable.length === 0} onPress={replaceAll} />
+            <Press
+              says={phrase('Replace all')}
+              look="plain"
+              off={!found.some(({ keeps }) => keeps === undefined)}
+              onPress={() => dispatch({ _tag: 'ReplaceAllAsked', found })}
+            />
           </div>
         ) : null}
         <p className="ao-quiet" role="status" hidden={current === undefined}>

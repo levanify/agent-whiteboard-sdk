@@ -15,7 +15,11 @@ const About = Schema.Struct({
   /** Private notes that were on, so that nothing written without a connection is public by mistake. */
   round: Schema.NullOr(PrivateRound),
 })
-export type AboutCopy = typeof About.Type
+type About = typeof About.Type
+/** Others may write into the one that they get, as the page that asked has it alone. */
+export type AboutCopy = { -readonly [Key in keyof Omit<About, 'person'>]: About[Key] } & {
+  person: { -readonly [Key in keyof About['person']]: string }
+}
 export interface BoardCopy extends AboutCopy {
   readonly snapshot: string
   readonly changes: readonly Change[]

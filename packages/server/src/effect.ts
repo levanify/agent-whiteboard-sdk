@@ -11,6 +11,7 @@ import { aroundLayer } from './services/around.ts'
 import { BoardFiles } from './services/board-files.ts'
 import { Boards } from './services/boards.ts'
 import { coreLayer } from './services/core.ts'
+import { Fonts } from './services/fonts.ts'
 import { Looks } from './services/looks.ts'
 import { CheckEvery, Rooms } from './services/rooms.ts'
 import { openStore, type Place } from './store.ts'
@@ -65,7 +66,7 @@ export const whiteboardLayer = ({ origin, people, checkEvery, bucket, ...place }
   )
   const lines =
     checkEvery === undefined ? Rooms.layer : Rooms.layer.pipe(Layer.provide(Layer.succeed(CheckEvery, checkEvery)))
-  return Layer.mergeAll(lines, BoardFiles.layer.pipe(Layer.provideMerge(Looks.layer)), sweeping).pipe(
+  return Layer.mergeAll(lines, Fonts.layer, BoardFiles.layer.pipe(Layer.provideMerge(Looks.layer)), sweeping).pipe(
     Layer.provideMerge(settling),
     Layer.provideMerge(aroundLayer),
     Layer.provideMerge(coreLayer(Files.layer(bucket))),

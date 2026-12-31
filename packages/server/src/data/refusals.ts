@@ -2,7 +2,7 @@ import type { AccessFailure } from '@agent-access/client/effect'
 import type { DatabaseError, FileTooLarge, StorageUnavailable } from '@agent-kit/database/effect'
 import { refusal } from '@agent-kit/product/effect'
 import { isRefusal, type Refusal } from '@agent-whiteboard/engine'
-import { Effect } from 'effect'
+import { Effect, Schema } from 'effect'
 
 /**
  * Why something was not done. A rule of the engine gives a `Refusal` as a value. A service fails with one of these, which
@@ -21,6 +21,17 @@ export class TooLarge extends refusal<TooLarge>()('TooLarge', { status: 413, cod
 export class TooMany extends refusal<TooMany>()('TooMany', { status: 429, code: 'too_many' }) {}
 /** Agent Access does not answer something that this needs. The status is the same as when it says so itself. */
 export class Upstream extends refusal<Upstream>()('Upstream', { status: 502, code: 'upstream' }) {}
+
+/** What Agent Access says no to, in its own words. */
+export class Elsewhere extends Schema.TaggedError<Elsewhere, { readonly brand: unique symbol }>()('Elsewhere', {
+  status: Schema.Number,
+  code: Schema.String,
+  message: Schema.String,
+}) {
+  readonly anywhere = true
+}
+export const inTheirWords = ({ status, code, message }: AccessFailure): Effect.Effect<never, Elsewhere> =>
+  Effect.fail(new Elsewhere({ status, code, message }))
 
 const byReason = {
   invalid: Invalid,

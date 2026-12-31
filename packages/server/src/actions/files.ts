@@ -277,8 +277,7 @@ export const fileActions = [
     },
     answer: broughtIn,
     run: Effect.fnUntraced(function* ({ board, ...asked }, actor) {
-      const given = yield* (yield* BoardFiles).into(actor, board, asked)
-      return yield* Effect.orDie(Schema.decodeUnknownEffect(broughtIn)(given))
+      return yield* (yield* BoardFiles).into(actor, board, asked)
     }),
   }),
   act({

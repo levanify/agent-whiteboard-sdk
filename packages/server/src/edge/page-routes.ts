@@ -2,7 +2,6 @@
 import { answerSharing, People } from '@agent-access/client/effect'
 import type { Refusal, Route } from '@agent-kit/product/effect'
 import { Effect, type Schema } from 'effect'
-import { outward } from '../actions/action.ts'
 import type { From, PageAct } from '../actions/page/ask.ts'
 import * as board from '../actions/page/board.ts'
 import * as changes from '../actions/page/changes.ts'
@@ -12,6 +11,7 @@ import type { Fails } from '../data/refusals.ts'
 import { personOf } from '../rules/people.ts'
 import { again, body, json, on, part, type Question, Sent, tooLarge } from './answers.ts'
 import { Person } from './doors.ts'
+import { outward } from './outward.ts'
 
 const from = (ask: Question) =>
   Effect.map(

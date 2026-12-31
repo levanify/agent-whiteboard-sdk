@@ -11,14 +11,14 @@ import {
   type ToolResult,
 } from '@agent-kit/product/effect'
 import { named } from '@agent-whiteboard/engine'
-import { Effect, Schema } from 'effect'
-import { Broken, broken, Elsewhere, Unavailable } from '../actions/action.ts'
+import { Effect, Result, Schema } from 'effect'
 import { actions } from '../actions/index.ts'
 import { read } from '../actions/page/ask.ts'
-import { Invalid, NotAllowed } from '../data/refusals.ts'
+import { Elsewhere, Invalid, NotAllowed } from '../data/refusals.ts'
 import { mayOnlyRead } from '../rules/people.ts'
 import { bodyOf, notJson, parsed, Sent, tooLarge } from './answers.ts'
 import { Entrance } from './doors.ts'
+import { Broken, broken, told, Unavailable } from './outward.ts'
 import { panel } from './panel.ts'
 import { version } from './version.ts'
 
@@ -72,31 +72,26 @@ function dressed(made: Tool, { scope, destructive }: Pick<Action, 'scope' | 'des
 /** Lists of this server never change while it runs, but clients were told that they can. */
 const capabilities = { tools: { listChanged: true }, resources: { listChanged: true } }
 
-export const makeWhiteboard = <const Actions extends readonly Action<unknown>[]>(all: Actions) =>
-  product({
-    ...{ name: 'agent-whiteboard', title: 'Agent Whiteboard', version },
-    ...{ instructions, panel, capabilities, actions: all },
-    // An agent that may only read finds everything, and hears why it cannot change something.
-    ...{ allows: () => true, offers: () => true },
-    item: boardIn,
-    tool: dressed,
-    refusals: {
-      ...{ tooLarge, notJson, broken, json: bodyOf },
-      invalid: (problems) => new Invalid({ message: problemText(problems) }),
-      scope: () => new NotAllowed({ message: mayOnlyRead }),
-      tool: (refusal, action) => refusedTool(refusal, action !== undefined && action.kit !== false),
-    },
-  })
-export const whiteboard = makeWhiteboard(actions)
+type NeedOf<One> = One extends Action<infer R> ? R : never
+type Needs = NeedOf<(typeof actions)[number]>
+export const whiteboard = product({
+  ...{ name: 'agent-whiteboard', title: 'Agent Whiteboard', version },
+  ...{ instructions, panel, capabilities, actions: actions.map((one: Action<Needs>) => told(one)) },
+  // An agent that may only read finds everything, and hears why it cannot change something.
+  ...{ allows: () => true, offers: () => true },
+  item: boardIn,
+  tool: dressed,
+  refusals: {
+    ...{ tooLarge, notJson, broken, json: bodyOf },
+    invalid: (problems) => new Invalid({ message: problemText(problems) }),
+    scope: () => new NotAllowed({ message: mayOnlyRead }),
+    tool: (refusal, action) => refusedTool(refusal, action !== undefined && action.kit !== false),
+  },
+})
 
 /** Text stays text. Anything else in a query is JSON, such as region={"x":0,"y":0,"width":800,"height":600}. */
-function valueIn(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return text
-  }
-}
+const valueIn = (text: string): unknown =>
+  Result.getOrElse(Result.try({ try: (): unknown => JSON.parse(text), catch: () => text }), (said) => said)
 const isText = ({ inputSchema }: Pick<Action, 'inputSchema'>, name: string) => {
   const field = new Map<string, unknown>(Object.entries(inputSchema.properties ?? {})).get(name)
   return typeof field === 'object' && field !== null && 'type' in field && field.type === 'string'

@@ -1,7 +1,7 @@
 import { once } from 'node:events'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Bucket, Database } from '@agent-kit/database'
-import { LiveEvent } from '@agent-whiteboard/engine'
+import { LiveEvent, mustBe } from '@agent-whiteboard/engine'
 
 /** For tests that stop a program in the middle: at a chosen moment of a transaction, or while its storage is slow. */
 export class Stopped extends Error {}
@@ -135,7 +135,7 @@ export function listenTo(response: Response) {
       const block = rest.slice(0, end),
         data = /^data: (.*)$/m.exec(block)?.[1]
       rest = rest.slice(end + 2)
-      if (data !== undefined) return { id: /^id: (.*)$/m.exec(block)?.[1], event: LiveEvent.parse(JSON.parse(data)) }
+      if (data !== undefined) return { id: /^id: (.*)$/m.exec(block)?.[1], event: mustBe(LiveEvent, JSON.parse(data)) }
     }
   }
   return {

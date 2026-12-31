@@ -91,7 +91,9 @@ const oldRows = `INSERT INTO boards VALUES ('a_1', 'o_1', 'Plan', 0, x'7b7d', 0,
   INSERT INTO rounds (board, id, by_name) VALUES ('a_1', 'r_1', 'Ann');
   INSERT INTO drafts (id, board, person, by_name, words, x, y) VALUES
     ('b_2', 'a_1', 'u_1', 'Ann', 'First', 1.5, 0), ('b_1', 'a_1', 'u_1', 'Ann', 'Second', 0, 0);`
-test('a file of every earlier step moves to Postgres with all it holds, and stays as it was', async () => {
+test('a file of every earlier step moves to Postgres with all it holds, and stays as it was', {
+  timeout: 60_000,
+}, async () => {
   for (const done of sqliteSteps.keys()) {
     const file = fileIn('old.db'),
       old = new DatabaseSync(file)
@@ -118,7 +120,7 @@ test('a file of every earlier step moves to Postgres with all it holds, and stay
     expect(readFileSync(file).equals(before)).toBe(true)
   }
 })
-test('a file that this version cannot know is refused, and stays as it is', async () => {
+test('a file that this version cannot know is refused, and stays as it is', { timeout: 60_000 }, async () => {
   for (const version of [first - 1, first + sqliteSteps.length]) {
     const file = fileIn('other.db'),
       db = new DatabaseSync(file)

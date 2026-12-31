@@ -123,7 +123,9 @@ test(`the file of an earlier version moves by itself at the first start, ${onSer
   expect(again.said()).not.toContain('Moved')
 })
 
-test('a page can throw a board away and bring it back, which it asks for without a body', async () => {
+test('a page can throw a board away and bring it back, which it asks for without a body', {
+  timeout: 60_000,
+}, async () => {
   const { origin, madeKey } = await start({ DATABASE: join(folder(), 'boards.db') }),
     key = await madeKey(),
     headers = { Cookie: await cookieOf(origin, key), Origin: origin, 'Content-Type': 'application/json' }

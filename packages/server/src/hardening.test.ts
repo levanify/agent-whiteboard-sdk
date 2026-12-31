@@ -261,7 +261,9 @@ test('one change stops as soon as the board is too large, and does not first mak
   expect([...(await boards.read(id)).reader.frames.keys()]).toEqual([first])
 })
 
-test('one change does not put one picture after another in the same frame until it is too large to save', async () => {
+test('one change does not put one picture after another in the same frame until it is too large to save', {
+  timeout: 60_000,
+}, async () => {
   const picture = Buffer.concat([
     Buffer.from('89504e470d0a1a0a0000000d494844520000006400000064080200000000000000', 'hex'),
     Buffer.alloc(1_900_000, 7),

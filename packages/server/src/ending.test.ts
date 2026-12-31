@@ -50,10 +50,12 @@ test('a change that is saved is answered, also when the server ends in the momen
   whenSaved = () => {
     closed ??= close().then(() => void order.push('closed'))
   }
-  const { status, said } = await asked(app, `/boards/${board}/edits`, adding('b_last')).finally(() =>
-    order.push('told'),
-  )
-  expect([status, said.revision]).toEqual([200, 1])
+  const reply = await app.request(`/v1/boards/${board}/edits`, {
+    ...{ method: 'POST', headers },
+    body: JSON.stringify(adding('b_last')),
+  })
+  order.push('told')
+  expect([reply.status, await reply.json()]).toMatchObject([200, { revision: 1 }])
   await closed
   expect(order).toEqual(['told', 'closed'])
   expect(await framesOn(board)).toEqual(['b_last'])
@@ -79,8 +81,12 @@ test('neither half a request nor an open line holds up the end, which comes once
     line = await app.request(`/api/boards/${board}/live`, { headers: { Cookie: ann.cookie, Origin: origin } }),
     reader = line.body?.getReader()
   expect((await reader?.read())?.done).toBe(false)
+  // A window goes on reading, so the line ends for it as one that is whole.
+  const read = (async () => {
+    while ((await reader?.read())?.done === false);
+  })()
   await Promise.all([close(), close()])
   await close()
   expect((await never).status).toBe(503)
-  while ((await reader?.read())?.done === false);
+  await read
 })

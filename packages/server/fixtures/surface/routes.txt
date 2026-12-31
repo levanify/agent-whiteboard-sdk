@@ -1148,7 +1148,7 @@ PUT /api/boards/:id/versions/:revision
     HEAD by nobody
   405 
     HEAD by an agent
-  400 {"jsonrpc":"2.0","error":{"code":-32600,"message":"Bad Request: the request body is not a valid JSON-RPC message"},"id":null}
+  406 {"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Not Acceptable: Client must accept both application/json and text/event-stream"}}
     POST by an agent
 
 /none

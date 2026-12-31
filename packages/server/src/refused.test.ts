@@ -169,6 +169,11 @@ test('what is JSON but not what was asked for is refused with the field that is 
   }).toMatchSnapshot()
 })
 
+test('a list is not taken for an object, also where every field may be left out', async () => {
+  const answers = await table([...withBody, ...together], (method, path) => page(method, path, '[]'))
+  expect(Object.keys(answers).filter((answer) => !answer.startsWith('400 '))).toEqual([])
+})
+
 test('a program is told every field that is wrong, and where it is', async () => {
   const ask = (path: string) => inWords(program('GET', `/v1/boards/:board?${path}`))
   expect({

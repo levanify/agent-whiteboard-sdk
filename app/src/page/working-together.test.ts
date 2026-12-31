@@ -1,8 +1,9 @@
 import { pretendPeople } from '@agent-access/client/testing'
 import type { RawEdit, Role } from '@agent-whiteboard/engine'
 import { LiveBoard } from '@agent-whiteboard/react'
-import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
+import { peopleOf } from '@agent-whiteboard/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { opened } from '../../../packages/server/src/opened.testing.ts'
 
 const origin = 'http://localhost:4400'
 const people = pretendPeople(peopleOf(origin)),
@@ -17,7 +18,7 @@ async function until<T>(look: () => T | undefined | false): Promise<T> {
   throw new Error(`Never happened: ${look}`)
 }
 
-let site: ReturnType<typeof createWhiteboard>
+let site: Awaited<ReturnType<typeof opened>>
 const closing: (() => void)[] = []
 /** The cookie of each person. Their pages reach the server under an address with their name. */
 const cookies = new Map<string, string>()
@@ -65,8 +66,8 @@ class Line {
     }
   }
 }
-beforeEach(() => {
-  site = createWhiteboard({ database: ':memory:', origin, people })
+beforeEach(async () => {
+  site = await opened({ origin, people })
   vi.stubGlobal('fetch', reach)
   vi.stubGlobal('EventSource', Line)
 })

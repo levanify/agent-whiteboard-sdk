@@ -68,7 +68,7 @@
           "level": "error",
           "options": {
             "paths": {
-              "node:sqlite": "Only store.ts opens the database. Take a Store and use all, each, one, run and together.",
+              "node:sqlite": "All data is in Postgres. Take a Database of @agent-kit/database and use all, one, run and transaction.",
               "react": {
                 "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
                 "message": "Load data through app/src/page/resource.ts, and act in the event that asks for it."
@@ -90,7 +90,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/server/src/store.ts", "packages/server/src/*.test.ts"],
+      "includes": ["packages/server/src/*.test.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -157,7 +157,7 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "node:sqlite": "Only store.ts opens the database. Take a Store and use all, each, one, run and together.",
+                  "node:sqlite": "All data is in Postgres. Take a Database of @agent-kit/database and use all, one, run and transaction.",
                   "react": {
                     "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
                     "message": "Load data through app/src/page/resource.ts, and act in the event that asks for it."

@@ -17,7 +17,7 @@ import {
   scene,
 } from '@agent-whiteboard/engine'
 import type { z } from 'zod'
-import type { Boards } from './boards.ts'
+import type { About, Boards } from './boards.ts'
 import type { Crowd } from './crowd.ts'
 import type { Area } from './looks.ts'
 import type { Meetings } from './meetings.ts'
@@ -74,6 +74,11 @@ export class Rooms {
   readonly #meetings: Meetings
   readonly #crowd: Crowd
   readonly #checking: ReturnType<typeof setInterval>
+  #isChecking = false
+  /** The boards that somebody has open, so that what is sent all the time needs no look at the database. */
+  readonly #rooms = new Map<string, About>()
+  /** Who has yet to hear of news about the timer, the vote and the private notes. Undefined stands for everybody. */
+  readonly #meetingNews = new Map<string, Set<string | undefined>>()
   /** The members that each board was last told of. */
   readonly #told = new Map<string, string>()
   readonly #guests = new Map<string, Guest>()
@@ -85,7 +90,15 @@ export class Rooms {
     this.#boards = boards
     this.#meetings = meetings
     this.#crowd = crowd
-    this.#checking = setInterval(() => void this.check(), checkEvery)
+    this.#checking = setInterval(() => {
+      if (this.#isChecking) return
+      this.#isChecking = true
+      void this.check()
+        .catch(report)
+        .finally(() => {
+          this.#isChecking = false
+        })
+    }, checkEvery)
     this.#checking.unref()
     boards.listen((board, happened) => {
       switch (happened.kind) {
@@ -94,21 +107,25 @@ export class Rooms {
           for (const [key, agent] of this.#agents) if (agent.board === board) this.#forgetAgent(key)
           break
         case 'changed':
+          this.#know(board, { revision: happened.change.revision })
           for (const guest of this.#on(board)) this.#deliver(guest, happened)
-          if (happened.change.via === 'agent') this.#agentChanged(board, happened.change)
+          if (happened.change.via === 'agent') void this.#agentChanged(board, happened.change).catch(report)
           break
         case 'renamed':
+          this.#know(board, { title: happened.title })
           for (const guest of this.#on(board)) if (this.#may(guest)) this.#sendBoard(guest)
           break
         case 'shared':
+          this.#know(board, { shares: happened.shares })
           for (const guest of this.#on(board)) this.#may(guest)
-          void this.#checkMembers(board).catch(report)
+          void this.#checkBoard(board).catch(report)
       }
     })
-    meetings.listen((board, only) => {
-      for (const guest of this.#on(board))
-        if (only === undefined || guest.here.id === only) this.#deliver(guest, this.#meetingFor(guest))
-    })
+    meetings.listen((board, only) => this.#tellMeeting(board, only))
+  }
+  #know(board: string, news: Partial<About>): void {
+    const room = this.#rooms.get(board)
+    if (room !== undefined) this.#rooms.set(board, { ...room, ...news })
   }
   readonly close = (): void => {
     clearTimeout(this.#sending)
@@ -119,33 +136,38 @@ export class Rooms {
     }
     this.#guests.clear()
     this.#agents.clear()
+    this.#rooms.clear()
   }
 
-  /** Sends how things are now, then everything that follows. The caller reads earlier changes from the board. */
-  join(who: Who, actor: Actor, board: string, send: Guest['send']): Seat {
-    const role = this.#boards.access(actor, board)
-    if (isRefusal(role)) {
-      send({ kind: 'closed', why: 'no_access' })
-      return { leave: () => undefined }
-    }
-    const { id, name } = actor.person
-    if ([...this.#guests.values()].filter((guest) => guest.here.id === id).length >= mostWindows) {
-      send({ kind: 'closed', why: 'too_many_windows' })
-      return { leave: () => undefined }
-    }
-    const connection = newId('c_'),
-      guest: Guest = { board, who, actor, role, here: { id, name, via: 'web', connection, here: {} }, send }
-    this.#guests.set(connection, guest)
-    send({ kind: 'joined', connection })
-    this.#sendBoard(guest)
-    send(this.#meetingFor(guest))
-    this.#tellMembers(board)
-    this.#tellWho(board)
-    return {
-      leave: () => {
-        if (this.#guests.delete(connection)) this.#tellWho(board)
-      },
-    }
+  /**
+   * Sends how things are now, then everything that follows. The caller reads earlier changes from the board. All in one
+   * turn of the board, so that nothing happens between what is read here and the first thing that is heard.
+   */
+  join(who: Who, actor: Actor, board: string, send: Guest['send']): Promise<Seat> {
+    return this.#boards.turn(board, async () => {
+      const about = await this.#boards.about(board),
+        meeting = await this.#meetings.readForAll(board),
+        role = this.#boards.roleIn(about, actor, board)
+      if (isRefusal(role) || about === undefined) {
+        send({ kind: 'closed', why: 'no_access' })
+        return { leave: () => undefined }
+      }
+      const { id, name } = actor.person
+      if ([...this.#guests.values()].filter((guest) => guest.here.id === id).length >= mostWindows) {
+        send({ kind: 'closed', why: 'too_many_windows' })
+        return { leave: () => undefined }
+      }
+      const connection = newId('c_'),
+        guest: Guest = { board, who, actor, role, here: { id, name, via: 'web', connection, here: {} }, send }
+      this.#rooms.set(board, about)
+      this.#guests.set(connection, guest)
+      send({ kind: 'joined', connection })
+      this.#sendBoard(guest)
+      send({ kind: 'meeting', meeting: meeting(id) })
+      this.#tellMembers(board)
+      this.#tellWho(board)
+      return { leave: () => this.#left(guest) }
+    })
   }
   /** Asks again who everybody is, and ends the line of whoever has signed out or lost the board. */
   async check(): Promise<void> {
@@ -159,19 +181,36 @@ export class Rooms {
       }),
     )
     const boards = new Set([...this.#guests.values(), ...this.#agents.values()].map(({ board }) => board))
-    await Promise.all([...boards].map((board) => this.#checkMembers(board).catch(report)))
+    await Promise.all([...boards].map((board) => this.#checkBoard(board).catch(report)))
   }
-  async #checkMembers(board: string): Promise<void> {
+  async #checkBoard(board: string): Promise<void> {
     await this.#crowd.load(board)
-    const there = new Set(this.#boards.members(board).map(({ id }) => id))
-    for (const [key, agent] of this.#agents)
-      if (agent.board === board && !there.has(agent.here.id)) this.#forgetAgent(key)
-    const before = this.#told.get(board)
-    this.#tellMembers(board)
-    if (before === this.#told.get(board)) return
-    // The private notes of somebody who may no longer add notes go with them, and come back with them.
-    if (this.#meetings.read(board).round !== null)
-      for (const guest of this.#on(board)) this.#deliver(guest, this.#meetingFor(guest))
+    await this.#boards.turn(board, async () => {
+      const about = await this.#boards.about(board),
+        room = this.#rooms.get(board)
+      // This server does all the work. While a new version takes over there can be two, and one hears of the other here.
+      const missed =
+        room !== undefined && about !== undefined && about.revision > room.revision
+          ? await this.#boards.changeAfter(board, about.revision - 1)
+          : undefined
+      if (about === undefined) {
+        for (const guest of this.#on(board)) this.#end(guest, 'deleted')
+        return
+      }
+      if (this.#on(board).length > 0) this.#rooms.set(board, about)
+      for (const guest of this.#on(board)) {
+        if (this.#may(guest) && room?.title !== about.title) this.#sendBoard(guest)
+        if (missed !== undefined) this.#deliver(guest, { kind: 'changed', change: missed })
+      }
+      const members = this.#crowd.known(board, about.shares),
+        there = new Set(members.map(({ id }) => id))
+      for (const [key, agent] of this.#agents)
+        if (agent.board === board && !there.has(agent.here.id)) this.#forgetAgent(key)
+      const before = this.#told.get(board)
+      this.#tellMembers(board)
+      // The private notes of somebody who may no longer add notes go with them, and come back with them.
+      if (before !== this.#told.get(board)) this.#tellMeeting(board)
+    })
   }
   /** Ends all lines of a browser that signs out. */
   signedOut(session: string): void {
@@ -194,8 +233,8 @@ export class Rooms {
     return undefined
   }
   /** Asks everybody else to look at what this window shows. Each of them decides. */
-  gather(actor: Actor, board: string, connection: string): Refusal | undefined {
-    const may = this.#boards.access(actor, board, meetingNeeds.run)
+  async gather(actor: Actor, board: string, connection: string): Promise<Refusal | undefined> {
+    const may = await this.#boards.access(actor, board, meetingNeeds.run)
     if (isRefusal(may)) return may
     const guest = this.#speaker(actor, board, connection, costs.gather)
     if (isRefusal(guest)) return guest
@@ -204,12 +243,12 @@ export class Rooms {
     return undefined
   }
   /** An agent has no window. Its name is shown at the place, so that people see whose reaction it is. Gives who saw it. */
-  agentReacts(
+  async agentReacts(
     actor: Actor,
     board: string,
     { emoji, at }: Omit<z.output<typeof SentReaction>, 'connection'>,
-  ): readonly string[] | Refusal {
-    const may = this.#boards.access(actor, board)
+  ): Promise<readonly string[] | Refusal> {
+    const may = await this.#boards.access(actor, board)
     if (isRefusal(may)) return may
     const no = this.#spend(`${actor.person.id} ${actor.shownAs}`, costs.reaction)
     if (no !== undefined) return no
@@ -217,8 +256,8 @@ export class Rooms {
     return this.#fromAgent(board, { kind: 'reacted', reacted: { connection, emoji, at } })
   }
   /** Asks everybody, its own person too, to look at a part of the board. Gives who was asked. */
-  agentGathers(actor: Actor, board: string, { x, y, width, height }: Area): readonly string[] | Refusal {
-    const may = this.#boards.access(actor, board, meetingNeeds.run)
+  async agentGathers(actor: Actor, board: string, { x, y, width, height }: Area): Promise<readonly string[] | Refusal> {
+    const may = await this.#boards.access(actor, board, meetingNeeds.run)
     if (isRefusal(may)) return may
     const no = this.#spend(`${actor.person.id} ${actor.shownAs}`, costs.gather)
     if (no !== undefined) return no
@@ -267,11 +306,11 @@ export class Rooms {
     this.#tellWho(board)
     return connection
   }
-  #agentChanged(board: string, { by, byName, recorded }: Change): void {
+  async #agentChanged(board: string, { by, byName, recorded }: Change): Promise<void> {
     const touched = new Set(
       recorded.touched.flatMap((touch) => ('writes' in touch ? [touch.writes.split('/')[0]] : [])),
     )
-    const { reader } = this.#boards.read(board),
+    const { reader } = await this.#boards.read(board),
       all = scene(reader),
       frames = all.filter((frame) => touched.has(frame.id)),
       edges = [...reader.edges.values()].filter((edge) => touched.has(edge.id)),
@@ -323,7 +362,7 @@ export class Rooms {
   }
   /** Asked before anything is sent, so a line that should have ended carries nothing more. */
   #may(guest: Guest): boolean {
-    const role = this.#boards.access(guest.actor, guest.board)
+    const role = this.#boards.roleIn(this.#rooms.get(guest.board), guest.actor, guest.board)
     if (isRefusal(role)) {
       this.#end(guest, 'no_access')
       return false
@@ -335,25 +374,52 @@ export class Rooms {
     return true
   }
   #sendBoard(guest: Guest): void {
-    guest.send({ kind: 'board', title: this.#boards.about(guest.board).title, role: guest.role })
+    guest.send({ kind: 'board', title: this.#rooms.get(guest.board)?.title ?? '', role: guest.role })
   }
   #deliver(guest: Guest, event: LiveEvent): void {
     if (this.#may(guest)) guest.send(event)
   }
   #end(guest: Guest, why: Why): void {
-    if (!this.#guests.delete(guest.here.connection)) return
-    guest.send({ kind: 'closed', why })
-    if (this.#on(guest.board).length === 0) this.#told.delete(guest.board)
-    this.#tellWho(guest.board)
+    if (this.#left(guest)) guest.send({ kind: 'closed', why })
+  }
+  #left({ board, here }: Guest): boolean {
+    if (!this.#guests.delete(here.connection)) return false
+    if (this.#on(board).length === 0) {
+      this.#told.delete(board)
+      this.#rooms.delete(board)
+    }
+    this.#tellWho(board)
+    return true
   }
 
-  #meetingFor(guest: Guest): LiveEvent {
-    return { kind: 'meeting', meeting: this.#meetings.read(guest.board, guest.here.id) }
+  /** News that comes before it is told joins it, however many people write notes at once. */
+  #tellMeeting(board: string, only?: string): void {
+    const waiting = this.#meetingNews.get(board)
+    if (waiting !== undefined) {
+      waiting.add(only)
+      return
+    }
+    const people = new Set([only])
+    this.#meetingNews.set(board, people)
+    const tell = async () => {
+      this.#meetingNews.delete(board)
+      if (this.#on(board).length === 0) return
+      const meeting = await this.#meetings.readForAll(board)
+      for (const guest of this.#on(board))
+        if (people.has(undefined) || people.has(guest.here.id))
+          this.#deliver(guest, { kind: 'meeting', meeting: meeting(guest.here.id) })
+    }
+    this.#boards.turn(board, tell).catch((error: unknown) => {
+      // The next look at who is here tells it.
+      this.#told.delete(board)
+      report(error)
+    })
   }
   #tellMembers(board: string): void {
-    const guests = this.#on(board)
-    if (guests.length === 0) return
-    const all = this.#boards.members(board),
+    const guests = this.#on(board),
+      room = this.#rooms.get(board)
+    if (room === undefined) return
+    const all = this.#crowd.known(board, room.shares),
       members: readonly Member[] = all.map(({ id, name }) => ({ id, name }))
     this.#told.set(board, JSON.stringify(all))
     for (const guest of guests) this.#deliver(guest, { kind: 'members', members })
@@ -385,7 +451,7 @@ export class Rooms {
   }
 }
 
-const report = (error: unknown): void => console.error('Asking who can open a board failed:', error)
+const report = (error: unknown): void => console.error('Telling the people on a board what is new failed:', error)
 
 /** Puts an event in line for a reader who may be slow. Newer places replace older ones, and the end leaves nothing. */
 export function queued(

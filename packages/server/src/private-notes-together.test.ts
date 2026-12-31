@@ -1,16 +1,15 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { AccessError, hostApp, signHostPerson } from '@agent-access/client'
 import { board as boardType, type Role } from '@agent-whiteboard/engine'
 import { expect, test, vi } from 'vitest'
-import { createWhiteboard, peopleOf } from './index.ts'
+import { peopleOf } from './index.ts'
+import { lastingDatabase, opened } from './opened.testing.ts'
 import {
   agentOf,
   allThat,
   Browser,
   batch,
   box,
+  closing,
   type Line,
   labelsOn,
   noteOf,
@@ -145,9 +144,9 @@ test('whoever loses access takes their private notes along, and whoever only lea
   expect(JSON.stringify(line.heard)).not.toContain('Kiwi')
 })
 test('no note is lost when Agent Access cannot say whether its writer may still write', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'private-')),
-    file = join(folder, 'boards.db'),
-    first = createWhiteboard({ database: file, origin, people: staff.people }),
+  const { url: file, remove } = await lastingDatabase()
+  closing.push(remove)
+  const first = await opened({ database: file, origin, people: staff.people }),
     ann = new Browser(first.app),
     ben = new Browser(first.app, staff.join('Ben'))
   const { id: board } = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body,
@@ -164,7 +163,7 @@ test('no note is lost when Agent Access cannot say whether its writer may still 
       isAway && name === 'members'
         ? Promise.reject(new AccessError('upstream', 'Nobody there'))
         : people.call(name, asked),
-    second = createWhiteboard({ database: file, origin, people: { ...people, call } }),
+    second = await opened({ database: file, origin, people: { ...people, call } }),
     again = new Browser(second.app, ann.who)
   const refused = await again.send('POST', `${path}/round/${round}/reveal`)
   expect([refused.status, refused.body]).toEqual([
@@ -176,7 +175,6 @@ test('no note is lost when Agent Access cannot say whether its writer may still 
   expect((await again.send('POST', `${path}/round/${round}/reveal`)).status).toBe(200)
   expect(await labelsOn(again, path)).toEqual(['Pear', 'Plum'])
   await second.close()
-  rmSync(folder, { recursive: true })
 })
 test('a note that the reveal leaves out stays with its writer, and is back when they are let in again', async () => {
   const here = await room('editor'),
@@ -206,7 +204,7 @@ test.each([
 ] as const)('in an app that names nobody who is away, the notes of somebody who left %s', async (_, role, labels) => {
   const secret = 's'.repeat(40),
     people = hostApp({ ...peopleOf(origin), secret, signInUrl: `${origin}/app` }),
-    { app, close } = createWhiteboard({ database: ':memory:', origin, people })
+    { app, close } = await opened({ origin, people })
   const enter = async (name: string) => {
     const who = { id: name, name, organizations: [{ id: 'acme', name: 'Acme' }] },
       token = await signHostPerson(secret, origin, who, { seconds: 3_000 }),
@@ -229,9 +227,9 @@ test.each([
   await close()
 })
 test('private notes are still there after a restart, and go along with no copy, export or deleted board', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'private-')),
-    file = join(folder, 'boards.db')
-  const first = createWhiteboard({ database: file, origin, people: staff.people })
+  const { url: file, remove } = await lastingDatabase()
+  closing.push(remove)
+  const first = await opened({ database: file, origin, people: staff.people })
   const ann = new Browser(first.app)
   const { id: board } = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body,
     path = `/api/boards/${board}`,
@@ -239,7 +237,7 @@ test('private notes are still there after a restart, and go along with no copy, 
   await ann.send('POST', `${path}/private-note`, noteOf(round, 'b_ann', 'Pear'))
   await first.close()
 
-  const again = new Browser(start(file), ann.who)
+  const again = new Browser(await start(file), ann.who)
   const line = await again.open(board)
   expect(line.meeting.round).toMatchObject({ id: round, byName: 'Ann Lee', notes: [{ whose: 'mine', words: 'Pear' }] })
   const copy = (await again.send('POST', `${path}/duplicate`, { title: 'Copy' })).body.id
@@ -254,7 +252,6 @@ test('private notes are still there after a restart, and go along with no copy, 
   expect((await again.open(board)).meeting.round?.notes).toHaveLength(1)
   expect((await again.send('POST', `${path}/round/${round}/reveal`)).status).toBe(200)
   expect(await labelsOn(again, path)).toEqual(['Pear'])
-  rmSync(folder, { recursive: true })
 })
 test('there is an end to how many private notes there are and how long they get', async () => {
   const here = await room('editor'),

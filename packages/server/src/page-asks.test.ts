@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { afterAll, expect, test } from 'vitest'
 import { crew, said } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 const origin = 'http://localhost:3000',
   { people, share, join } = crew(origin),
-  { app, close } = createWhiteboard({ database: ':memory:', origin, people })
+  { app, close } = await opened({ origin, people })
 afterAll(close)
 
 test('an owner sees with whom a board is shared, and no longer whoever was taken off it', async () => {

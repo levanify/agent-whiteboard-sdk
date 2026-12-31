@@ -1,10 +1,11 @@
 import { pretendPeople } from '@agent-access/client/testing'
 import { Keep, LiveBoard } from '@agent-whiteboard/react'
-import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
+import { peopleOf } from '@agent-whiteboard/server'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { opened } from '../../../packages/server/src/opened.testing.ts'
 
 export const origin = 'http://localhost:4400'
-export let whiteboard: ReturnType<typeof createWhiteboard>
+export let whiteboard: Awaited<ReturnType<typeof opened>>
 export const people = pretendPeople(peopleOf(origin)),
   studio = people.organization('Studio')
 /** How things are in this browser and on the way to the server. Each test sets what it needs. */
@@ -130,7 +131,7 @@ beforeEach(async () => {
   now.isOnline = true
   now.losesAnswers = false
   now.fromServer = (text) => text
-  whiteboard = createWhiteboard({ database: ':memory:', origin, people })
+  whiteboard = await opened({ origin, people })
   vi.stubGlobal('fetch', request)
   vi.stubGlobal('EventSource', Line)
   signIn('ann')

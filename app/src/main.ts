@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { dirname, resolve } from 'node:path'
 import { readPeople } from '@agent-access/client'
+import { bucketFrom } from '@agent-kit/database'
 import { embedOrigins } from '@agent-whiteboard/engine'
 import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
 import { getRequestListener } from '@hono/node-server'
@@ -13,20 +14,28 @@ const isDev = process.argv.includes('--dev'),
 const port = Number(process.env['PORT'] ?? 4400),
   host = process.env['HOST'] ?? '127.0.0.1',
   origin = process.env['ORIGIN'] ?? `http://localhost:${port}`,
-  database = resolve(process.env['DATABASE'] ?? resolve(root, '../.local/whiteboard.db'))
+  // For the database that is built in. With DATABASE_URL, boards are on a server instead.
+  local = resolve(process.env['DATABASE'] ?? resolve(root, '../.local/whiteboard.db'))
+const pool = process.env['DATABASE_POOL'] ? Number(process.env['DATABASE_POOL']) : undefined
+if (pool !== undefined && !(Number.isInteger(pool) && pool > 0))
+  throw new Error('DATABASE_POOL is how many connections to the database there can be at once, such as 5')
 
-mkdirSync(dirname(database), { recursive: true })
 const isAlone = !['AGENT_ACCESS_URL', 'HOST_APP_URL', 'OWNER_KEY'].some((name) => process.env[name])
 /** On your own computer it starts without any setting. The key is made once, and is beside the boards. */
 function localKey(): string | undefined {
   if (!isAlone || !['127.0.0.1', 'localhost', '::1'].includes(host)) return undefined
-  const file = resolve(dirname(database), 'owner-key')
+  const file = resolve(dirname(local), 'owner-key')
+  mkdirSync(dirname(local), { recursive: true })
   if (!existsSync(file)) writeFileSync(file, `${randomBytes(18).toString('base64url')}\n`, { mode: 0o600 })
   return readFileSync(file, 'utf8').trim()
 }
 const key = localKey(),
   people = readPeople(key === undefined ? process.env : { ...process.env, OWNER_KEY: key }, peopleOf(origin))
-const { app, close } = createWhiteboard({ database, origin, people })
+const { app, close } = await createWhiteboard({
+  ...{ origin, people, pool, bucket: bucketFrom(process.env) },
+  database: process.env['DATABASE_URL'] || local,
+  sqliteFile: process.env['SQLITE_FILE'] || undefined,
+})
 
 /** Fonts are shaped with WebAssembly, pictures on a board are data addresses, and links can show live from a few sites. */
 const policy = `default-src 'none'; frame-src ${embedOrigins.join(' ')}; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`

@@ -1,10 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { RawEdit } from '@agent-whiteboard/engine'
 import { expect, test } from 'vitest'
 import { Browser, box, Copy, closing, origin, shared, staff, start } from './bench.testing.ts'
-import { createWhiteboard } from './index.ts'
+import { lastingDatabase, opened } from './opened.testing.ts'
 
 test('somebody outside gets a board by their address, sees only that one, and loses it again', async () => {
   const { app, ann, bob, board } = await shared()
@@ -236,10 +233,9 @@ test('a page at another address cannot act with the cookie', async () => {
 })
 
 test('boards survive a restart, and an earlier version can be brought back and undone', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'whiteboard-')),
-    file = join(folder, 'boards.db')
+  const { url: file, remove } = await lastingDatabase()
   try {
-    const before = createWhiteboard({ database: file, origin, people: staff.people })
+    const before = await opened({ database: file, origin, people: staff.people })
     const ann = new Browser(before.app).signIn('ann')
     const board = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
     const copy = await Copy.open(ann, board)
@@ -248,7 +244,7 @@ test('boards survive a restart, and an earlier version can be brought back and u
     for (let x = 1; x <= 60; x++) await copy.edit({ edit: 'moveFrame', id: frame.id, x, y: 0 })
     await before.close()
 
-    const again = new Browser(start(file).app)
+    const again = new Browser((await start(file)).app)
     again.cookie = ann.cookie
     const at = async () => (await Copy.open(again, board)).frames.map((one) => one.x)
     expect(await at()).toEqual([60])
@@ -262,8 +258,8 @@ test('boards survive a restart, and an earlier version can be brought back and u
     await restore(62)
     expect(await at()).toEqual([10])
   } finally {
-    for (const close of closing.splice(0)) close()
-    rmSync(folder, { recursive: true })
+    for (const close of closing.splice(0).reverse()) await close()
+    await remove()
   }
 })
 

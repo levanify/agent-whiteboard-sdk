@@ -9,21 +9,21 @@ import {
 } from '@agent-whiteboard/engine'
 import { afterEach, expect, vi } from 'vitest'
 import { crew, type Reply, said } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 export const origin = 'http://localhost:4400'
-export const closing: (() => void)[] = []
-afterEach(() => {
+export const closing: (() => unknown)[] = []
+afterEach(async () => {
   vi.useRealTimers()
-  for (const close of closing.splice(0)) close()
+  for (const close of closing.splice(0).reverse()) await close()
 })
 export const staff = crew(origin)
-export function start(database = ':memory:') {
-  const { app, close } = createWhiteboard({ database, origin, people: staff.people, checkEvery: 50 })
+export async function start(database?: string) {
+  const { app, close } = await opened({ database, origin, people: staff.people, checkEvery: 50 })
   closing.push(close)
   return app
 }
-export type App = ReturnType<typeof start>
+export type App = Awaited<ReturnType<typeof start>>
 export type Of<Kind extends LiveEvent['kind']> = Extract<LiveEvent, { kind: Kind }>
 export const pause = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds))
 
@@ -103,7 +103,7 @@ export class Browser {
   }
 }
 export async function room(...roles: readonly Role[]) {
-  const app = start()
+  const app = await start()
   const ann = new Browser(app)
   const board: string = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
   const path = `/api/boards/${board}`

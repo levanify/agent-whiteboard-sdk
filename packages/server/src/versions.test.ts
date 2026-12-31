@@ -4,17 +4,17 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, expect, test } from 'vitest'
 import { crew, type Reply, type Said, said } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 const origin = 'http://localhost:4400'
-const closing: (() => void)[] = []
-afterEach(() => {
-  for (const close of closing.splice(0)) close()
+const closing: (() => unknown)[] = []
+afterEach(async () => {
+  for (const close of closing.splice(0).reverse()) await close()
 })
-type App = ReturnType<typeof createWhiteboard>['app']
+type App = Awaited<ReturnType<typeof opened>>['app']
 const staff = crew(origin)
-function start(database = ':memory:'): App {
-  const whiteboard = createWhiteboard({ database, origin, people: staff.people })
+async function start(database?: string): Promise<App> {
+  const whiteboard = await opened({ database, origin, people: staff.people })
   closing.push(whiteboard.close)
   return whiteboard.app
 }
@@ -75,7 +75,7 @@ async function drawn(app: App) {
 }
 
 test('an old version can be seen, named and compared, and restoring it can be undone', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, board, labels } = await drawn(app)
   const path = `/api/boards/${board}`
   expect(await labels(ann, 1)).toEqual(['Basket'])
@@ -98,7 +98,7 @@ test('an old version can be seen, named and compared, and restoring it can be un
 })
 
 test('a viewer looks at versions and copies them, but neither names nor restores one', async () => {
-  const app = start(),
+  const app = await start(),
     { board, labels, share } = await drawn(app)
   const vic = await share('vic', 'viewer'),
     path = `/api/boards/${board}`
@@ -112,7 +112,7 @@ test('a viewer looks at versions and copies them, but neither names nor restores
 })
 
 test('asking twice for the same restore changes the board once', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, board } = await drawn(app)
   const asked = { revision: 1, changeId: 'restore-1' }
   const first = await ann('POST', `/api/boards/${board}/restore`, asked),
@@ -121,7 +121,7 @@ test('asking twice for the same restore changes the board once', async () => {
 })
 
 test('history can be read for one agent', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, board } = await drawn(app)
   await ann('POST', `/api/boards/${board}/restore`, { revision: 1, changeId: 'restore-1' })
   const { authors } = (await ann('GET', `/api/boards/${board}/versions`)).body
@@ -135,7 +135,7 @@ test('history can be read for one agent', async () => {
 })
 
 test('an agent restores only what it has seen, and a read-only one not at all', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, agent, board, edit, labels } = await drawn(app)
   const path = `/v1/boards/${board}`
   const reader = agentOf(app, ann, 'Reader', false)
@@ -158,7 +158,7 @@ test('an agent restores only what it has seen, and a read-only one not at all', 
 })
 
 test('a new board can start from an old version', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, agent, board } = await drawn(app)
   const { id } = (await ann('POST', `/api/boards/${board}/duplicate`, { title: 'Again', revision: 1 })).body
   expect(JSON.parse((await ann('GET', `/api/boards/${id}`)).body.snapshot).frames).toMatchObject([{ label: 'Basket' }])
@@ -173,7 +173,7 @@ test('a new board can start from an old version', async () => {
 })
 
 test('search finds what is written on the boards a person can open, and nothing of others', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, agent, board, edit, stranger } = await drawn(app)
   const eve = stranger()
   expect((await ann('GET', '/api/search?text=GATEWAY')).body.found).toEqual([{ id: board, found: 'Payment gateway' }])
@@ -186,7 +186,7 @@ test('search finds what is written on the boards a person can open, and nothing 
 })
 
 test('stars and folders belong to one person and open nothing', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, board, stranger } = await drawn(app)
   const eve = stranger()
   const { id } = (await ann('POST', '/api/folders', { name: 'Work' })).body
@@ -205,7 +205,7 @@ test('stars and folders belong to one person and open nothing', async () => {
 })
 
 test('only a board in the trash can be deleted forever, by its owner and never by an agent', async () => {
-  const app = start(),
+  const app = await start(),
     { ann, agent, board, stranger } = await drawn(app)
   const eve = stranger()
   await ann('PUT', `/api/boards/${board}/versions/1`, { name: 'First' })
@@ -220,14 +220,14 @@ test('only a board in the trash can be deleted forever, by its owner and never b
   expect((await ann('POST', `/api/boards/${board}/bring-back`)).status).toBe(404)
 })
 
-test('a database from before Agent Access is refused, and stays as it is', () => {
+test('a database from before Agent Access is refused, and stays as it is', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'whiteboard-'))
   closing.push(() => rmSync(directory, { recursive: true }))
   const file = join(directory, 'old.db'),
     old = new DatabaseSync(file)
   old.exec('CREATE TABLE people (id TEXT PRIMARY KEY) STRICT; PRAGMA user_version = 6')
   old.close()
-  expect(() => start(file)).toThrow('from before version 0.3')
+  await expect(start(file)).rejects.toThrow('from before version 0.3')
   const same = new DatabaseSync(file)
   expect(same.prepare('SELECT name FROM sqlite_schema WHERE type = ?').all('table')).toMatchObject([{ name: 'people' }])
   same.close()

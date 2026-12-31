@@ -1,6 +1,7 @@
 import { pretendPeople } from '@agent-access/client/testing'
-import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
+import { peopleOf } from '@agent-whiteboard/server'
 import { afterEach, expect, test, vi } from 'vitest'
+import { opened } from '../../../packages/server/src/opened.testing.ts'
 import { fileOn } from './my-boards.ts'
 import { ask, list, made } from './server.ts'
 
@@ -10,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals())
 test('a board made while a folder is open is in that folder', async () => {
   const people = pretendPeople(peopleOf(origin)),
     { cookie } = people.person('Ada', people.organization('Studio')),
-    whiteboard = createWhiteboard({ database: ':memory:', origin, people })
+    whiteboard = await opened({ origin, people })
   vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
     return whiteboard.app.request(path, {
       ...init,

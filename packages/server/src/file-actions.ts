@@ -54,7 +54,7 @@ export const fileActions = [
       version: earlier,
     },
     async ({ boards, looks }, actor, { board, region, ids, size, version }) => {
-      const role = boards.access(actor, board)
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
       if (region !== undefined && ids !== undefined) return refuse('invalid', 'Give ids or a region, not both')
       const taken = boards.atItsTurn(actor, board, version)
@@ -77,7 +77,7 @@ export const fileActions = [
       ids: frameIds.optional().describe('Only findings about these frames'),
     },
     async ({ boards, looks }, actor, { board, region, ids }) => {
-      const role = boards.access(actor, board)
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
       const taken = boards.atItsTurn(actor, board)
       const found = await looks.check(actor.person.id, { board: taken.board, region, ids })
@@ -94,11 +94,12 @@ export const fileActions = [
       path: '/boards/:board/layout-plan',
     },
     { board, ...layoutInput.unwrap().shape },
-    ({ boards }, actor, { board, ...asked }) => {
-      const role = boards.access(actor, board)
+    async ({ boards }, actor, { board, ...asked }) => {
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
-      const { reader, revision } = boards.read(board),
-        plan = planLayout(reader, asked, boards.members(board))
+      const members = await boards.members(board),
+        { reader, revision } = await boards.read(board),
+        plan = planLayout(reader, asked, members)
       return isRefusal(plan) ? plan : { revision, ...plan }
     },
   ),
@@ -145,10 +146,10 @@ export const fileActions = [
       path: '/boards/:board/frames/:frame/picture',
     },
     { board, frame: z.string().describe('The ID of the frame that has the picture') },
-    ({ boards }, actor, { board, frame }) => {
-      const role = boards.access(actor, board)
+    async ({ boards }, actor, { board, frame }) => {
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
-      const { reader, revision } = boards.read(board),
+      const { reader, revision } = await boards.read(board),
         found = [...reader.frames.values()].find(({ id }) => id === frame)
       if (found === undefined) return refuse('deleted', `This board has no frame ${frame}`)
       if (found.artwork?.kind !== 'picture')
@@ -169,8 +170,8 @@ export const fileActions = [
       file: z.string().min(1).describe('The "text" that export_file gave'),
       title: title.optional().describe('Its name. Without one, the new board has the name in the file'),
     },
-    ({ boards, origin }, actor, { file, title }) => {
-      const made = openBoardFile(boards, actor, file, { title })
+    async ({ boards, origin }, actor, { file, title }) => {
+      const made = await openBoardFile(boards, actor, file, { title })
       return isRefusal(made) ? made : { board: made, revision: 0, address: `${origin}/#${made}` }
     },
   ),
@@ -240,7 +241,7 @@ export const fileActions = [
       changeId,
     },
     async ({ boards, looks, uploads }, actor, { board, revision, frame, changeId }) => {
-      const may = boards.access(actor, board, 'editor')
+      const may = await boards.access(actor, board, 'editor')
       if (isRefusal(may)) return may
       const sent = {
         changeId: changeId ?? newId(''),
@@ -248,13 +249,13 @@ export const fileActions = [
         asked: { hiddenPartOf: frame },
       }
       // Once it is gone there is nothing to cut, so ask first whether this request did that.
-      const before = boards.sentBefore(actor, board, sent)
+      const before = await boards.sentBefore(actor, board, sent)
       if (before !== undefined) return isRefusal(before) ? before : { revision: before.revision, change: before.id }
       const cut = await looks.cut(actor.person.id, { board: boards.atItsTurn(actor, board).board, frame })
       if (isRefusal(cut)) return cut
       const kept = uploads.add(actor.person.id, cut.bytes)
       if (isRefusal(kept)) return kept
-      const change = boards.edit(actor, board, {
+      const change = await boards.edit(actor, board, {
         ...sent,
         edits: [{ edit: 'replacePicture', id: frame, upload: kept.upload, alt: cut.alt }],
         baseRevision: revision,

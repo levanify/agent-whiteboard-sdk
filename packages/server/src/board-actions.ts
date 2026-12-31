@@ -37,19 +37,17 @@ export const boardActions = [
     async ({ boards, previews, shelf, origin }, actor, { text, folder, starred, after }) => {
       const hits =
         text === undefined ? undefined : new Map((await previews.search(actor, text)).map((hit) => [hit.id, hit]))
-      const kept = boards
-        .list(actor)
-        .filter(
-          (one) =>
-            hits?.has(one.id) !== false &&
-            (folder === undefined || one.folder === folder) &&
-            (starred === undefined || one.starred),
-        )
+      const kept = (await boards.list(actor)).filter(
+        (one) =>
+          hits?.has(one.id) !== false &&
+          (folder === undefined || one.folder === folder) &&
+          (starred === undefined || one.starred),
+      )
       const { shown, more } = page(kept, after)
       return {
         boards: shown.map((one) => ({ ...one, ...hits?.get(one.id), address: `${origin}/#${one.id}` })),
         ...more,
-        folders: shelf.folders(actor),
+        folders: await shelf.folders(actor),
       }
     },
   ),
@@ -63,8 +61,8 @@ export const boardActions = [
       path: '/boards',
     },
     { title },
-    ({ boards, origin }, actor, { title }) => {
-      const made = boards.create(actor, title)
+    async ({ boards, origin }, actor, { title }) => {
+      const made = await boards.create(actor, title)
       return isRefusal(made) ? made : { board: made, revision: 0, address: `${origin}/#${made}` }
     },
   ),
@@ -78,10 +76,10 @@ export const boardActions = [
       path: '/boards/:board/objects/:object',
     },
     { board, object: z.string().min(1).max(128) },
-    ({ boards }, actor, { board, object }) => {
-      const role = boards.access(actor, board)
+    async ({ boards }, actor, { board, object }) => {
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
-      const seen = boards.version(board, undefined)
+      const seen = await boards.version(board, undefined)
       if (isRefusal(seen)) return seen
       const { frames, connectors } = describeBoard(seen.reader, { ids: [object] })
       const item = [...frames, ...connectors].find((one) => one.id === object)
@@ -111,10 +109,11 @@ export const boardActions = [
       after: after.describe('How many frames to skip: "next" of the reply before'),
       version: earlier,
     },
-    ({ boards }, actor, { board, after, region, ids, text, tag, version }) => {
-      const role = boards.access(actor, board)
+    async ({ boards }, actor, { board, after, region, ids, text, tag, version }) => {
+      const about = await boards.about(board),
+        role = boards.roleIn(about, actor, board)
       if (isRefusal(role)) return role
-      const seen = boards.version(board, version)
+      const seen = await boards.version(board, version)
       if (isRefusal(seen)) return seen
       const { reader, revision } = seen
       const found = describeBoard(reader, {
@@ -134,11 +133,11 @@ export const boardActions = [
             })
       for (const { id } of connectors) shown.add(id)
       return {
-        title: boards.about(board).title,
+        title: about?.title ?? '',
         yourRole: role,
         mayEdit: actor.mayEdit && (role === 'editor' || role === 'owner'),
         revision,
-        people: boards.members(board).map(({ id, name }) => ({ id, name })),
+        people: boards.crowd.known(board, about?.shares ?? []).map(({ id, name }) => ({ id, name })),
         frames,
         ...(found.tags === undefined ? {} : { tags: found.tags }),
         ...(found.theme === undefined ? {} : { theme: found.theme }),
@@ -166,10 +165,10 @@ export const boardActions = [
       path: '/boards/:board/comments',
     },
     { board, which: z.enum(['open', 'resolved', 'all']).default('open') },
-    ({ boards }, actor, { board, which }) => {
-      const role = boards.access(actor, board)
+    async ({ boards }, actor, { board, which }) => {
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
-      const { reader, revision } = boards.read(board)
+      const { reader, revision } = await boards.read(board)
       return {
         revision,
         comments: discussionsOn(reader)
@@ -227,12 +226,17 @@ export const boardActions = [
       says: z.string().trim().min(1).max(300).describe('What you did, in a few words. People see it in the history'),
       changeId,
     },
-    ({ boards }, actor, { board, revision, edits, says, changeId }) => {
-      const may = boards.access(actor, board, 'commenter')
+    async ({ boards }, actor, { board, revision, edits, says, changeId }) => {
+      const may = await boards.access(actor, board, 'commenter')
       if (isRefusal(may)) return may
-      const change = boards.edit(actor, board, { changeId: changeId ?? newId(''), says, edits, baseRevision: revision })
+      const change = await boards.edit(actor, board, {
+        changeId: changeId ?? newId(''),
+        says,
+        edits,
+        baseRevision: revision,
+      })
       if (isRefusal(change)) return change
-      const { reader } = boards.read(board),
+      const { reader } = await boards.read(board),
         noResult = withoutResult([...touchedBy(change)].flatMap((id) => reader.frames.get(id as Frame['id']) ?? [])),
         leftOut = edits.flatMap(({ edit, source }) =>
           (edit === 'importDiagram' || edit === 'importFlow') && typeof source === 'string'
@@ -258,8 +262,12 @@ export const boardActions = [
       path: '/boards/:board/undo',
     },
     { board, change: z.string().describe('The ID of a change, h_...'), changeId },
-    ({ boards }, actor, { board, change, changeId }) => {
-      const undone = boards.undo(actor, board, { undoes: change, connection: 'agent', changeId: changeId ?? newId('') })
+    async ({ boards }, actor, { board, change, changeId }) => {
+      const undone = await boards.undo(actor, board, {
+        undoes: change,
+        connection: 'agent',
+        changeId: changeId ?? newId(''),
+      })
       return isRefusal(undone) ? undone : { revision: undone.revision, change: undone.id }
     },
   ),
@@ -282,9 +290,9 @@ export const boardActions = [
           'Only changes of one author: "by" and "byName" of a change. An agent is another author than its person',
         ),
     },
-    ({ boards }, actor, { board, before, author }) => {
-      const role = boards.access(actor, board)
-      return isRefusal(role) ? role : { changes: boards.history(board, { before, author }) }
+    async ({ boards }, actor, { board, before, author }) => {
+      const role = await boards.access(actor, board)
+      return isRefusal(role) ? role : { changes: await boards.history(board, { before, author }) }
     },
   ),
   action(
@@ -296,7 +304,7 @@ export const boardActions = [
       path: '/boards/:board/title',
     },
     { board, title },
-    ({ boards }, actor, { board, title }) => boards.rename(actor, board, title) ?? { board, title },
+    async ({ boards }, actor, { board, title }) => (await boards.rename(actor, board, title)) ?? { board, title },
   ),
   action(
     {
@@ -311,8 +319,8 @@ export const boardActions = [
       title,
       version: revision.optional().describe('The revision to copy. Leave it out for the board as it is'),
     },
-    ({ boards, origin }, actor, { board, title, version }) => {
-      const made = boards.duplicate(actor, board, title, version)
+    async ({ boards, origin }, actor, { board, title, version }) => {
+      const made = await boards.duplicate(actor, board, title, version)
       return isRefusal(made) ? made : { board: made, revision: 0, address: `${origin}/#${made}` }
     },
   ),

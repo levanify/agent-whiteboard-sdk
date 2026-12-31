@@ -1,8 +1,14 @@
-import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
+import { zstdCompressSync } from 'node:zlib'
+import type { SqliteSource } from '@agent-kit/database'
+import { inParts } from './changes.ts'
+import { cut } from './snapshots.ts'
 
 /** Databases from before version 0.3 had accounts of their own, and nobody in them is anybody here. */
 export const first = 7
-/** Each step runs once, in order. Add a step at the end; never change one that has been released. */
+/**
+ * How versions up to 0.7 made their SQLite file. These steps only bring such a file up to date before its data moves to
+ * Postgres. They are complete: a new column or table goes into `store.ts`.
+ */
 export const steps = [
   // People are known elsewhere. Here they are only ids. A board without an organization belongs to one person alone.
   `CREATE TABLE boards (id TEXT PRIMARY KEY, organization TEXT, title TEXT NOT NULL, revision INTEGER NOT NULL, snapshot BLOB NOT NULL, snapshot_at INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, deleted TEXT) STRICT;
@@ -32,49 +38,43 @@ export const steps = [
    ALTER TABLE drafts ADD COLUMN writer TEXT;`,
 ]
 
-type Row = Record<string, SQLOutputValue>
-export interface Store {
-  readonly all: (sql: string, ...values: readonly SQLInputValue[]) => readonly Row[]
-  /** One row at a time, for rows that are too large to hold all of them. */
-  readonly each: (sql: string, ...values: readonly SQLInputValue[]) => Iterable<Row>
-  readonly one: (sql: string, ...values: readonly SQLInputValue[]) => Row | undefined
-  /** Gives the number of rows that changed. */
-  readonly run: (sql: string, ...values: readonly SQLInputValue[]) => number
-  /** Everything in it happens, or nothing. */
-  readonly together: <T>(work: () => T) => T
-  readonly close: () => void
+/** Runs on a copy of the file. */
+const upgrade: NonNullable<SqliteSource['upgrade']> = (db) => {
+  const at = Number(db.prepare('PRAGMA user_version').get()?.['user_version'] ?? 0)
+  if (at > 0 && at < first)
+    throw new Error('This database is from before version 0.3, which knows people in another way. Use a new file')
+  const done = at === 0 ? 0 : at - first + 1
+  if (done > steps.length) throw new Error('This database was written by a newer version of Agent Whiteboard')
+  for (const step of steps.slice(done)) db.exec(step)
+  // Snapshots become files, and the order of private notes a number.
+  db.exec(`CREATE TABLE files (key TEXT PRIMARY KEY, size INTEGER NOT NULL, bytes BLOB NOT NULL);
+    CREATE TABLE snapshots (board TEXT PRIMARY KEY, revision INTEGER NOT NULL, parts INTEGER NOT NULL);
+    ALTER TABLE drafts ADD COLUMN number INTEGER;
+    UPDATE drafts SET number = rowid;`)
+  const file = db.prepare('INSERT INTO files VALUES (?, ?, ?)'),
+    snapshot = db.prepare('INSERT INTO snapshots VALUES (?, ?, ?)'),
+    contents = db.prepare('SELECT snapshot, snapshot_at FROM boards WHERE id = ?')
+  for (const { id } of db.prepare('SELECT id FROM boards').all()) {
+    const board = String(id),
+      row = contents.get(board),
+      revision = Number(row?.['snapshot_at'])
+    if (!(row?.['snapshot'] instanceof Uint8Array)) throw new Error('This board has no snapshot')
+    const parts = cut(zstdCompressSync(row['snapshot']))
+    for (const [at, part] of parts.entries()) file.run(`${board}/${revision}/${at}`, part.length, part)
+    snapshot.run(board, revision, parts.length)
+  }
+  db.exec('ALTER TABLE boards DROP COLUMN snapshot; ALTER TABLE boards DROP COLUMN snapshot_at')
 }
 
-export function openStore(path: string): Store {
-  const db = new DatabaseSync(path)
-  db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON')
-  const together = <T>(work: () => T): T => {
-    if (db.isTransaction) return work()
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const result = work()
-      db.exec('COMMIT')
-      return result
-    } catch (error) {
-      if (db.isTransaction) db.exec('ROLLBACK')
-      throw error
-    }
-  }
-  together(() => {
-    const at = Number(db.prepare('PRAGMA user_version').get()?.['user_version'] ?? 0)
-    if (at > 0 && at < first)
-      throw new Error('This database is from before version 0.3, which knows people in another way. Use a new file')
-    const done = at === 0 ? 0 : at - first + 1
-    if (done > steps.length) throw new Error('This database was written by a newer version of Agent Whiteboard')
-    for (const step of steps.slice(done)) db.exec(step)
-    db.exec(`PRAGMA user_version = ${first + steps.length - 1}`)
-  })
-  return {
-    all: (sql, ...values) => db.prepare(sql).all(...values),
-    each: (sql, ...values) => db.prepare(sql).iterate(...values),
-    one: (sql, ...values) => db.prepare(sql).get(...values),
-    run: (sql, ...values) => Number(db.prepare(sql).run(...values).changes),
-    together,
-    close: () => db.close(),
-  }
+/** How the file of an earlier version is taken over. */
+export const earlierVersions: SqliteSource = {
+  upgrade,
+  // Each after the ones it refers to.
+  tables: [
+    ...['files', 'boards', 'snapshots', 'shares', 'changes', 'board_outcomes', 'versions', 'previews'],
+    ...['timers', 'votes', 'ballots', 'rounds', 'drafts', 'templates', 'folders', 'filed', 'seen_comments'],
+  ],
+  convert: {
+    changes: ({ content, ...row }) => ({ ...row, ...inParts(JSON.parse(String(content))) }),
+  },
 }

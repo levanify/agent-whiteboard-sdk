@@ -10,15 +10,16 @@ export async function takeFile(
   board: string,
   asked: Asked,
 ): Promise<FileMade | Refusal> {
-  const role = boards.access(actor, board)
+  const about = await boards.about(board),
+    role = boards.roleIn(about, actor, board)
   if (isRefusal(role)) return role
   const isAll = asked.ids === undefined && asked.format !== 'csv',
-    hasPrivate = isAll && (meetings.notes.read(board)?.notes.length ?? 0) > 0
+    hasPrivate = isAll && ((await meetings.read(board)).round?.notes.length ?? 0) > 0
   const file = await looks.file(actor.person.id, {
     ...asked,
     board: boards.atItsTurn(actor, board).board,
-    title: boards.about(board).title,
-    ...(asked.format === 'texts' && { people: boards.members(board).map(({ id, name }) => ({ id, name })) }),
+    title: about?.title ?? '',
+    ...(asked.format === 'texts' && { people: (await boards.members(board)).map(({ id, name }) => ({ id, name })) }),
   })
   return isRefusal(file) || !hasPrivate
     ? file

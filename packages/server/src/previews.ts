@@ -1,59 +1,79 @@
 import { setImmediate } from 'node:timers/promises'
+import type { Sql } from '@agent-kit/database'
 import { isRefusal, preview, wordsOn } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
 import type { Actor } from './people.ts'
-import type { Store } from './store.ts'
 
 /**
  * A small picture and the words of each board, for the list and for search.
  * They are made when somebody asks and the board has changed since, so editing pays nothing for them.
  */
 export class Previews {
-  readonly #store: Store
+  readonly #db: Sql
   readonly #boards: Boards
-  constructor(store: Store, boards: Boards) {
-    this.#store = store
+  constructor(db: Sql, boards: Boards) {
+    this.#db = db
     this.#boards = boards
   }
-  #refresh(board: string, revision: number): void {
-    const made = this.#store.one('SELECT revision FROM previews WHERE board = ?', board)
-    if (made?.['revision'] === revision) return
-    const now = this.#boards.at(board, revision)
+  /** Two people can ask at once. Then it is made twice, and the newer one stays. */
+  async #make(board: string, revision: number): Promise<void> {
+    const now = await this.#boards.at(board, revision)
     if (isRefusal(now)) return
     const words = wordsOn(now.reader).join('\n')
-    this.#store.run(
-      'INSERT OR REPLACE INTO previews (board, revision, preview, words, searched) VALUES (?, ?, ?, ?, ?)',
-      board,
-      revision,
-      preview(now.reader),
-      words,
-      words.toLowerCase(),
+    // Nothing is kept of a board that was deleted forever meanwhile.
+    await this.#db.run(
+      `INSERT INTO previews (board, revision, preview, words, searched)
+       SELECT id, $2, $3, $4, $5 FROM boards WHERE id = $1 FOR KEY SHARE
+       ON CONFLICT (board) DO UPDATE SET revision = excluded.revision, preview = excluded.preview,
+         words = excluded.words, searched = excluded.searched
+       WHERE previews.revision < excluded.revision`,
+      [board, revision, preview(now.reader), words, words.toLowerCase()],
     )
   }
   /** Callers have checked access. */
-  preview(board: string): string {
-    this.#refresh(board, this.#boards.read(board).revision)
-    return String(this.#store.one('SELECT preview FROM previews WHERE board = ?', board)?.['preview'])
+  async preview(board: string, revision: number): Promise<string> {
+    const made = () =>
+      this.#db.one<{ preview: string }>('SELECT preview FROM previews WHERE board = $1 AND revision >= $2', [
+        ...[board, revision],
+      ])
+    const before = await made()
+    if (before !== undefined) return before.preview
+    await this.#make(board, revision)
+    return (await made())?.preview ?? ''
   }
   /** The boards of this person that have every word in their title or somewhere on them, and where. */
   async search(actor: Actor, text: string): Promise<readonly { readonly id: string; readonly found?: string }[]> {
     const terms = text.toLowerCase().split(/\s+/).filter(Boolean)
     if (terms.length === 0) return []
-    const result: { id: string; found?: string }[] = []
-    for (const { id, title, revision } of this.#boards.list(actor)) {
-      this.#refresh(id, revision)
-      const inTitle = terms.filter((term) => title.toLowerCase().includes(term)),
-        others = terms.filter((term) => !inTitle.includes(term))
-      if (others.length === 0) result.push({ id })
-      else {
-        const has = others.map(() => 'instr(searched, ?) > 0').join(' AND ')
-        const row = this.#store.one(`SELECT words FROM previews WHERE board = ? AND ${has}`, id, ...others)
-        if (row !== undefined) result.push({ id, found: bestLine(String(row['words']), others) })
+    const all = await this.#boards.list(actor),
+      made = await this.#db.all<{ board: string; revision: number }>(
+        'SELECT board, revision FROM previews WHERE board = ANY($1)',
+        [all.map(({ id }) => id)],
+      ),
+      revisions = new Map(made.map(({ board, revision }) => [board, revision]))
+    // The first search after an update reads every board. Others get their turn in between.
+    for (const { id, revision } of all)
+      if ((revisions.get(id) ?? -1) < revision) {
+        await this.#make(id, revision)
+        await setImmediate()
       }
-      // The first search after an update reads every board. Others get their turn in between.
-      await setImmediate()
-    }
-    return result
+    // What a title has need not be on the board as well.
+    const missing = new Map(
+        all.map(({ id, title }) => [id, terms.filter((term) => !title.toLowerCase().includes(term))]),
+      ),
+      asked = [...missing].flatMap(([id, others]) => others.map((term) => [id, term] as const))
+    const rows = await this.#db.all<{ board: string; words: string }>(
+        `SELECT p.board, p.words FROM previews p
+         JOIN unnest($1::text[], $2::text[]) AS asked (board, term) ON asked.board = p.board
+         GROUP BY p.board HAVING bool_and(strpos(p.searched, asked.term) > 0)`,
+        [asked.map(([id]) => id), asked.map(([, term]) => term)],
+      ),
+      words = new Map(rows.map((row) => [row.board, row.words]))
+    return [...missing].flatMap(([id, others]) => {
+      const found = words.get(id)
+      if (others.length === 0) return [{ id }]
+      return found === undefined ? [] : [{ id, found: bestLine(found, others) }]
+    })
   }
 }
 /** The text that has the most of the words, cut to what is around the first of them. */

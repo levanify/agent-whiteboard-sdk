@@ -25,6 +25,7 @@ import type { Rooms } from './live.ts'
 import type { Looks } from './looks.ts'
 import { handleMcp } from './mcp.ts'
 import type { Meetings } from './meetings.ts'
+import { notThere } from './open-boards.ts'
 import { type Actor, agentIn, agentOf, personOf } from './people.ts'
 import { fontAt } from './picture.ts'
 import type { Previews } from './previews.ts'
@@ -32,7 +33,7 @@ import { statusOf } from './refusals.ts'
 import type { SeenComments } from './seen-comments.ts'
 import type { Shelf } from './shelf.ts'
 import type { SavedTemplates } from './templates.ts'
-import { togetherFor } from './together.ts'
+import { hereFor, togetherFor } from './together.ts'
 import type { UploadShelf } from './uploads.ts'
 import type { Versions } from './versions.ts'
 
@@ -65,7 +66,8 @@ export function createApp(parts: Parts): Hono<Env> {
   const { people, crowd, boards, rooms, templates, shelf, seenComments, previews, versions, origin } = parts
   const app = new Hono<Env>()
   const secure = origin.startsWith('https:')
-  const answer = (c: Context, result: object | undefined | Refusal) =>
+  /** Never a promise, which would be answered as an empty object. */
+  const answer = (c: Context, result: Readonly<Record<string, unknown>> | undefined | Refusal) =>
     isRefusal(result)
       ? c.json({ refused: result.refused, message: result.message }, statusOf(result))
       : c.json(result ?? {})
@@ -185,52 +187,62 @@ export function createApp(parts: Parts): Hono<Env> {
   })
   app.get('/api/connecting', async (c) => c.json(await people.connecting(c.get('actor').identity)))
 
+  app.route('/api/boards/:id', hereFor(parts))
   // Whom one can mention is known elsewhere, and what follows cannot wait for it.
   app.use('/api/boards/:id/*', async (c, next) => {
     await crowd.load(c.req.param('id'))
     return next()
   })
 
-  app.get('/api/templates', (c) => c.json({ templates: templates.list(c.get('actor')) }))
-  app.get('/api/templates/:id', (c) => answer(c, templates.content(c.get('actor'), id(c))))
+  app.get('/api/templates', async (c) => c.json({ templates: await templates.list(c.get('actor')) }))
+  app.get('/api/templates/:id', async (c) => {
+    const content = await templates.content(c.get('actor'), id(c))
+    return answer(c, isRefusal(content) ? content : { ...content })
+  })
   app.post('/api/templates', async (c) => {
     const frames = z.array(z.string()).min(1).max(1_000)
     const asked = await body(c, z.object({ board: z.string(), frames, title }))
-    const kept = templates.save(c.get('actor'), asked.board, asked.frames, asked.title)
+    const kept = await templates.save(c.get('actor'), asked.board, asked.frames, asked.title)
     return answer(c, isRefusal(kept) ? kept : { id: kept })
   })
-  app.delete('/api/templates/:id', (c) => answer(c, templates.delete(c.get('actor'), id(c))))
+  app.delete('/api/templates/:id', async (c) => answer(c, await templates.delete(c.get('actor'), id(c))))
 
-  app.get('/api/boards', (c) => {
+  app.get('/api/boards', async (c) => {
     const actor = c.get('actor')
-    return c.json({ boards: boards.list(actor), deleted: boards.deleted(actor), folders: shelf.folders(actor) })
+    return c.json({
+      boards: await boards.list(actor),
+      deleted: await boards.deleted(actor),
+      folders: await shelf.folders(actor),
+    })
   })
   app.post('/api/boards', async (c) => {
     const asked = await body(c, z.object({ title, organization }))
-    const made = boards.create(c.get('actor'), asked.title, { organization: asked.organization })
+    const made = await boards.create(c.get('actor'), asked.title, { organization: asked.organization })
     return answer(c, isRefusal(made) ? made : { id: made })
   })
-  app.get('/api/boards/:id', (c) => {
-    const role = boards.access(c.get('actor'), id(c))
+  app.get('/api/boards/:id', async (c) => {
+    const about = await boards.about(id(c)),
+      role = boards.roleIn(about, c.get('actor'), id(c))
     if (isRefusal(role)) return answer(c, role)
-    const { revision, snapshot } = boards.read(id(c))
-    return c.json({ title: boards.about(id(c)).title, role, revision, snapshot: new TextDecoder().decode(snapshot()) })
+    const { revision, snapshot } = await boards.read(id(c))
+    return c.json({ title: about?.title, role, revision, snapshot: new TextDecoder().decode(snapshot()) })
   })
   app.patch('/api/boards/:id', async (c) =>
-    answer(c, boards.rename(c.get('actor'), id(c), (await body(c, z.object({ title }))).title)),
+    answer(c, await boards.rename(c.get('actor'), id(c), (await body(c, z.object({ title }))).title)),
   )
-  app.delete('/api/boards/:id', (c) => answer(c, boards.delete(c.get('actor'), id(c))))
-  app.post('/api/boards/:id/bring-back', (c) => answer(c, boards.bringBack(c.get('actor'), id(c))))
+  app.delete('/api/boards/:id', async (c) => answer(c, await boards.delete(c.get('actor'), id(c))))
+  app.post('/api/boards/:id/bring-back', async (c) => answer(c, await boards.bringBack(c.get('actor'), id(c))))
   app.post('/api/boards/:id/duplicate', async (c) => {
     const asked = await body(c, z.object({ title, revision: revision.optional() }))
-    const made = boards.duplicate(c.get('actor'), id(c), asked.title, asked.revision)
+    const made = await boards.duplicate(c.get('actor'), id(c), asked.title, asked.revision)
     return answer(c, isRefusal(made) ? made : { id: made })
   })
-  app.delete('/api/trash/:id', (c) => answer(c, boards.deleteForever(c.get('actor'), id(c))))
-  app.get('/api/boards/:id/preview.svg', (c) => {
-    const role = boards.access(c.get('actor'), id(c))
+  app.delete('/api/trash/:id', async (c) => answer(c, await boards.deleteForever(c.get('actor'), id(c))))
+  app.get('/api/boards/:id/preview.svg', async (c) => {
+    const about = await boards.about(id(c)),
+      role = boards.roleIn(about, c.get('actor'), id(c))
     if (isRefusal(role)) return answer(c, role)
-    return c.body(previews.preview(id(c)), 200, {
+    return c.body(await previews.preview(id(c), about?.revision ?? 0), 200, {
       'Content-Type': 'image/svg+xml',
       'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
     })
@@ -240,74 +252,78 @@ export function createApp(parts: Parts): Hono<Env> {
   )
   app.put('/api/boards/:id/filed', async (c) => {
     const asked = await body(c, z.object({ starred: z.boolean().optional(), folder: z.string().nullable().optional() }))
-    return answer(c, shelf.file(c.get('actor'), id(c), asked))
+    return answer(c, await shelf.file(c.get('actor'), id(c), asked))
   })
-  app.get('/api/boards/:id/seen-comments', (c) => answer(c, seenComments.mark(c.get('actor'), id(c))))
+  app.get('/api/boards/:id/seen-comments', async (c) => answer(c, await seenComments.mark(c.get('actor'), id(c))))
   app.put('/api/boards/:id/seen-comments', async (c) => {
     const { ids } = await body(c, z.object({ ids: z.array(z.string().max(200)).max(20_000) }))
-    return answer(c, seenComments.mark(c.get('actor'), id(c), ids))
+    return answer(c, await seenComments.mark(c.get('actor'), id(c), ids))
   })
   app.post('/api/folders', async (c) =>
-    answer(c, shelf.addFolder(c.get('actor'), (await body(c, z.object({ name }))).name)),
+    answer(c, await shelf.addFolder(c.get('actor'), (await body(c, z.object({ name }))).name)),
   )
   app.patch('/api/folders/:id', async (c) =>
-    answer(c, shelf.renameFolder(c.get('actor'), id(c), (await body(c, z.object({ name }))).name)),
+    answer(c, await shelf.renameFolder(c.get('actor'), id(c), (await body(c, z.object({ name }))).name)),
   )
-  app.delete('/api/folders/:id', (c) => answer(c, shelf.removeFolder(c.get('actor'), id(c))))
+  app.delete('/api/folders/:id', async (c) => answer(c, await shelf.removeFolder(c.get('actor'), id(c))))
 
   /** For `<agent-share>`. */
-  app.on(['GET', 'POST', 'DELETE'], '/api/boards/:id/sharing', (c) => {
+  app.on(['GET', 'POST', 'DELETE'], '/api/boards/:id/sharing', async (c) => {
     const sorry = (why: Refusal) => c.json({ error: { code: why.refused, message: why.message } }, statusOf(why))
     const { identity } = c.get('actor'),
-      role = boards.access(c.get('actor'), id(c))
-    if (isRefusal(role)) return sorry(role)
-    const { title, organization } = boards.about(id(c))
+      about = await boards.about(id(c)),
+      role = boards.roleIn(about, c.get('actor'), id(c))
+    if (isRefusal(role) || about === undefined) return sorry(isRefusal(role) ? role : notThere())
+    const { title, organization } = about
     if (organization === null)
       return sorry(refuse('not_allowed', 'This board belongs to nobody but you. Copy it into an organization to share'))
     return answerSharing(people, c.req.raw, identity, {
       ...{ name: title, url: `${origin}/#${id(c)}`, organization, publicly: false },
       roles: role === 'owner' ? roles : [],
-      list: async () => boards.shares(id(c)),
-      put: async (share) => boards.share(id(c), share),
-      remove: async (principal) => boards.unshare(id(c), principal),
+      list: async () => [...(await crowd.shares(id(c)))],
+      put: (share, check) => boards.share(id(c), share, check),
+      remove: (principal, check) => boards.unshare(id(c), principal, check),
     })
   })
 
   app.post('/api/boards/:id/changes', async (c) => {
-    const change = boards.change(c.get('actor'), id(c), await body(c, SentChange))
+    const change = await boards.change(c.get('actor'), id(c), await body(c, SentChange))
     return answer(c, isRefusal(change) ? change : { change })
   })
   app.post('/api/boards/:id/undo', async (c) => {
-    const change = boards.undo(c.get('actor'), id(c), await body(c, SentUndo))
+    const change = await boards.undo(c.get('actor'), id(c), await body(c, SentUndo))
     return answer(c, isRefusal(change) ? change : { change })
   })
-  app.get('/api/boards/:id/history', (c) => {
-    const role = boards.access(c.get('actor'), id(c)),
+  app.get('/api/boards/:id/history', async (c) => {
+    const role = await boards.access(c.get('actor'), id(c)),
       { before, by, byName } = c.req.query()
     if (isRefusal(role)) return answer(c, role)
     const author = by === undefined || byName === undefined ? undefined : { by, byName }
     return c.json({
-      changes: boards.history(id(c), { before: before === undefined ? undefined : revision.parse(before), author }),
+      changes: await boards.history(id(c), {
+        before: before === undefined ? undefined : revision.parse(before),
+        author,
+      }),
     })
   })
-  app.get('/api/boards/:id/versions', (c) => {
-    const role = boards.access(c.get('actor'), id(c))
+  app.get('/api/boards/:id/versions', async (c) => {
+    const role = await boards.access(c.get('actor'), id(c))
     if (isRefusal(role)) return answer(c, role)
-    return c.json({ versions: versions.list(id(c)), authors: versions.authors(id(c)) })
+    return c.json({ versions: await versions.list(id(c)), authors: await versions.authors(id(c)) })
   })
-  app.get('/api/boards/:id/versions/:revision', (c) => {
-    const role = boards.access(c.get('actor'), id(c))
+  app.get('/api/boards/:id/versions/:revision', async (c) => {
+    const role = await boards.access(c.get('actor'), id(c))
     if (isRefusal(role)) return answer(c, role)
-    const old = boards.at(id(c), revision.parse(c.req.param('revision')))
+    const old = await boards.at(id(c), revision.parse(c.req.param('revision')))
     return answer(c, isRefusal(old) ? old : { snapshot: new TextDecoder().decode(old.save()) })
   })
   app.put('/api/boards/:id/versions/:revision', async (c) => {
     const asked = await body(c, z.object({ name: z.string().trim().max(120) }))
-    return answer(c, versions.name(c.get('actor'), id(c), revision.parse(c.req.param('revision')), asked.name))
+    return answer(c, await versions.name(c.get('actor'), id(c), revision.parse(c.req.param('revision')), asked.name))
   })
   app.post('/api/boards/:id/restore', async (c) => {
     const asked = await body(c, z.object({ revision, changeId: z.string().min(8).max(100) }))
-    const change = boards.restore(c.get('actor'), id(c), asked)
+    const change = await boards.restore(c.get('actor'), id(c), asked)
     return answer(c, isRefusal(change) ? change : { change })
   })
   addFileRoutes(app, parts)
@@ -320,32 +336,19 @@ export function createApp(parts: Parts): Hono<Env> {
     c.header('X-Accel-Buffering', 'no')
     return streamSSE(c, async (stream) => {
       const line = new Line(after, (revision) => boards.changeAfter(board, revision))
-      let wake = (): void => undefined
       const now = async () => {
         const identity = await people.who(c.req.raw)
         return identity === null ? undefined : personOf(identity)
       }
-      const seat = rooms.join({ session: c.req.header('Cookie') ?? '', now }, actor, board, (event) => {
-        line.put(event)
-        wake()
-      })
-      stream.onAbort(() => {
-        seat.leave()
-        wake()
-      })
+      stream.onAbort(() => line.end())
+      const seat = await rooms.join({ session: c.req.header('Cookie') ?? '', now }, actor, board, (event) =>
+        line.put(event),
+      )
       try {
         while (!stream.aborted && !stream.closed) {
-          const event = line.next()
+          const event = await line.next(20_000)
           if (event === undefined) {
-            const isQuiet = await new Promise<boolean>((resolve) => {
-              const timer = setTimeout(() => resolve(true), 20_000)
-              wake = () => {
-                clearTimeout(timer)
-                resolve(false)
-              }
-            })
-            if (!isQuiet) continue
-            await stream.write(': still here\n\n')
+            if (!stream.aborted) await stream.write(': still here\n\n')
             continue
           }
           await stream.writeSSE({

@@ -5,7 +5,7 @@ import { afterAll, expect, test } from 'vitest'
 import { z } from 'zod'
 import { actions } from './actions.ts'
 import { crew } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 /** Why something has no equal on the other side. */
 interface Except {
@@ -129,8 +129,8 @@ const sources = new Map(
       .map((file) => [join(folder, file), read(join(folder, file))] as const),
   ),
 )
-const { app, close } = createWhiteboard({
-  ...{ database: ':memory:', origin: 'http://localhost:4400' },
+const { app, close } = await opened({
+  ...{ origin: 'http://localhost:4400' },
   people: crew('http://localhost:4400').people,
 })
 afterAll(close)

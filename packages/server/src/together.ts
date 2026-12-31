@@ -20,35 +20,52 @@ const board = (c: Context) => c.req.param('id') ?? ''
 const done = (c: Context, no: Refusal | undefined) =>
   isRefusal(no) ? c.json({ refused: no.refused, message: no.message }, statusOf(no)) : c.json({})
 
-/** What people do together on an open board. Each of these asks for access again, and none is a change of the board. */
-export function togetherFor({ rooms, meetings }: Parts): Hono<Env> {
-  const app = new Hono<Env>()
-  const post = <T extends z.ZodType>(
+const postsOf =
+  (app: Hono<Env>) =>
+  <T extends z.ZodType>(
     path: string,
     shape: T,
-    run: (actor: Env['Variables']['actor'], board: string, asked: z.output<T>) => Refusal | undefined,
+    run: (
+      actor: Env['Variables']['actor'],
+      board: string,
+      asked: z.output<T>,
+    ) => Refusal | undefined | Promise<Refusal | undefined>,
   ) =>
     app.post(path, async (c) => {
       const text = await c.req.text()
       if (text.length > longest) return done(c, refuse('too_large', 'Send less at a time'))
       const asked = shape.parse(JSON.parse(text))
-      return done(c, run(c.get('actor'), board(c), asked))
+      return done(c, await run(c.get('actor'), board(c), asked))
     })
+/** Where somebody is and what they react with. It comes many times a second, so nothing here asks the database. */
+export function hereFor({ rooms }: Parts): Hono<Env> {
+  const app = new Hono<Env>(),
+    post = postsOf(app)
   post('/here', SentHere, (actor, board, { connection, here }) => rooms.here(actor, board, connection, here))
   post('/react', SentReaction, (actor, board, asked) => rooms.react(actor, board, asked))
+  return app
+}
+/** What people do together on an open board. Each of these asks for access again, and none is a change of the board. */
+export function togetherFor({ rooms, meetings }: Parts): Hono<Env> {
+  const app = new Hono<Env>(),
+    post = postsOf(app)
   post('/gather', SentGather, (actor, board, { connection }) => rooms.gather(actor, board, connection))
   post('/timer', TimerStep, (actor, board, step) => meetings.timer(actor, board, step))
   post('/vote', VoteAsked, (actor, board, asked) => meetings.startVote(actor, board, asked))
   post('/ballot', Ballot, (actor, board, ballot) => meetings.cast(actor, board, ballot))
-  app.post('/vote/:vote/close', (c) => done(c, meetings.closeVote(c.get('actor'), board(c), c.req.param('vote'))))
-  app.delete('/vote/:vote', (c) => done(c, meetings.clearVote(c.get('actor'), board(c), c.req.param('vote'))))
-  app.post('/round', (c) => done(c, meetings.notes.start(c.get('actor'), board(c))))
-  app.post('/round/:round/reveal', (c) =>
-    done(c, meetings.notes.reveal(c.get('actor'), board(c), c.req.param('round'))),
+  app.post('/vote/:vote/close', async (c) =>
+    done(c, await meetings.closeVote(c.get('actor'), board(c), c.req.param('vote'))),
+  )
+  app.delete('/vote/:vote', async (c) =>
+    done(c, await meetings.clearVote(c.get('actor'), board(c), c.req.param('vote'))),
+  )
+  app.post('/round', async (c) => done(c, await meetings.notes.start(c.get('actor'), board(c))))
+  app.post('/round/:round/reveal', async (c) =>
+    done(c, await meetings.notes.reveal(c.get('actor'), board(c), c.req.param('round'))),
   )
   post('/private-note', SentPrivateNote, (actor, board, note) => meetings.notes.write(actor, board, note))
-  app.delete('/private-note/:note', (c) =>
-    done(c, meetings.notes.remove(c.get('actor'), board(c), c.req.param('note'))),
+  app.delete('/private-note/:note', async (c) =>
+    done(c, await meetings.notes.remove(c.get('actor'), board(c), c.req.param('note'))),
   )
   return app
 }

@@ -1,6 +1,6 @@
 import {
   board as boardType,
-  Change,
+  type Change,
   isRefusal,
   type LiveEvent,
   type RawEdit,
@@ -9,20 +9,17 @@ import {
 } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
 import type { z } from 'zod'
-import { Boards } from './boards.ts'
 import { agentFor, crew, said } from './crew.ts'
-import { Crowd } from './crowd.ts'
-import { createWhiteboard } from './index.ts'
 import { Line } from './line.ts'
 import { Looks } from './looks.ts'
-import { type Actor, personOf } from './people.ts'
+import { opened, openedBoards } from './opened.testing.ts'
+import type { Actor } from './people.ts'
 import { signedByAnother } from './signed.ts'
-import { openStore } from './store.ts'
 
 const origin = 'http://localhost:4400'
-const closing: (() => void)[] = []
-afterEach(() => {
-  for (const close of closing.splice(0)) close()
+const closing: (() => unknown)[] = []
+afterEach(async () => {
+  for (const close of closing.splice(0).reverse()) await close()
 })
 const signOf = { id: 'u_bob', name: 'bob' }
 const named = (id: string) => ({
@@ -53,7 +50,7 @@ const nested = (names: readonly string[], value: unknown): unknown =>
 
 test('no edit that holds whole frames can sign them with the name of somebody else', async () => {
   const { boards, id } = await pair(),
-    { reader } = boards.read(id),
+    { reader } = await boards.read(id),
     tried = new Set<string>()
   const refused = (edit: string, recorded: unknown) =>
     signedByAnother(reader, [{ edit, version: 1, recorded } as StoredEdit], signOf, 'editor', [])?.refused
@@ -74,27 +71,18 @@ test('no edit that holds whole frames can sign them with the name of somebody el
 const staff = crew(origin)
 /** A board of ann, and bob who can edit it, without a server around them. */
 async function pair(most?: number, upload: () => Uint8Array | undefined = () => undefined) {
-  const store = openStore(':memory:'),
-    crowd = new Crowd(store, staff.people),
-    boards = new Boards(store, upload, crowd, most)
-  closing.push(store.close)
-  const signUp = async (name: string): Promise<Actor> => {
-    const known = await staff.people.identity(staff.join(name).id)
-    if (known === null) throw new Error('Nobody is there')
-    return personOf(known)
-  }
-  const ann = await signUp('ann'),
-    id = String(boards.create(ann, 'Plan')),
-    bob = await signUp('bob')
-  boards.share(id, { principal: `member:${staff.home}:${bob.person.id}`, role: 'editor' })
+  const { db, crowd, boards, signUp, ann, id, close } = await openedBoards(staff, { most, upload })
+  closing.push(close)
+  const bob = await signUp('bob')
+  await boards.share(id, { principal: `member:${staff.home}:${bob.person.id}`, role: 'editor' }, () => undefined)
   await crowd.load(id)
-  return { boards, store, id, ann, bob }
+  return { boards, db, id, ann, bob }
 }
 
 class Page {
-  readonly #app: ReturnType<typeof createWhiteboard>['app']
+  readonly #app: Awaited<ReturnType<typeof opened>>['app']
   readonly who: ReturnType<typeof staff.join>
-  constructor(app: ReturnType<typeof createWhiteboard>['app'], name: string) {
+  constructor(app: Awaited<ReturnType<typeof opened>>['app'], name: string) {
     this.#app = app
     this.who = staff.join(name)
   }
@@ -137,8 +125,8 @@ class Page {
     }
   }
 }
-function team() {
-  const { app, close } = createWhiteboard({ database: ':memory:', origin, people: staff.people })
+async function team() {
+  const { app, close } = await opened({ origin, people: staff.people })
   closing.push(close)
   const owner = new Page(app, 'ann')
   const board = async () => (await owner.send('POST', '/api/boards', { title: 'Plan' })).body.id as string
@@ -146,7 +134,7 @@ function team() {
 }
 
 test('whoever is not signed in cannot make the server read much', async () => {
-  const { owner, app } = team()
+  const { owner, app } = await team()
   const long = JSON.stringify({ more: 'x'.repeat(100_000) })
   for (const path of ['/api/board-files', '/v1/boards', '/mcp'])
     expect((await app.request(path, { method: 'POST', headers: { Origin: origin }, body: long })).status, path).toBe(
@@ -171,9 +159,9 @@ test('a frame keeps the names that are on it when somebody else changes its kind
   const edits = [add('b_1'), { edit: 'styleFrame', id: 'b_1', ...noteStyle }],
     thumb = { edit: 'reactToFrame', id: 'b_1', emoji: '👍', on: true }
   expect(
-    boards.edit(ann, id, { changeId: 'add-note', says: 'Add', edits: [...edits, thumb], baseRevision: 0 }),
+    await boards.edit(ann, id, { changeId: 'add-note', says: 'Add', edits: [...edits, thumb], baseRevision: 0 }),
   ).toHaveProperty('revision', 1)
-  const { reader } = boards.read(id),
+  const { reader } = await boards.read(id),
     [note] = reader.frames.values()
   expect(note).toMatchObject({ noteOwner: ann.person.id, reactions: [{ by: ann.person.id }] })
   const converted = (made: object) =>
@@ -201,51 +189,51 @@ test('the name of the window of somebody else does not make their changes your o
       ...{ changeId: `move-${x}-${connection}`, baseRevision, connection, says: 'Move' },
       edits: [{ edit: 'moveFrame', version: 1, recorded: recorded(x) }] as StoredEdit[],
     })
-  boards.edit(ann, id, { changeId: 'add-frame', says: 'Add', edits: [add('b_1')], baseRevision: 0 })
-  expect(move(ann, 0, 'c_ann', 1)).toHaveProperty('revision', 2)
-  expect(move(ann, 10, 'c_ann', 1)).toHaveProperty('revision', 3)
-  expect(move(bob, 20, 'c_ann', 1)).toHaveProperty('refused', 'changed_since')
-  expect(move(bob, 20, 'c_ann', 3)).toHaveProperty('revision', 4)
+  await boards.edit(ann, id, { changeId: 'add-frame', says: 'Add', edits: [add('b_1')], baseRevision: 0 })
+  expect(await move(ann, 0, 'c_ann', 1)).toHaveProperty('revision', 2)
+  expect(await move(ann, 10, 'c_ann', 1)).toHaveProperty('revision', 3)
+  expect(await move(bob, 20, 'c_ann', 1)).toHaveProperty('refused', 'changed_since')
+  expect(await move(bob, 20, 'c_ann', 3)).toHaveProperty('revision', 4)
 })
 
 test('a changeId used for other edits is refused, and changes saved before they could be compared still count', async () => {
-  const { boards, store, id, ann } = await pair()
+  const { boards, db, id, ann } = await pair()
   const sent = (edits: RawEdit[]) => boards.edit(ann, id, { changeId: 'mine', says: 'Draw', edits, baseRevision: 0 })
-  const done = sent([add('b_1', { label: 'One' })])
+  const done = await sent([add('b_1', { label: 'One' })])
   expect(done).toHaveProperty('revision', 1)
-  expect(sent([add('b_1', { label: 'One' })])).toEqual(done)
+  expect(await sent([add('b_1', { label: 'One' })])).toEqual(done)
   // The same fields in another order are the same edit.
-  expect(sent([Object.fromEntries(Object.entries(add('b_1', { label: 'One' })).reverse()) as RawEdit])).toEqual(done)
-  const other = sent([add('b_2', { label: 'Two' })])
-  expect(isRefusal(other) ? other.message : '').toContain('Give each change an ID of its own')
-  expect([...boards.read(id).reader.frames.keys()]).toEqual(['b_1'])
-
-  const { content } = store.one('SELECT content FROM changes WHERE board = ?', id) ?? {}
-  store.run(
-    'UPDATE changes SET content = ? WHERE board = ?',
-    JSON.stringify(Change.parse(JSON.parse(String(content)))),
-    id,
+  expect(await sent([Object.fromEntries(Object.entries(add('b_1', { label: 'One' })).reverse()) as RawEdit])).toEqual(
+    done,
   )
-  expect(sent([add('b_1', { label: 'One' })])).toEqual(done)
+  const other = await sent([add('b_2', { label: 'Two' })])
+  expect(isRefusal(other) ? other.message : '').toContain('Give each change an ID of its own')
+  expect([...(await boards.read(id)).reader.frames.keys()]).toEqual(['b_1'])
+
+  const { about } = (await db.one<{ about: string }>('SELECT about FROM changes WHERE board = $1', [id])) ?? {},
+    { asked, ...before } = JSON.parse(String(about))
+  expect(asked).toMatch(/^[\w-]{43}$/)
+  await db.run('UPDATE changes SET about = $1 WHERE board = $2', [JSON.stringify(before), id])
+  expect(await sent([add('b_1', { label: 'One' })])).toEqual(done)
 })
 
 test('a board can only grow to a size that the server can still save, and a full one can shrink', async () => {
   const { boards, id, ann } = await pair(10_000)
   let turn = 0
-  const edit = (...edits: RawEdit[]) =>
+  const edit = async (...edits: RawEdit[]) =>
     boards.edit(ann, id, {
       changeId: `change-${++turn}`,
       says: 'Try',
       edits,
-      baseRevision: boards.read(id).revision,
+      baseRevision: (await boards.read(id)).revision,
     })
-  const frames = () => [...boards.read(id).reader.frames.keys()]
-  expect(edit(add('b_1', { label: 'x'.repeat(8_000) }))).toHaveProperty('revision', 1)
-  expect(edit(add('b_2', { label: 'x'.repeat(8_000) }))).toHaveProperty('refused', 'too_large')
-  expect(frames()).toEqual(['b_1'])
-  expect(edit({ edit: 'renameFrame', id: 'b_1', label: 'Short' })).toHaveProperty('revision', 2)
-  expect(edit(add('b_2', { label: 'x'.repeat(8_000) }))).toHaveProperty('revision', 3)
-  expect(frames()).toEqual(['b_1', 'b_2'])
+  const frames = async () => [...(await boards.read(id)).reader.frames.keys()]
+  expect(await edit(add('b_1', { label: 'x'.repeat(8_000) }))).toHaveProperty('revision', 1)
+  expect(await edit(add('b_2', { label: 'x'.repeat(8_000) }))).toHaveProperty('refused', 'too_large')
+  expect(await frames()).toEqual(['b_1'])
+  expect(await edit({ edit: 'renameFrame', id: 'b_1', label: 'Short' })).toHaveProperty('revision', 2)
+  expect(await edit(add('b_2', { label: 'x'.repeat(8_000) }))).toHaveProperty('revision', 3)
+  expect(await frames()).toEqual(['b_1', 'b_2'])
 })
 
 test('one change stops as soon as the board is too large, and does not first make a thousand copies', async () => {
@@ -258,19 +246,19 @@ test('one change stops as soon as the board is too large, and does not first mak
     placed++
     return picture
   })
-  const send = (changeId: string, ...edits: RawEdit[]) =>
-    boards.edit(ann, id, { changeId, says: 'Try', edits, baseRevision: boards.read(id).revision })
+  const send = async (changeId: string, ...edits: RawEdit[]) =>
+    boards.edit(ann, id, { changeId, says: 'Try', edits, baseRevision: (await boards.read(id)).revision })
   const often = (one: RawEdit) => Array.from({ length: 1_000 }, () => one)
   const insert = { edit: 'insertPicture', upload: 'p_1', x: 0, y: 0, width: 100, label: 'Photo' }
-  expect(send('one', insert)).toHaveProperty('revision', 1)
-  expect(send('many', ...often(insert))).toHaveProperty('refused', 'too_large')
+  expect(await send('one', insert)).toHaveProperty('revision', 1)
+  expect(await send('many', ...often(insert))).toHaveProperty('refused', 'too_large')
   expect(placed).toBeLessThan(10)
-  const [first = ''] = boards.read(id).reader.frames.keys()
-  expect(send('copies', ...often({ edit: 'duplicateFrames', ids: [first], x: 0, y: 0 }))).toMatchObject({
+  const [first = ''] = (await boards.read(id)).reader.frames.keys()
+  expect(await send('copies', ...often({ edit: 'duplicateFrames', ids: [first], x: 0, y: 0 }))).toMatchObject({
     refused: 'too_large',
     message: expect.stringMatching(/^Edit [1-9] of 1000, duplicateFrames: A board holds/),
   })
-  expect([...boards.read(id).reader.frames.keys()]).toEqual([first])
+  expect([...(await boards.read(id)).reader.frames.keys()]).toEqual([first])
 })
 
 test('one change does not put one picture after another in the same frame until it is too large to save', async () => {
@@ -283,14 +271,17 @@ test('one change does not put one picture after another in the same frame until 
     placed++
     return picture
   })
-  const send = (changeId: string, ...edits: RawEdit[]) =>
-    boards.edit(ann, id, { changeId, says: 'Try', edits, baseRevision: boards.read(id).revision })
+  const send = async (changeId: string, ...edits: RawEdit[]) =>
+    boards.edit(ann, id, { changeId, says: 'Try', edits, baseRevision: (await boards.read(id)).revision })
   const insert = { edit: 'insertPicture', id: 'b_p', upload: 'p_1', x: 0, y: 0, width: 100, label: 'Photo' }
-  expect(send('one', insert)).toHaveProperty('revision', 1)
+  expect(await send('one', insert)).toHaveProperty('revision', 1)
   const again = Array.from({ length: 300 }, () => ({ edit: 'replacePicture', id: 'b_p', upload: 'p_1' }))
-  expect(send('some', ...again.slice(0, 19))).toHaveProperty('revision', 2)
+  expect(await send('some', ...again.slice(0, 19))).toHaveProperty('revision', 2)
   placed = 0
-  expect(send('many', ...again)).toMatchObject({ refused: 'too_large', message: expect.stringContaining('pictures') })
+  expect(await send('many', ...again)).toMatchObject({
+    refused: 'too_large',
+    message: expect.stringContaining('pictures'),
+  })
   expect(placed).toBeLessThan(30)
 })
 
@@ -303,20 +294,21 @@ test('formulas on one board can only be so much work, however many tables they a
       cells: columns.map((_, x) => (y === 0 && x < 4 ? `=${Array(100).fill('SUM(A2:AF256)').join('+')}` : 1)),
     }))
   let turn = 0
-  const table = (name: string) =>
+  const table = async (name: string) =>
     boards.edit(ann, id, {
       changeId: `change-${++turn}`,
       says: 'Try',
       edits: [add(name), { edit: 'setBoardTable', id: name, columns, rows }],
-      baseRevision: boards.read(id).revision,
+      baseRevision: (await boards.read(id)).revision,
     })
-  const made = ['b_1', 'b_2', 'b_3', 'b_4'].map(table)
+  const made: unknown[] = []
+  for (const name of ['b_1', 'b_2', 'b_3', 'b_4']) made.push(await table(name))
   expect(made[0]).toHaveProperty('revision', 1)
   expect(made.at(-1)).toMatchObject({ refused: 'too_large', message: expect.stringContaining('formulas') })
   // The same in one piece, as a board file is.
-  const [frame] = boards.read(id).reader.frames.values()
+  const [frame] = (await boards.read(id)).reader.frames.values()
   const file = JSON.stringify({ version: 1, title: 'File', frames: made.map((_, at) => ({ ...frame, id: `b_${at}` })) })
-  expect(boards.create(ann, 'File', { snapshot: new TextEncoder().encode(file) })).toHaveProperty(
+  expect(await boards.create(ann, 'File', { snapshot: new TextEncoder().encode(file) })).toHaveProperty(
     'refused',
     'too_large',
   )
@@ -329,32 +321,32 @@ test('no file, copy or earlier version makes a board larger than a board can be,
     new TextEncoder().encode(
       JSON.stringify({ version: 1, title: 'File', frames: [{ ...named('b_1'), label: 'x'.repeat(letters) }] }),
     )
-  expect(boards.create(ann, 'File', { snapshot: file(20_000) })).toHaveProperty('refused', 'too_large')
-  expect(boards.create(ann, 'File', { snapshot: file(2_000) })).toMatch(/^a_/)
+  expect(await boards.create(ann, 'File', { snapshot: file(20_000) })).toHaveProperty('refused', 'too_large')
+  expect(await boards.create(ann, 'File', { snapshot: file(2_000) })).toMatch(/^a_/)
 
   let turn = 0
-  const edit = (actor: Actor, ...edits: RawEdit[]) =>
+  const edit = async (actor: Actor, ...edits: RawEdit[]) =>
     boards.edit(actor, id, { changeId: `change-${++turn}`, says: 'Try', edits, baseRevision: turn - 1 })
-  const frames = (board = id) => [...boards.read(board).reader.frames.values()]
-  edit(ann, add('b_1', { label: 'x'.repeat(8_000) }))
-  edit(ann, { edit: 'renameFrame', id: 'b_1', label: 'Short' })
-  edit(bob, { edit: 'reactToFrame', id: 'b_1', emoji: '👍', on: true })
-  edit(bob, { edit: 'reactToFrame', id: 'b_1', emoji: '👍', on: false })
-  expect(boards.read(id).revision).toBe(4)
+  const frames = async (board = id) => [...(await boards.read(board)).reader.frames.values()]
+  await edit(ann, add('b_1', { label: 'x'.repeat(8_000) }))
+  await edit(ann, { edit: 'renameFrame', id: 'b_1', label: 'Short' })
+  await edit(bob, { edit: 'reactToFrame', id: 'b_1', emoji: '👍', on: true })
+  await edit(bob, { edit: 'reactToFrame', id: 'b_1', emoji: '👍', on: false })
+  expect((await boards.read(id)).revision).toBe(4)
   // Bob has taken his thumb back, and no version gives it back in his name.
-  expect(boards.restore(ann, id, { revision: 3, changeId: 'restore-3' })).toHaveProperty('refused', 'invalid')
-  const copied = String(boards.duplicate(ann, id, 'Copy', 3))
-  expect(frames(copied)).toMatchObject([{ label: 'Short' }])
-  expect(frames(copied)[0]).not.toHaveProperty('reactions')
+  expect(await boards.restore(ann, id, { revision: 3, changeId: 'restore-3' })).toHaveProperty('refused', 'invalid')
+  const copied = String(await boards.duplicate(ann, id, 'Copy', 3))
+  expect(await frames(copied)).toMatchObject([{ label: 'Short' }])
+  expect((await frames(copied))[0]).not.toHaveProperty('reactions')
 
-  edit(bob, { edit: 'addComment', at: 'b_1', text: 'y'.repeat(4_000) })
-  expect(boards.restore(ann, id, { revision: 1, changeId: 'restore-1' })).toHaveProperty('refused', 'too_large')
-  expect(frames()).toMatchObject([{ label: 'Short' }])
+  await edit(bob, { edit: 'addComment', at: 'b_1', text: 'y'.repeat(4_000) })
+  expect(await boards.restore(ann, id, { revision: 1, changeId: 'restore-1' })).toHaveProperty('refused', 'too_large')
+  expect(await frames()).toMatchObject([{ label: 'Short' }])
 })
 
-test('a window that reads slowly or starts far behind keeps no changes waiting in memory', () => {
+test('a window that reads slowly or starts far behind keeps no changes waiting in memory', async () => {
   let asked = 0
-  const line = new Line(0, (after) => {
+  const line = new Line(0, async (after) => {
     asked++
     return after < 500 ? changeNo(after + 1) : undefined
   })
@@ -364,7 +356,7 @@ test('a window that reads slowly or starts far behind keeps no changes waiting i
   for (const title of ['Old', 'New']) line.put({ kind: 'board', title, role: 'viewer' })
   expect(asked).toBe(0)
   const heard: LiveEvent[] = []
-  for (let event = line.next(); event !== undefined; event = line.next()) heard.push(event)
+  for (let event = await line.next(0); event !== undefined; event = await line.next(0)) heard.push(event)
   expect(heard[0]?.kind).toBe('joined')
   expect(heard.flatMap((event) => (event.kind === 'changed' ? [event.change.revision] : []))).toEqual(
     Array.from({ length: 500 }, (_, i) => i + 1),
@@ -375,11 +367,11 @@ test('a window that reads slowly or starts far behind keeps no changes waiting i
   expect(heard.filter(({ kind }) => kind === 'board')).toEqual([{ kind: 'board', title: 'New', role: 'viewer' }])
   asked = 0
   line.put({ kind: 'changed', change: changeNo(501) })
-  expect(line.next()).toMatchObject({ kind: 'changed', change: { revision: 501 } })
+  expect(await line.next(0)).toMatchObject({ kind: 'changed', change: { revision: 501 } })
   expect(asked).toBe(0)
   line.put({ kind: 'changed', change: changeNo(502) })
   line.put({ kind: 'closed', why: 'no_access' })
-  expect([line.next(), line.next()]).toEqual([{ kind: 'closed', why: 'no_access' }, undefined])
+  expect([await line.next(0), await line.next(0)]).toEqual([{ kind: 'closed', why: 'no_access' }, undefined])
 })
 
 test('a job that waits holds no board, and is refused if its person has lost the board by its turn', async () => {
@@ -409,7 +401,7 @@ test('a job that waits holds no board, and is refused if its person has lost the
 })
 
 test('a key for reading only cannot leave pictures on the server', async () => {
-  const { owner } = team()
+  const { owner } = await team()
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
   const upload = async (edits: boolean) => {
     const key = staff.people.allow(owner.who.id, { scopes: edits ? ['read', 'write'] : ['read'] })
@@ -424,10 +416,10 @@ test('an editor can delete a note of somebody else', async () => {
   const note = { width: 200, height: 100, owner: 'self' },
     look = { preset: 'note', fill: '#ffdd66', colour: '#102040', size: 14, bold: false, italic: false, note }
   const edits = [add('b_1'), { edit: 'styleFrame', id: 'b_1', ...look }]
-  boards.edit(ann, id, { changeId: 'add-note', says: 'Add', edits, baseRevision: 0 })
-  const [item] = boards.read(id).reader.frames.values()
+  await boards.edit(ann, id, { changeId: 'add-note', says: 'Add', edits, baseRevision: 0 })
+  const [item] = (await boards.read(id)).reader.frames.values()
   expect(item).toMatchObject({ noteOwner: ann.person.id })
-  const change = boards.change(bob, id, {
+  const change = await boards.change(bob, id, {
     ...{ changeId: 'delete-note', baseRevision: 1, connection: 'c_bob', says: 'Delete' },
     edits: [{ edit: 'deleteFrame', version: 1, recorded: { kind: 'remove', item } }] as StoredEdit[],
   })
@@ -436,7 +428,7 @@ test('an editor can delete a note of somebody else', async () => {
 
 test('a page that is not ours cannot save a link that runs a program', async () => {
   const { boards, id, bob } = await pair()
-  boards.edit(bob, id, { changeId: 'add', says: 'Add', edits: [add('b_1')], baseRevision: 0 })
+  await boards.edit(bob, id, { changeId: 'add', says: 'Add', edits: [add('b_1')], baseRevision: 0 })
   const link = (after: string) => {
     const recorded = { kind: 'link', id: 'b_1', before: null, after }
     return boards.change(bob, id, {
@@ -445,8 +437,8 @@ test('a page that is not ours cannot save a link that runs a program', async () 
     })
   }
   for (const address of ['javascript:alert(1)', 'data:text/html,x', 'vbscript:x', 'file:///etc/passwd'])
-    expect(link(address), address).toHaveProperty('refused')
-  expect(link('https://example.com/')).toHaveProperty('revision', 2)
+    expect(await link(address), address).toHaveProperty('refused')
+  expect(await link('https://example.com/')).toHaveProperty('revision', 2)
 })
 
 test('an agent cannot sign a frame with the name of somebody else either', async () => {
@@ -455,19 +447,21 @@ test('an agent cannot sign a frame with the name of somebody else either', async
   for (const { name } of boardType.edits) {
     const example = boardType.listed(name)?.example,
       signed = Object.assign({ edit: name }, example, { noteOwner: 'u_bob' }) as RawEdit
-    boards.edit(agent, id, { changeId: `sign-${name}`, says: 'Try', edits: [signed], baseRevision: 0 })
+    await boards.edit(agent, id, { changeId: `sign-${name}`, says: 'Try', edits: [signed], baseRevision: 0 })
   }
-  boards.edit(agent, id, {
+  await boards.edit(agent, id, {
     changeId: 'add-frame',
     says: 'Add',
     edits: [add('b_1', { noteOwner: 'u_bob' })],
     baseRevision: 0,
   })
-  expect([...boards.read(id).reader.frames.values()].filter(({ noteOwner }) => noteOwner !== undefined)).toEqual([])
+  expect(
+    [...(await boards.read(id)).reader.frames.values()].filter(({ noteOwner }) => noteOwner !== undefined),
+  ).toEqual([])
 })
 
 test('somebody who has signed out hears nothing more, however busy the board is', async () => {
-  const { app, owner, board } = team(),
+  const { app, owner, board } = await team(),
     plan = await board(),
     key = staff.people.allow(owner.who.id)
   const hear = await owner.live(plan)

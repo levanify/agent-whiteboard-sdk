@@ -11,7 +11,7 @@ import {
 import { Schema } from 'effect'
 import { action, board, changeId, revision, title } from './action.ts'
 import { madeBy } from './made.ts'
-import { newId } from './tokens.ts'
+import { newId } from './rules/tokens.ts'
 
 /** Layouts to start from. */
 export const templateActions = [

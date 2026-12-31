@@ -12,9 +12,9 @@ import {
   refuse,
 } from '@agent-whiteboard/engine'
 import { stepsBetween } from './changes.ts'
+import { type Weight, weightOf } from './rules/weight.ts'
 import type { Snapshots } from './snapshots.ts'
 import { Turns } from './turns.ts'
-import { type Weight, weightOf } from './weight.ts'
 
 export type File = OpenArtifact<BoardReader, Board>
 /** A board in memory. It is always as it was saved: a change is made here after it is in the database. */

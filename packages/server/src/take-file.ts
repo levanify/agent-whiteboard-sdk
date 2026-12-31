@@ -1,7 +1,7 @@
 import { isRefusal, type Refusal } from '@agent-whiteboard/engine'
 import type { Asked, FileMade } from './exports.ts'
 import type { Parts } from './http.ts'
-import type { Actor } from './people.ts'
+import type { Actor } from './rules/people.ts'
 
 /** A file of a board for somebody who may see it. People see their own private notes, so it says that it has none. */
 export async function takeFile(

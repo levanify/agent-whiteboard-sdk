@@ -7,7 +7,7 @@ import { Boards, type Uploads } from './boards.ts'
 import type { crew } from './crew.ts'
 import { Crowd } from './crowd.ts'
 import { createWhiteboard, type Settings } from './index.ts'
-import { type Actor, personOf } from './people.ts'
+import { type Actor, personOf } from './rules/people.ts'
 import { Snapshots } from './snapshots.ts'
 import { openStore } from './store.ts'
 

@@ -20,7 +20,7 @@ import {
 import { Schema } from 'effect'
 import { action, after, board, changeId, earlier, framesAtOnce, page, region, revision, title } from './action.ts'
 import { madeBy, touchedBy } from './made.ts'
-import { newId } from './tokens.ts'
+import { newId } from './rules/tokens.ts'
 
 /** What an agent reads and changes on a board. */
 export const boardActions = [

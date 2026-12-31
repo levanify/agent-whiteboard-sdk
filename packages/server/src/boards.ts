@@ -22,7 +22,6 @@ import {
   type SentChange,
   type SentUndo,
 } from '@agent-whiteboard/engine'
-import { inBatch } from './batch-refusal.ts'
 import {
   changeAfter,
   changeSentAs,
@@ -37,11 +36,12 @@ import {
 } from './changes.ts'
 import type { Crowd, OneOfThem } from './crowd.ts'
 import { type File, type Held, notThere, OpenBoards } from './open-boards.ts'
-import { type Actor, mayOnlyRead } from './people.ts'
-import { signedByAnother } from './signed.ts'
+import { inBatch } from './rules/batch-refusal.ts'
+import { type Actor, mayOnlyRead } from './rules/people.ts'
+import { signedByAnother } from './rules/signed.ts'
+import { newId } from './rules/tokens.ts'
+import { mostWeight, tooHeavy, type Weight, weightOf } from './rules/weight.ts'
 import type { Snapshots } from './snapshots.ts'
-import { newId } from './tokens.ts'
-import { mostWeight, tooHeavy, type Weight, weightOf } from './weight.ts'
 
 interface Said {
   readonly changeId: string

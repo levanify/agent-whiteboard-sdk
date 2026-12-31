@@ -1,8 +1,8 @@
 import type { Database, Sql } from '@agent-kit/database'
 import { type Refusal, refuse } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
-import type { Actor } from './people.ts'
-import { newId } from './tokens.ts'
+import type { Actor } from './rules/people.ts'
+import { newId } from './rules/tokens.ts'
 
 const mostFolders = 200
 const noFolder = () => refuse('not_there', 'You have no such folder')

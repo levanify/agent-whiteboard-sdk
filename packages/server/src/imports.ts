@@ -14,8 +14,8 @@ import {
 import { type Boards, mostFrames, type Place } from './boards.ts'
 import type { Looks } from './looks.ts'
 import { madeBy } from './made.ts'
-import { type Actor, mayOnlyRead } from './people.ts'
-import { newId } from './tokens.ts'
+import { type Actor, mayOnlyRead } from './rules/people.ts'
+import { newId } from './rules/tokens.ts'
 
 /** Makes a new board from the text of a board file. Nobody but this person can open it. */
 export async function openBoardFile(

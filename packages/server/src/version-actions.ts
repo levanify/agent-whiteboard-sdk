@@ -1,7 +1,7 @@
 import { isRefusal, isUpTo, trimmed } from '@agent-whiteboard/engine'
 import { Schema } from 'effect'
 import { action, board, changeId, framesAtOnce, revision } from './action.ts'
-import { newId } from './tokens.ts'
+import { newId } from './rules/tokens.ts'
 
 /** The earlier versions of a board. */
 export const versionActions = [

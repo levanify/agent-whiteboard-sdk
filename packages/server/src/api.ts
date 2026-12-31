@@ -4,8 +4,8 @@ import { Hono } from 'hono'
 import { type Action, Drawn } from './action.ts'
 import { actions } from './actions.ts'
 import type { Env, Parts } from './http.ts'
-import { agentIn } from './people.ts'
 import { statusOf } from './refusals.ts'
+import { agentIn } from './rules/people.ts'
 import { version } from './version.ts'
 
 /** Text stays text. Anything else in a query is JSON, such as region={"x":0,"y":0,"width":800,"height":600}. */

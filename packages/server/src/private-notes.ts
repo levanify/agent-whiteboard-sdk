@@ -12,8 +12,8 @@ import {
 } from '@agent-whiteboard/engine'
 import type { Boards, OpenTurn, Turn } from './boards.ts'
 import { type OneOfThem, writerIn } from './crowd.ts'
-import type { Actor } from './people.ts'
-import { newId } from './tokens.ts'
+import type { Actor } from './rules/people.ts'
+import { newId } from './rules/tokens.ts'
 
 /** Tells everybody who has the board open, or one person in all their windows. */
 type Tell = (board: string, only?: string) => void

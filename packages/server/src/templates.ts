@@ -10,8 +10,8 @@ import {
   refuse,
 } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
-import { type Actor, mayOnlyRead } from './people.ts'
-import { newId } from './tokens.ts'
+import { type Actor, mayOnlyRead } from './rules/people.ts'
+import { newId } from './rules/tokens.ts'
 
 const mostTemplates = 200
 const mostLetters = 4_000_000

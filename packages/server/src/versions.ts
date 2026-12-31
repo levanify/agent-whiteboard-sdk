@@ -1,7 +1,7 @@
 import type { Sql } from '@agent-kit/database'
 import { type Difference, differences, isRefusal, type Refusal, refuse } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
-import type { Actor } from './people.ts'
+import type { Actor } from './rules/people.ts'
 
 /** Names that people give to moments of a board, and what changed between two of them. */
 export class Versions {

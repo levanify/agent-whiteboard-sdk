@@ -3,8 +3,8 @@ import { Schema } from 'effect'
 import { action, board, changeId, Drawn, earlier, region, revision, title } from './action.ts'
 import { formats, pages } from './exports.ts'
 import { importInto, importKinds, openBoardFile } from './imports.ts'
+import { newId } from './rules/tokens.ts'
 import { takeFile } from './take-file.ts'
-import { newId } from './tokens.ts'
 
 const frameIds = Schema.Array(Schema.String).check(Schema.isMinLength(1), Schema.isMaxLength(500))
 const chosen = Schema.optional(

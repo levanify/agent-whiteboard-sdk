@@ -5,7 +5,7 @@ import { Line } from './line.ts'
 import { Rooms } from './live.ts'
 import { Meetings } from './meetings.ts'
 import { openedBoards } from './opened.testing.ts'
-import type { Actor } from './people.ts'
+import type { Actor } from './rules/people.ts'
 import { listenTo } from './stopped.testing.ts'
 import { agentOf, type Browser, batch, box, origin, room, staff } from './windows.testing.ts'
 

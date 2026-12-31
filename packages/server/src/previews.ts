@@ -2,7 +2,7 @@ import { setImmediate } from 'node:timers/promises'
 import type { Sql } from '@agent-kit/database'
 import { isRefusal, preview, wordsOn } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
-import type { Actor } from './people.ts'
+import type { Actor } from './rules/people.ts'
 
 /**
  * A small picture and the words of each board, for the list and for search.

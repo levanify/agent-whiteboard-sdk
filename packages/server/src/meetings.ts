@@ -15,9 +15,9 @@ import {
   wrongBallot,
 } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
-import type { Actor } from './people.ts'
 import { type Draft, PrivateNotes, type Round, roundFor } from './private-notes.ts'
-import { newId } from './tokens.ts'
+import type { Actor } from './rules/people.ts'
+import { newId } from './rules/tokens.ts'
 
 interface TimerRow {
   readonly by_name: string

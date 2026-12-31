@@ -1,5 +1,5 @@
 import type { Boards } from './boards.ts'
-import type { Actor } from './people.ts'
+import type { Actor } from './rules/people.ts'
 
 /** Which comments and replies each person has seen. It is theirs alone, and grants nothing. */
 export class SeenComments {

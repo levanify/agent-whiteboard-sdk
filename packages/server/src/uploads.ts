@@ -1,5 +1,5 @@
 import { pictureSize, type Refusal, refuse } from '@agent-whiteboard/engine'
-import { newId } from './tokens.ts'
+import { newId } from './rules/tokens.ts'
 
 const most = 2 * 1024 * 1024,
   perPerson = 20,

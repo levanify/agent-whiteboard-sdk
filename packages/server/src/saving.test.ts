@@ -5,7 +5,7 @@ import type { Boards } from './boards.ts'
 import { crew } from './crew.ts'
 import { Meetings } from './meetings.ts'
 import { lastingDatabase, opened, openedBoards } from './opened.testing.ts'
-import type { Actor } from './people.ts'
+import type { Actor } from './rules/people.ts'
 import { Shelf } from './shelf.ts'
 import { SavedTemplates } from './templates.ts'
 

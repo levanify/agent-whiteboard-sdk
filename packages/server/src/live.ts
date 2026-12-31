@@ -20,8 +20,8 @@ import type { About, Boards } from './boards.ts'
 import type { Crowd } from './crowd.ts'
 import type { Area } from './looks.ts'
 import type { Meetings } from './meetings.ts'
-import type { Actor } from './people.ts'
-import { newId } from './tokens.ts'
+import type { Actor } from './rules/people.ts'
+import { newId } from './rules/tokens.ts'
 
 interface Guest {
   readonly board: string

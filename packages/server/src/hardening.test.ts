@@ -13,8 +13,8 @@ import { agentFor, crew, said } from './crew.ts'
 import { Line } from './line.ts'
 import { Looks } from './looks.ts'
 import { opened, openedBoards } from './opened.testing.ts'
-import type { Actor } from './people.ts'
-import { signedByAnother } from './signed.ts'
+import type { Actor } from './rules/people.ts'
+import { signedByAnother } from './rules/signed.ts'
 
 const origin = 'http://localhost:4400'
 const closing: (() => unknown)[] = []

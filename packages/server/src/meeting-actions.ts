@@ -2,7 +2,7 @@ import { byDefault, isRefusal, isUpTo, refuse, SentPrivateNote } from '@agent-wh
 import { Schema } from 'effect'
 import { action, board } from './action.ts'
 import type { Parts } from './http.ts'
-import { newId } from './tokens.ts'
+import { newId } from './rules/tokens.ts'
 
 const privateNote = SentPrivateNote.fields
 

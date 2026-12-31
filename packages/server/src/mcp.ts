@@ -12,7 +12,7 @@ import { actions } from './actions.ts'
 import type { Parts } from './http.ts'
 import { kitResult, kitTool } from './kit.ts'
 import { panel } from './panel.ts'
-import type { Agent } from './people.ts'
+import type { Agent } from './rules/people.ts'
 import { version } from './version.ts'
 
 const maxRequestBodySize = 12 * 1024 * 1024

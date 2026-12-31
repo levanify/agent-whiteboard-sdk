@@ -14,7 +14,7 @@ import {
 import { Result, Schema } from 'effect'
 import type { Parts } from './http.ts'
 import type { Picture } from './looks.ts'
-import { type Agent, mayOnlyRead } from './people.ts'
+import { type Agent, mayOnlyRead } from './rules/people.ts'
 
 type Reply = object | Refusal
 /** What an action gives when it gives a picture. MCP and HTTP send it as an image, with a few words about it. */

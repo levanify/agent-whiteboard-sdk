@@ -28,8 +28,8 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { fileOf } from './exports.ts'
 import type { Answer, Area, Job } from './looks.ts'
 import { allFonts } from './picture.ts'
+import { newId } from './rules/tokens.ts'
 import { smallPicture, withSmallerPictures } from './smaller-pictures.ts'
-import { newId } from './tokens.ts'
 
 /** Models look at pictures of up to about this many bytes. */
 const mostBytes = 3_500_000

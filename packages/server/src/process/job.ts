@@ -4,13 +4,14 @@ import {
   type Frame,
   formulasOf,
   OpenArtifact,
-  readOffice,
+  readOfficeBy,
   shownFile,
 } from '@agent-whiteboard/engine'
 import { Effect, FiberSet } from 'effect'
 import { orRefuse, type Refused, refused } from '../data/refusals.ts'
 import type { Answers, Job, Jobs, Kind } from '../rules/looks.ts'
 import { newId } from '../rules/tokens.ts'
+import { clock } from '../services/time.ts'
 import { type Fault, made } from './fault.ts'
 import { fileOf } from './file.ts'
 import { findingsOf } from './findings.ts'
@@ -34,9 +35,10 @@ const cutOf = Effect.fnUntraced(function* (reader: BoardReader, id: string) {
 /** What is in a Word, Excel or PowerPoint file, as frames. */
 const officeOf = Effect.fnUntraced(function* ({ office, wish }: Jobs['office']) {
   const fonts = yield* (yield* Fonts).all,
+    now = yield* clock,
     run = yield* FiberSet.makeRuntimePromise(),
     picture = (bytes: Uint8Array, most: number) => run(smallPicture(bytes, most))
-  return yield* orRefuse(yield* made(() => readOffice(office, wish, { fonts, picture, next: () => newId('') })))
+  return yield* orRefuse(yield* made(() => readOfficeBy(office, wish, { fonts, picture, next: () => newId(''), now })))
 }, Effect.scoped)
 
 export const done = Effect.fnUntraced(function* (job: Job): Effect.fn.Return<Answers[Kind], Refused | Fault, Fonts> {

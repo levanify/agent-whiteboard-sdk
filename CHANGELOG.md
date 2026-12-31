@@ -11,6 +11,10 @@
 - A setting that is wrong is named when the server starts. An empty `HOST`, `PORT`, `ORIGIN` or `DATABASE` counts as not
   set. An empty `HOST` used to open the server to the whole network, and now it is `127.0.0.1`. With an empty `DATABASE`
   the boards were in the folder in which the server was started. If you had it so, set `DATABASE` to that folder.
+- When the server is asked to stop, it answers what it has begun and then ends: at once if nobody waits, and after about
+  five seconds if somebody sent half a request or no longer reads. What a database that is stuck has not saved after 16
+  seconds is given up, and the server ends with code 1. Whoever waits for it hears `stopped`, never that it was saved.
+  Give the server 20 seconds before you kill it.
 - **Breaking, for those who embed the server:** `app` from `createWhiteboard` has only `fetch` and `request`, and is no
   longer a Hono app with `use`, `get` and `routes`. If you added pages or routes to it, put your own server in front and
   give it the rest: `yours.all('*', (c) => app.fetch(c.req.raw))`.

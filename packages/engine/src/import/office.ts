@@ -22,9 +22,9 @@ export type OfficeContents =
   | { readonly kind: 'docx' }
 
 /** What there is to choose from in a Word, Excel or PowerPoint file. */
-export const officeContents = (bytes: Uint8Array): Promise<OfficeContents | Refusal> =>
+export const officeContents = (bytes: Uint8Array, now: () => number): Promise<OfficeContents | Refusal> =>
   readingFile(async () => {
-    const file = await OfficePackage.open(bytes)
+    const file = await OfficePackage.open(bytes, now)
     if (file.kind === 'pptx') return { kind: file.kind, slides: await slideNames(file) }
     if (file.kind === 'xlsx') return { kind: file.kind, sheets: await sheetNames(file) }
     return { kind: file.kind }
@@ -44,6 +44,13 @@ export interface OfficeWish {
 export const nextSlide = (state: BoardReader): number =>
   [...state.frames.values()].reduce((most, { slide = 0 }) => Math.max(most, slide), 0) + 1
 
+/** What reading needs from where it runs. */
+export interface OfficeHelp {
+  readonly fonts: FontBook
+  readonly picture: MakePicture
+  readonly next: () => string
+}
+export type OfficeImport = Imported & { readonly kind: OfficeKind }
 const mostWeight = 11 * 1024 * 1024
 /**
  * Slides, a sheet or a document as things of a board. What it cannot carry over it says. It never asks another
@@ -52,10 +59,10 @@ const mostWeight = 11 * 1024 * 1024
 export const readOffice = (
   bytes: Uint8Array,
   wish: OfficeWish,
-  { fonts, picture, next }: { readonly fonts: FontBook; readonly picture: MakePicture; readonly next: () => string },
-): Promise<(Imported & { readonly kind: OfficeKind }) | Refusal> =>
+  { fonts, picture, next, now }: OfficeHelp & { readonly now: () => number },
+): Promise<OfficeImport | Refusal> =>
   readingFile(async () => {
-    const file = await OfficePackage.open(bytes),
+    const file = await OfficePackage.open(bytes, now),
       notes = new Notes(),
       tall = tallWith(fonts)
     let count = 0

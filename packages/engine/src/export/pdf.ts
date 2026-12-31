@@ -21,7 +21,7 @@ import {
 } from '../xml/element.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 import { readXml } from '../xml/read.ts'
-import type { Sheet } from './part.ts'
+import type { Pen, Sheet } from './part.ts'
 import { pathSteps } from './path-steps.ts'
 import { PdfFile, putFont, putPicture, short, type UsedFont, unicode } from './pdf-file.ts'
 
@@ -39,7 +39,7 @@ const longest = 14_400
 const far = 100_000_000
 
 /** Draws each page as the SVG export does, with lines and text that stay sharp and can be searched. */
-export async function pdf(pages: readonly Sheet[], title: string, fonts: FontBook): Promise<Exported | Refusal> {
+export async function pdf(pages: readonly Sheet[], title: string, { fonts, today }: Pen): Promise<Exported | Refusal> {
   if (pages.length === 0) return refuse('invalid', 'Choose something to export')
   const file = new PdfFile(),
     used = new Used(),
@@ -48,7 +48,7 @@ export async function pdf(pages: readonly Sheet[], title: string, fonts: FontBoo
     shared = file.keep(),
     ids: number[] = []
   for (const { state, area } of pages) {
-    const drawn = vector(state, area, fonts)
+    const drawn = vector(state, area, fonts, today)
     if (isRefusal(drawn)) return drawn
     for (const warning of drawn.warnings) leftOut.add(warning)
     const scale = Math.min(point, longest / area.width, longest / area.height),

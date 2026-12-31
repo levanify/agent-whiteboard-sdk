@@ -11,7 +11,7 @@ import { shapeIn, titleHeight } from '../model/shape.ts'
 import { borderOf, firstStyle, type Style, style } from '../model/style.ts'
 import { laneHead } from '../model/swimlanes.ts'
 import { colouredCode, withoutTabs } from './code.ts'
-import { contentMarks } from './content.ts'
+import { hasContent } from './content.ts'
 import { boxWithTags, extraMarks } from './extras.ts'
 import { isDark } from './ink.ts'
 import { roomForWords } from './long-words.ts'
@@ -65,7 +65,7 @@ function labelBox({ style, entity, lane, ...item }: Labelled) {
 
 /** The text box of a label, if a frame shows its label inside. */
 function insideBox(item: Labelled) {
-  const isShown = contentMarks(item) === undefined && item.artwork === undefined
+  const isShown = !hasContent(item) && item.artwork === undefined
   return isShown && titleHeight(item) === 0 && item.entity !== 'sequence' ? labelBox(item) : undefined
 }
 /** The tags and the reactions of a frame, for the screen and for every export. A card shows its tags itself. */

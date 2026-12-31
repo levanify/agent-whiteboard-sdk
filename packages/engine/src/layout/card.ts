@@ -5,7 +5,8 @@ import { dateText, type Mark } from './mark.ts'
 import { fitted, widthOf, wrapped } from './measure.ts'
 import { type Palette, paletteOf, pensOf } from './palette.ts'
 
-type Content = Pick<Frame, 'label' | 'tags' | 'style'> & {
+type Content = Pick<Frame, 'tags' | 'style'> & {
+  readonly label: string
   readonly width: number
   readonly card: NonNullable<Frame['card']>
 }

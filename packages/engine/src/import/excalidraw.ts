@@ -3,7 +3,7 @@ import { pictureSize } from '../drawing/pictures/picture-size.ts'
 import { strokeFace } from '../edits/frames/draw-stroke.ts'
 import { freshIds } from '../edits/frames/insert-frames.ts'
 import { named } from '../kernel/define/exactly.ts'
-import { ifReads, mustBe, readAs } from '../kernel/define/read-as.ts'
+import { ifReads, jsonIn, mustBe, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { orElse } from '../kernel/define/rewriting.ts'
 import { type Connector, connected, framesOf } from '../model/connector.ts'
@@ -99,13 +99,8 @@ function pictureIn(address: string) {
 
 /** Reads the file format that Excalidraw documents. It says what is not carried over instead of leaving it out in silence. */
 export function readExcalidraw(source: string, next: () => string): Imported | Refusal {
-  let value: unknown
-  try {
-    value = JSON.parse(source)
-  } catch (error) {
-    if (error instanceof SyntaxError) return refuse('invalid', 'This is not an Excalidraw file')
-    throw error
-  }
+  const value = jsonIn(source)
+  if (value === undefined) return refuse('invalid', 'This is not an Excalidraw file')
   const read = readAs(drawing, value)
   if (Result.isFailure(read)) return refuse('invalid', 'This is not an Excalidraw file')
   if (read.success.elements.length > mostElements)

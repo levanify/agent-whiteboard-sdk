@@ -1,5 +1,5 @@
 import { Result, Schema } from 'effect'
-import { readAs } from '../kernel/define/read-as.ts'
+import { jsonIn, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { Board, type BoardReader, type Frame } from '../model/frame.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
@@ -42,13 +42,8 @@ export interface BoardFile {
 /** The board in a file that anybody may have written. Its IDs are those of the file, so copy it before you keep it. */
 export function readBoardFile(text: string): BoardFile | Refusal {
   if (text.length > boardFileLimit) return refuse('too_large', 'Choose a board file of at most 32 MB')
-  let value: unknown
-  try {
-    value = JSON.parse(text)
-  } catch (error) {
-    if (error instanceof SyntaxError) return refuse('invalid', 'This is not a board file')
-    throw error
-  }
+  const value = jsonIn(text)
+  if (value === undefined) return refuse('invalid', 'This is not a board file')
   const file = readAs(envelope, value)
   if (Result.isFailure(file)) return refuse('invalid', 'This is not a board file')
   if (file.success.version > newest)

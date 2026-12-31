@@ -1,6 +1,6 @@
 import { Result, Schema } from 'effect'
 import { record } from '../kernel/define/ids.ts'
-import { readAs, type Unread } from '../kernel/define/read-as.ts'
+import { jsonIn, readAs, type Unread } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 
 const camera = record({
@@ -56,14 +56,7 @@ const prefix = 'board.viewport:'
 export function viewportAt(place: string | undefined): Viewport | Refusal | undefined {
   if (place === undefined || !place.startsWith(prefix)) return undefined
   if (place.length > 2000) return invalid()
-  let result: Read
-  try {
-    result = readAs(camera, JSON.parse(place.slice(prefix.length)))
-  } catch (error) {
-    if (error instanceof SyntaxError) return invalid()
-    throw error
-  }
-  return fromCamera(result)
+  return fromCamera(readAs(camera, jsonIn(place.slice(prefix.length))))
 }
 
 export function viewport(input: typeof camera.Encoded): Viewport | Refusal {

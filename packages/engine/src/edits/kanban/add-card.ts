@@ -65,7 +65,7 @@ export const addCard = defineEdit<BoardReader, Board>()({
       x,
       y,
       width: cardWidth,
-      height: cardLayout({ label: title as never, width: cardWidth as never, card: about.success, tags }).height,
+      height: cardLayout({ label: title, width: cardWidth, card: about.success, tags }).height,
       label: title,
       clip: true,
       locked: false,

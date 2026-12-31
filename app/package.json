@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@agent-access/client": "file:../vendor/agent-access-client-0.3.0.tgz",
+    "@agent-kit/database": "file:../vendor/agent-kit-database-0.1.0.tgz",
     "@agent-whiteboard/engine": "workspace:*",
     "@agent-whiteboard/react": "workspace:*",
     "@agent-whiteboard/server": "workspace:*",

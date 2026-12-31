@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@agent-access/client": "file:../../vendor/agent-access-client-0.3.0.tgz",
+    "@agent-kit/database": "file:../../vendor/agent-kit-database-0.1.0.tgz",
     "@agent-kit/product": "file:../../vendor/agent-kit-product-0.1.0.tgz",
     "@agent-whiteboard/engine": "workspace:*",
     "@hono/node-server": "^2.1.13",

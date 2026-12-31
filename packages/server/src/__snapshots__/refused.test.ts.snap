@@ -1,0 +1,566 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a program is told every field that is wrong, and where it is 1`] = `
+{
+  "JSON in a query that is none": "400 invalid: ✖ Invalid input: expected object, received string
+  → at region",
+  "a field that nobody knows": {
+    "400 invalid: ✖ Unrecognized key: "none"": [
+      "GET /v1/boards",
+      "GET /v1/boards/:board/objects/:object",
+      "GET /v1/boards/:board",
+      "GET /v1/boards/:board/comments",
+      "GET /v1/edits",
+      "GET /v1/boards/:board/history",
+      "GET /v1/boards/:board/versions",
+      "GET /v1/boards/:board/meeting",
+      "POST /v1/boards/:board/vote/:vote/close",
+      "POST /v1/boards/:board/private-notes",
+      "POST /v1/boards/:board/private-notes/note/:note/delete",
+      "POST /v1/boards/:board/private-notes/reveal",
+      "GET /v1/boards/:board/svg",
+      "GET /v1/boards/:board/picture",
+      "GET /v1/boards/:board/check",
+      "GET /v1/boards/:board/frames/:frame/picture",
+      "GET /v1/templates",
+      "POST /v1/templates/:template/delete",
+      "GET /v1/boards/:board/people",
+      "POST /v1/boards/:board/gather",
+      "POST /v1/boards/:board/vote/:vote/clear",
+      "POST /v1/boards/:board/filed",
+      "POST /v1/boards/:board/trash",
+      "GET /v1/trash",
+      "POST /v1/boards/:board/bring-back",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected array, received undefined
+  → at frames": [
+      "POST /v1/boards/:board/vote",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected array, received undefined
+  → at ids
+✖ Invalid option: expected one of "flow"|"tree"|"grid"|"circle"|"groups"
+  → at layout": [
+      "POST /v1/boards/:board/layout-plan",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected number, received undefined
+  → at from": [
+      "GET /v1/boards/:board/differences",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected number, received undefined
+  → at revision
+✖ Invalid input: expected array, received undefined
+  → at edits
+✖ Invalid input: expected string, received undefined
+  → at says": [
+      "POST /v1/boards/:board/edits",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected number, received undefined
+  → at revision
+✖ Invalid input: expected string, received undefined
+  → at frame": [
+      "POST /v1/boards/:board/hidden-parts/remove",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected number, received undefined
+  → at revision
+✖ Invalid input: expected string, received undefined
+  → at template": [
+      "POST /v1/boards/:board/templates",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected number, received undefined
+  → at version
+✖ Invalid input: expected number, received undefined
+  → at revision": [
+      "POST /v1/boards/:board/restore",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected number, received undefined
+  → at x
+✖ Invalid input: expected number, received undefined
+  → at y
+✖ Invalid input: expected string, received undefined
+  → at words": [
+      "POST /v1/boards/:board/private-notes/note",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected string, received undefined
+  → at board
+✖ Invalid input: expected array, received undefined
+  → at frames
+✖ Invalid input: expected string, received undefined
+  → at title": [
+      "POST /v1/templates",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected string, received undefined
+  → at change": [
+      "POST /v1/boards/:board/undo",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected string, received undefined
+  → at data": [
+      "POST /v1/uploads",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected string, received undefined
+  → at file": [
+      "POST /v1/board-files",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected string, received undefined
+  → at name": [
+      "POST /v1/boards/:board/versions",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid input: expected string, received undefined
+  → at title": [
+      "POST /v1/boards",
+      "POST /v1/boards/:board/title",
+      "POST /v1/boards/:board/duplicate",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid option: expected one of "add"|"rename"|"remove"
+  → at do": [
+      "POST /v1/folders",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid option: expected one of "excalidraw"|"table"|"office"
+  → at kind
+✖ Invalid input: expected string, received undefined
+  → at source": [
+      "POST /v1/boards/:board/imports",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid option: expected one of "start"|"pause"|"resume"|"stop"
+  → at do": [
+      "POST /v1/boards/:board/timer",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid option: expected one of "svg"|"jpeg"|"pdf"|"pptx"|"csv"|"texts"|"board"
+  → at format": [
+      "POST /v1/boards/:board/file",
+    ],
+    "400 invalid: ✖ Unrecognized key: "none"
+✖ Invalid option: expected one of "👍"|"❤️"|"🎉"|"😂"|"😮"|"👏"|"🤔"|"👎"
+  → at emoji
+✖ Invalid input: expected object, received undefined
+  → at at": [
+      "POST /v1/boards/:board/reaction",
+    ],
+  },
+  "a list": {
+    "400 invalid: Invalid input: expected record, received array": [
+      "POST /v1/boards",
+    ],
+  },
+  "a number in a query that is none": "400 invalid: ✖ Invalid input: expected number, received string
+  → at after",
+}
+`;
+
+exports[`an address or a method that is not there says so, inside and outside of what programs use 1`] = `
+{
+  "as a page": {
+    "200 ok": [
+      "GET /healthz",
+    ],
+    "200 {"openapi":"3.1.0","info":{"title":"Agent Whiteboard","version":"0.8.0","description":": [
+      "GET /v1/openapi.json",
+    ],
+    "401 signed_out: Say which agent this is: Authorization: Bearer ...": [
+      "POST /v1/openapi.json",
+    ],
+    "404 404 Not Found": [
+      "GET /",
+      "POST /",
+      "GET /none",
+      "POST /none",
+      "POST /healthz",
+      "GET /fonts/none.ttf",
+      "POST /fonts/none.ttf",
+      "GET /fonts/..%2Fline.ts",
+      "POST /fonts/..%2Fline.ts",
+    ],
+    "404 not_there: There is nothing at this address": [
+      "PUT /api/boards",
+      "DELETE /api/boards",
+      "OPTIONS /api/boards",
+      "PUT /api/me",
+      "DELETE /api/me",
+      "OPTIONS /api/me",
+      "PUT /api/boards/:id",
+      "POST /api/boards/:id",
+      "PUT /api/boards/:id/history",
+      "POST /api/boards/:id/history",
+      "GET /api",
+      "POST /api",
+      "GET /api/",
+      "POST /api/",
+      "GET /api/none",
+      "POST /api/none",
+      "GET /api/boards/",
+      "POST /api/boards/",
+      "GET /api/boards/:id/none",
+      "POST /api/boards/:id/none",
+      "GET /api/boards/:id/changes",
+      "GET /api/boards/:id/here",
+      "GET /api/trash/:id",
+    ],
+  },
+  "as an agent": {
+    "404 not_there: There is no such board, or you have no access to it": [
+      "GET /v1/boards/a_none",
+      "GET /v1/boards/%20",
+    ],
+    "404 not_there: There is nothing here. See /v1/openapi.json": [
+      "GET /v1",
+      "POST /v1",
+      "DELETE /v1",
+      "GET /v1/",
+      "POST /v1/",
+      "DELETE /v1/",
+      "GET /v1/none",
+      "POST /v1/none",
+      "DELETE /v1/none",
+      "PUT /v1/boards",
+      "DELETE /v1/boards",
+      "PUT /v1/boards/:board",
+      "DELETE /v1/boards/:board",
+      "GET /v1/boards/:board/edits",
+    ],
+  },
+}
+`;
+
+exports[`each kind of answer has the headers that it had 1`] = `
+{
+  "MCP from another page": {
+    "content-type": "application/json",
+    "status": 403,
+  },
+  "MCP from its own page without a key": {
+    "content-type": "application/json",
+    "status": 401,
+    "www-authenticate": "Bearer",
+  },
+  "MCP with DELETE": {
+    "allow": "POST",
+    "content-type": "application/json",
+    "status": 405,
+  },
+  "MCP with GET": {
+    "allow": "POST",
+    "content-type": "application/json",
+    "status": 405,
+  },
+  "MCP without a key": {
+    "content-type": "application/json",
+    "status": 401,
+    "www-authenticate": "Bearer",
+  },
+  "a file": {
+    "cache-control": "no-store",
+    "content-disposition": "attachment; filename*=UTF-8''Plan.whiteboard",
+    "content-security-policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+    "content-type": "application/json",
+    "status": 200,
+    "x-left-out": "%5B%22Comments%2C%20reactions%20and%20the%20history%20of%20the%20board%22%5D",
+  },
+  "a preview": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+    "content-type": "image/svg+xml",
+    "status": 200,
+  },
+  "a refusal": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 404,
+  },
+  "a wrong key": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 401,
+    "www-authenticate": "Bearer",
+  },
+  "an action": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 200,
+  },
+  "another Origin": {
+    "content-type": "application/json",
+    "status": 403,
+  },
+  "boards": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 200,
+  },
+  "no key": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 401,
+    "www-authenticate": "Bearer",
+  },
+  "nobody signed in": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 401,
+  },
+  "nothing there": {
+    "content-type": "text/plain; charset=UTF-8",
+    "status": 404,
+  },
+  "the description": {
+    "content-type": "application/json",
+    "status": 200,
+  },
+  "too large": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 413,
+  },
+  "usual": {
+    "content-type": "text/plain;charset=UTF-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "origin-agent-cluster": "?1",
+    "referrer-policy": "same-origin",
+    "status": 200,
+    "x-content-type-options": "nosniff",
+    "x-dns-prefetch-control": "off",
+    "x-download-options": "noopen",
+    "x-frame-options": "DENY",
+    "x-permitted-cross-domain-policies": "none",
+    "x-xss-protection": "0",
+  },
+  "who asks": {
+    "cache-control": "no-store",
+    "content-type": "application/json",
+    "status": 200,
+  },
+}
+`;
+
+exports[`what is JSON but not what was asked for is refused with the field that is wrong 1`] = `
+{
+  "a field that nobody knows": "200 {"id":"FOLDER"}",
+  "a title that is too long": "400 invalid: Too big: expected string to have <=200 characters",
+  "a title without letters": "400 invalid: Too small: expected string to have >=1 characters",
+  "a wrong revision": {
+    "400 invalid: Invalid input: expected number, received NaN": [
+      "GET /api/boards/:id/versions/x",
+      "GET /api/boards/:id/live?after=x",
+    ],
+    "400 invalid: Too small: expected number to be >=0": [
+      "GET /api/boards/:id/history?before=-1",
+    ],
+  },
+  "an empty object": {
+    "200 {}": [
+      "PUT /api/boards/:id/filed",
+    ],
+    "400 invalid: Invalid discriminator value. Expected 'start' | 'pause' | 'resume' | 'stop'": [
+      "POST /api/boards/:id/timer",
+    ],
+    "400 invalid: Invalid input: expected array, received undefined": [
+      "PUT /api/boards/:id/seen-comments",
+      "POST /api/boards/:id/vote",
+    ],
+    "400 invalid: Invalid input: expected number, received NaN": [
+      "POST /api/boards/:id/restore",
+    ],
+    "400 invalid: Invalid input: expected string, received undefined": [
+      "POST /api/templates",
+      "POST /api/boards",
+      "PATCH /api/boards/:id",
+      "POST /api/boards/:id/duplicate",
+      "POST /api/folders",
+      "PATCH /api/folders/f_none",
+      "POST /api/boards/:id/changes",
+      "POST /api/boards/:id/undo",
+      "PUT /api/boards/:id/versions/0",
+      "POST /api/boards/:id/here",
+      "POST /api/boards/:id/react",
+      "POST /api/boards/:id/gather",
+      "POST /api/boards/:id/ballot",
+      "POST /api/boards/:id/private-note",
+    ],
+    "400 invalid: Invalid option: expected one of "svg"|"jpeg"|"pdf"|"pptx"|"csv"|"texts"|"board"": [
+      "POST /api/boards/:id/file",
+    ],
+    "400 invalid: This is not a board file": [
+      "POST /api/board-files",
+    ],
+    "400 {"error":{"code":"invalid","message":"Say whom to share with."}}": [
+      "POST /api/boards/:id/sharing",
+      "DELETE /api/boards/:id/sharing",
+    ],
+  },
+  "null": {
+    "400 invalid: Invalid input: expected object, received null": [
+      "POST /api/templates",
+      "POST /api/boards",
+      "PATCH /api/boards/:id",
+      "POST /api/boards/:id/duplicate",
+      "PUT /api/boards/:id/filed",
+      "PUT /api/boards/:id/seen-comments",
+      "POST /api/folders",
+      "PATCH /api/folders/f_none",
+      "POST /api/boards/:id/changes",
+      "POST /api/boards/:id/undo",
+      "PUT /api/boards/:id/versions/0",
+      "POST /api/boards/:id/restore",
+      "POST /api/boards/:id/file",
+      "POST /api/boards/:id/here",
+      "POST /api/boards/:id/react",
+      "POST /api/boards/:id/gather",
+      "POST /api/boards/:id/timer",
+      "POST /api/boards/:id/vote",
+      "POST /api/boards/:id/ballot",
+      "POST /api/boards/:id/private-note",
+    ],
+    "400 invalid: This is not a board file": [
+      "POST /api/board-files",
+    ],
+    "400 {"error":{"code":"invalid","message":"Say whom to share with."}}": [
+      "POST /api/boards/:id/sharing",
+      "DELETE /api/boards/:id/sharing",
+    ],
+  },
+}
+`;
+
+exports[`what is no JSON is refused as that, and what is not there as that 1`] = `
+{
+  "a body that nobody asked for": {
+    "404 deleted: This vote is gone": [
+      "POST /api/boards/:id/vote/v_none/close",
+      "DELETE /api/boards/:id/vote/v_none",
+    ],
+    "404 not_there: There is no such board, or you have no access to it": [
+      "DELETE /api/trash/a_none",
+      "POST /api/boards/a_none/bring-back",
+      "DELETE /api/boards/a_none",
+    ],
+    "404 not_there: You have no such folder": [
+      "DELETE /api/folders/f_none",
+    ],
+    "404 not_there: You have no such template": [
+      "DELETE /api/templates/t_none",
+    ],
+    "409 changed_since: These private notes are revealed already": [
+      "POST /api/boards/:id/round/r_none/reveal",
+      "DELETE /api/boards/:id/private-note/b_none",
+    ],
+  },
+  "a file beside a board that is not there": "404 not_there: There is no such board, or you have no access to it",
+  "a file for others": "403 not_allowed: You are not in that organization",
+  "a file of what is not there": "404 deleted: Choose frames that are on the board",
+  "no JSON": {
+    "400 invalid: Send JSON": [
+      "POST /api/templates",
+      "POST /api/boards",
+      "PATCH /api/boards/:id",
+      "POST /api/boards/:id/duplicate",
+      "PUT /api/boards/:id/filed",
+      "PUT /api/boards/:id/seen-comments",
+      "POST /api/folders",
+      "PATCH /api/folders/f_none",
+      "POST /api/boards/:id/changes",
+      "POST /api/boards/:id/undo",
+      "PUT /api/boards/:id/versions/0",
+      "POST /api/boards/:id/restore",
+      "POST /api/boards/:id/file",
+      "POST /api/boards/:id/here",
+      "POST /api/boards/:id/react",
+      "POST /api/boards/:id/gather",
+      "POST /api/boards/:id/timer",
+      "POST /api/boards/:id/vote",
+      "POST /api/boards/:id/ballot",
+      "POST /api/boards/:id/private-note",
+    ],
+    "400 invalid: This is not a board file": [
+      "POST /api/board-files",
+    ],
+    "400 {"error":{"code":"invalid","message":"Say whom to share with."}}": [
+      "POST /api/boards/:id/sharing",
+      "DELETE /api/boards/:id/sharing",
+    ],
+  },
+  "no body": {
+    "400 invalid: Send JSON": [
+      "POST /api/templates",
+      "POST /api/boards",
+      "PATCH /api/boards/:id",
+      "POST /api/boards/:id/duplicate",
+      "PUT /api/boards/:id/filed",
+      "PUT /api/boards/:id/seen-comments",
+      "POST /api/folders",
+      "PATCH /api/folders/f_none",
+      "POST /api/boards/:id/changes",
+      "POST /api/boards/:id/undo",
+      "PUT /api/boards/:id/versions/0",
+      "POST /api/boards/:id/restore",
+      "POST /api/boards/:id/file",
+      "POST /api/boards/:id/here",
+      "POST /api/boards/:id/react",
+      "POST /api/boards/:id/gather",
+      "POST /api/boards/:id/timer",
+      "POST /api/boards/:id/vote",
+      "POST /api/boards/:id/ballot",
+      "POST /api/boards/:id/private-note",
+    ],
+    "400 invalid: This is not a board file": [
+      "POST /api/board-files",
+    ],
+    "400 {"error":{"code":"invalid","message":"Say whom to share with."}}": [
+      "POST /api/boards/:id/sharing",
+      "DELETE /api/boards/:id/sharing",
+    ],
+  },
+  "no such board": {
+    "404 not_there: There is no such board, or you have no access to it": [
+      "DELETE /api/trash/a_none",
+      "POST /api/boards/a_none/bring-back",
+      "DELETE /api/boards/a_none",
+      "POST /api/boards/:id/vote/v_none/close",
+      "DELETE /api/boards/:id/vote/v_none",
+      "POST /api/boards/:id/round/r_none/reveal",
+      "DELETE /api/boards/:id/private-note/b_none",
+    ],
+    "404 not_there: You have no such folder": [
+      "DELETE /api/folders/f_none",
+    ],
+    "404 not_there: You have no such template": [
+      "DELETE /api/templates/t_none",
+    ],
+  },
+  "nothing there": {
+    "200 {"found":[]}": [
+      "GET /api/search",
+    ],
+    "404 deleted: This board has no such version": [
+      "GET /api/boards/:id/versions/9",
+    ],
+    "404 not_there: There is no such board, or you have no access to it": [
+      "GET /api/boards/a_none",
+      "GET /api/boards/a_none/preview.svg",
+      "GET /api/boards/a_none/seen-comments",
+      "GET /api/boards/a_none/history",
+      "GET /api/boards/a_none/versions",
+      "GET /api/boards/a_none/versions/0",
+    ],
+    "404 {"error":{"code":"not_there","message":"There is no such board, or you have no access to it"}}": [
+      "GET /api/boards/a_none/sharing",
+    ],
+  },
+}
+`;

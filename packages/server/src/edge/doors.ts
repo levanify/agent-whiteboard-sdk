@@ -68,7 +68,7 @@ export const agent = Effect.fnUntraced(function* (ask: Question) {
   return Context.make(Entrance, {
     scopes: identity.scopes,
     services: Context.make(Agent, agentOf(identity, traceOf(ask.request))),
-    record: (done) => people.record(identity, done),
+    record: (done) => people.record(identity, { ...done, item: done.item ?? null }),
   }).pipe(Context.add(Sent, body))
 })
 /** The door that an address is behind, also where there is nothing: who is not let in does not hear that. */

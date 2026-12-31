@@ -8,7 +8,9 @@ export const DrawingProgram = Context.Reference<URL>('whiteboard/DrawingProgram'
   defaultValue: () => new URL('../process/main.ts', import.meta.url),
 })
 /** It ended while it had a job, or the job could not be handed over. */
-export class Broken extends Schema.TaggedError<Broken, { readonly brand: unique symbol }>()('Broken', { hasNoMemory: Schema.Boolean }) {}
+export class Broken extends Schema.TaggedError<Broken, { readonly brand: unique symbol }>()('Broken', {
+  hasNoMemory: Schema.Boolean,
+}) {}
 
 export interface DrawingProcess {
   /** Whether it can be asked. It can end by itself, and one that speaks without being asked is not asked again. */

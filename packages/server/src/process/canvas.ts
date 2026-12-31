@@ -2,7 +2,9 @@ import { type Canvas, createCanvas, type Image, loadImage } from '@napi-rs/canva
 import { Effect, Schema } from 'effect'
 
 /** The drawing library cannot read this picture, or cannot draw at this size. */
-export class CannotDraw extends Schema.TaggedError<CannotDraw, { readonly brand: unique symbol }>()('CannotDraw', { cause: Schema.Defect() }) {}
+export class CannotDraw extends Schema.TaggedError<CannotDraw, { readonly brand: unique symbol }>()('CannotDraw', {
+  cause: Schema.Defect(),
+}) {}
 const cannot = (cause: unknown) => new CannotDraw({ cause })
 
 export const imageOf = (bytes: Uint8Array): Effect.Effect<Image, CannotDraw> =>

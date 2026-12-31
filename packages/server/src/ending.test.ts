@@ -1,6 +1,9 @@
 /** What a server owes when it is asked to stop: what it has begun is saved and answered, and nothing new begins. */
+import { execFile } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import type { People } from '@agent-access/client'
-import { afterAll, expect, test } from 'vitest'
+import { afterAll, expect, onTestFinished, test } from 'vitest'
 import { crew } from './crew.ts'
 import { lastingDatabase, opened } from './opened.testing.ts'
 
@@ -90,3 +93,11 @@ test('neither half a request nor an open line holds up the end, which comes once
   expect((await never).status).toBe(503)
   await read
 })
+test('a program that never closes it still ends by itself, also after something was drawn', async () => {
+  const program = fileURLToPath(new URL('never-closed.testing.ts', import.meta.url)),
+    own = await lastingDatabase()
+  onTestFinished(own.remove)
+  // The process that draws rests for five minutes before it ends, and nobody waits for that.
+  const { stdout } = await promisify(execFile)(process.execPath, [program, own.url], { timeout: 50_000 })
+  expect(stdout).toBe('200 image/png')
+}, 60_000)

@@ -15,7 +15,7 @@ export function useModel<Model, Message, Command>(
 ): readonly [Model, (message: Message) => readonly Command[]] {
   const registry = useContext(RegistryContext)
   const [{ atom, change }] = useState(() => {
-    const model = (isKept ? Atom.keepAlive : Atom.setIdleTTL('1 minute'))(Atom.make(begin()))
+    const model = (isKept ? Atom.keepAlive : Atom.setIdleTTL(60_000))(Atom.make(begin()))
     return {
       atom: model,
       change: (message: Message): readonly Command[] =>

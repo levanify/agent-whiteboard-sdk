@@ -5,7 +5,7 @@ export const quietAttributes =
   /^(className|d|rel|sandbox|transform|style|type|href|id|key|ref|role|name|allow|look|kind|icon|data-.*|aria-(controls|labelledby|describedby|activedescendant|live|current|autocomplete))$/
 /** Properties of objects that nobody reads. */
 export const quietProperties =
-  /^(id|keys|key|part|group|family|font|fontFamily|transform|transformOrigin|translate|background\w*|clipPath|inset|padding|width|height|outline\w*|boxShadow|Content-Type|text\/\w+|preset|kind|mode)$/
+  /^(_tag|id|keys|key|part|group|family|font|fontFamily|transform|transformOrigin|translate|background\w*|clipPath|inset|padding|width|height|outline\w*|boxShadow|Content-Type|text\/\w+|preset|kind|mode)$/
 /** Templates that make something for the program: a transform, an address, HTML, a name for a thing. */
 export const quietTemplates = /\w\(\{|="|^[a-z]+:|_\{|^\{\w+\}-/
 /** Functions whose words are for the program: names of keys, kinds of data, places on the page. */
@@ -22,6 +22,7 @@ export const storing: Readonly<Record<string, readonly number[]>> = {
   one: [1],
   own: [1, 2],
   put: [1, 2],
+  make: [1],
   insert: [1, 2],
   field: [2],
   number: [2],
@@ -47,7 +48,10 @@ export const namedLater: Readonly<Record<string, RegExp>> = {
   'editor/line-tool.tsx': /^Draw a/,
   'editor/connector-controls.tsx': /^(Reconnect|Connect) frames$/,
   'editor/mind-map.tsx': /^(Change|Add) branch$/,
-  'editor/board-editor.tsx': /^Delete (connector|frame)$/,
+  'editor/branch-model.ts': /^((Change|Add) branch|Delete a branch)$/,
+  'editor/diagram-model.ts': /^(Import|Insert) diagram$/,
+  'editor/editor-acts.ts': /^Delete (connector|frame)$/,
+  'editor/table-pull.ts': /^(Change (column width|row height)|Move (column|row))$/,
   // The parts of the list of actions. Each action says which one it is in.
   'editor/shortcuts.tsx': /^(Tools|Edit|Arrange|Connect|View)$/,
   'editor/sections.tsx': /^Arrange$/,
@@ -124,7 +128,10 @@ export const sameEverywhere: Readonly<Record<string, readonly string[] | 'all'>>
   'page/pdf-pages.ts': ['{called}, page {number}'],
   'page/import-work.ts': ['Table'],
   // Names of changes with something of this board in them.
-  'editor/board-editor.tsx': ['Add {kind}', 'Delete {size} things', 'Connect it to {called}', 'Make {count} notes'],
+  'editor/board-editor.tsx': ['Connect it to {called}', 'Make {count} notes'],
+  'editor/editor-acts.ts': ['Add {kind}', 'Delete {size} things'],
+  // Where the focus goes.
+  'editor/part-updates.ts': ['.ao-themes button', '.ao-panel .ao-writing textarea'],
   'editor/gallery.tsx': ['Add {title}'],
   'editor/themes.tsx': ['Theme: {name}'],
   'editor/on-frame.tsx': ['React with {emoji}@', 'Take back {emoji}@'],

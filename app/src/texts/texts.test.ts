@@ -36,6 +36,12 @@ test('leaves the name of a change as it is stored, and refuses a sentence in pie
   expect(found("const a = () => <p>{count} {count === 1 ? 'frame' : 'frames'} chosen</p>")[0]?.[0]).toBe('pieces')
 })
 
+test('the name of a message is for the program, and what it says is for a person', () => {
+  expect(found("const a = () => tell({ _tag: 'Refused', says: 'Not now' })").map(([, english]) => english)).toEqual([
+    'Not now',
+  ])
+})
+
 test('words have to have the values and no more forms than the language', () => {
   expect(faultOf('{count} frame|{count} frames', '{count} Element|{count} Elemente', 'de')).toBeUndefined()
   expect(faultOf('A private note|{count} private notes', 'Eine Notiz|{count} Notizen', 'de')).toBeUndefined()

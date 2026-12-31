@@ -116,15 +116,15 @@ export function WritingField({
       label = wordsOf(runs)
     return { mine: inFull(label, hasLooks(runs) ? runs : undefined), label, edit: editFor(frame, runs, label, isGone) }
   }
-  const end = (how: 'Kept' | 'Left') => {
+  const end = (leaves: boolean) => {
     if (field === null) return done(undefined)
     const { mine, label } = wordsIn(field)
     dispatch({
-      ...{ _tag: how, now, mine, mayWrite },
+      ...{ _tag: leaves ? 'Left' : 'Kept', now, mine, mayWrite },
       ...{ label: isGone ? undefined : frame.label, isEmpty: label.trim() === '' },
     })
   }
-  const keep = () => end('Kept')
+  const keep = () => end(false)
   const put = (name: string, value?: string) => {
     command(name, value)
     dispatch({ _tag: 'LookRead', on: onNow() })
@@ -153,7 +153,7 @@ export function WritingField({
     event.preventDefault()
     if (does === 'tab') command('insertText', '\t')
     else if (does === 'line') command('insertLineBreak')
-    else end(event.key === 'Escape' ? 'Left' : 'Kept')
+    else end(event.key === 'Escape')
   }
   const paste = (event: ClipboardEvent) => {
     event.preventDefault()

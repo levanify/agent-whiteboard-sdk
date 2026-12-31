@@ -1,7 +1,7 @@
 import { boxAsTurned, isRefusal, type Viewport } from '@agent-whiteboard/engine'
 import { type PointerEvent, type ReactNode, useState } from 'react'
 import { useModel } from '../controls/hooks/use-model.ts'
-import { updating } from '../controls/model.ts'
+import { type MessageOf, updating } from '../controls/model.ts'
 import { perLanguage, phrase } from '../language/phrase.ts'
 import type { Corner } from './changes.ts'
 import type { Box, Point } from './chosen.ts'
@@ -173,8 +173,15 @@ export function LabelField({ frame, isOnPaper, viewport, done, issue, isGone, ma
   const now = isGone ? undefined : frame.label
   const [label, setLabel] = useState<string>(frame.label),
     [, change] = useModel((): Ending => ({ opened: now, told: undefined }), endOfLabel)
-  const end = (field: HTMLElement, how: 'Kept' | 'Left') => {
-    const message = { _tag: how, now, mine: label, label: now, isEmpty: label.trim() === '', mayWrite }
+  const end = (field: HTMLElement, leaves: boolean) => {
+    const message: MessageOf<EndMessages> = {
+      _tag: leaves ? 'Left' : 'Kept',
+      now,
+      mine: label,
+      label: now,
+      isEmpty: label.trim() === '',
+      mayWrite,
+    }
     for (const command of change(message))
       if (command._tag === 'Done') done(command.keeps ? label : undefined)
       else if (command._tag === 'Issue') issue(command.says)
@@ -207,13 +214,13 @@ export function LabelField({ frame, isOnPaper, viewport, done, issue, isGone, ma
       onChange={(event) => setLabel(event.currentTarget.value)}
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
-      onBlur={(event) => end(event.currentTarget, 'Kept')}
+      onBlur={(event) => end(event.currentTarget, false)}
       onKeyDown={(event) => {
         event.stopPropagation()
         if (event.nativeEvent.isComposing) return
         if (writingKey(event) !== 'keep') return
         event.preventDefault()
-        end(event.currentTarget, event.key === 'Escape' ? 'Left' : 'Kept')
+        end(event.currentTarget, event.key === 'Escape')
       }}
     />
   )

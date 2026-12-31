@@ -1,4 +1,4 @@
-import { type BoardReader, lackingSays, outlined, vector } from '@agent-whiteboard/engine'
+import { type BoardReader, lackingSays, outlined, vectorOn } from '@agent-whiteboard/engine'
 import { Effect } from 'effect'
 import { orRefuse } from '../data/refusals.ts'
 import type { Jobs } from '../rules/looks.ts'
@@ -7,6 +7,7 @@ import { drawnAt, encoded, imageOf } from './canvas.ts'
 import { made } from './fault.ts'
 import { Fonts } from './fonts.ts'
 import { withSmallerPictures } from './smaller-pictures.ts'
+import { today } from './today.ts'
 
 /** Models look at pictures of up to about this many bytes. */
 const mostBytes = 3_500_000
@@ -34,7 +35,7 @@ export const pictureOf = Effect.fnUntraced(
         (paint) => paint.right > x && paint.left < x + width && paint.bottom > y && paint.top < y + height,
         scale,
       ),
-      drawn = yield* orRefuse(vector(small.reader, area, fonts))
+      drawn = yield* orRefuse(vectorOn(small.reader, area, fonts, yield* today))
     for (;;) {
       const dots = { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) },
         { svg, missing } = yield* made(() => outlined(drawn.bytes, fonts, dots)),

@@ -1,6 +1,6 @@
 /** What a page asks for one of its people. Its address and who asks are found out before it gets here. */
-import { madeFirst, mustBe, NotReadable, problemsOf } from '@agent-whiteboard/engine'
-import { Effect, Schema } from 'effect'
+import { madeFirst, problemsOf, readAs } from '@agent-whiteboard/engine'
+import { Effect, Result, Schema } from 'effect'
 import { type Fails, Invalid } from '../../data/refusals.ts'
 import type { Actor } from '../../rules/people.ts'
 
@@ -33,12 +33,9 @@ export const read = <S extends Schema.ConstraintDecoder<unknown>>(
   given: unknown,
 ): Effect.Effect<S['Type'], Invalid> =>
   Effect.suspend(() => {
-    try {
-      return Effect.succeed(mustBe(shape, given))
-    } catch (error) {
-      if (!(error instanceof NotReadable)) throw error
-      return new Invalid({ message: problemsOf(error.unread)[0]?.message ?? 'Check what you sent' })
-    }
+    const said = readAs(shape, given)
+    if (Result.isSuccess(said)) return Effect.succeed(said.success)
+    return new Invalid({ message: problemsOf(said.failure)[0]?.message ?? 'Check what you sent' })
   })
 /** Also from a query, a header or a path, where it is text. */
 export const revision = madeFirst(Number, Schema.Finite).check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))

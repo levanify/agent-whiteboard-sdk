@@ -1,10 +1,10 @@
 /** What the routes share: reading a request, and writing the answer to it. */
 import type { Respond as OfAccess } from '@agent-access/client/effect'
 import { type Ask, type Refusal, type Respond, type Route, route } from '@agent-kit/product/effect'
-import { Context, Effect, type Schema, Stream } from 'effect'
-import { Asked, outward } from '../actions/action.ts'
+import { Context, Effect, Result, type Schema, Stream } from 'effect'
 import { read } from '../actions/page/ask.ts'
 import { type Fails, Invalid, TooLarge } from '../data/refusals.ts'
+import { Asked, outward } from './outward.ts'
 
 /** A request without its body. Nobody reads one that is not held to a limit, so it comes from `Sent`. */
 export type Question = Omit<Ask, 'text' | 'bytes' | 'json' | 'form'>
@@ -58,7 +58,7 @@ export const again = ({ request }: Question, { bytes }: Sent['Service']): Reques
       })
 
 export const parsed = (text: string): Effect.Effect<unknown, Invalid> =>
-  Effect.try({ try: (): unknown => JSON.parse(text), catch: () => notJson })
+  Effect.fromResult(Result.try({ try: (): unknown => JSON.parse(text), catch: () => notJson }))
 /** The body, with the fields that this knows. */
 export const body = <S extends Schema.ConstraintDecoder<unknown>>(shape: S) =>
   Effect.flatMap(Sent, ({ text }) => Effect.flatMap(parsed(text), (given) => read(shape, given)))

@@ -23,8 +23,13 @@ test('the bucket is cleared up every hour, also after it could not be reached', 
       expect(tried).toBe(times)
     }
   }).pipe(
-    Effect.provide(sweeping.pipe(Layer.provide(Layer.succeed(Files, files)), Layer.provideMerge(toErrors))),
-    Effect.provide(TestClock.layer()),
+    Effect.provide(
+      sweeping.pipe(
+        Layer.provide(Layer.succeed(Files, files)),
+        Layer.provideMerge(toErrors),
+        Layer.provideMerge(TestClock.layer()),
+      ),
+    ),
     Effect.scoped,
     Effect.runPromise,
   )

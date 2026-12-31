@@ -1,5 +1,5 @@
 import { bridge, webHandler } from '@agent-kit/product/effect'
-import { Layer } from 'effect'
+import { Effect, Layer } from 'effect'
 import { type Settings, whiteboardApp, whiteboardLayer } from './effect.ts'
 import { toErrors } from './logs.ts'
 
@@ -19,22 +19,31 @@ export interface WhiteboardApp {
 }
 
 /** One process at a time has to do all the work on a database: open boards are held in its memory. */
-export async function createWhiteboard(
+export function createWhiteboard(
   settings: Settings,
 ): Promise<{ readonly app: WhiteboardApp; readonly close: () => Promise<void> }> {
-  const { run, close } = bridge(Layer.provideMerge(whiteboardLayer(settings), toErrors)),
-    answer = await run(webHandler(whiteboardApp(new URL(settings.origin).origin))),
-    fetch = (request: Request) => answer(request)
-  return {
-    app: {
-      fetch,
-      // Put together as text, because a path such as "//api" would be the name of a server otherwise.
-      request: (path, init) =>
-        fetch(
-          path instanceof Request ? path : new Request(/^\w+:\/\//.test(path) ? path : `http://localhost${path}`, init),
-        ),
-    },
-    /** Resolves when what has begun is saved and answered, and Agent Access knows what agents did until now. */
-    close,
-  }
+  const { run, close } = bridge(
+    Layer.provideMerge(
+      Layer.suspend(() => whiteboardLayer(settings)),
+      toErrors,
+    ),
+  )
+  return run(
+    Effect.gen(function* () {
+      const answer = yield* webHandler(whiteboardApp(new URL(settings.origin).origin)),
+        fetch = (request: Request) => answer(request)
+      const app: WhiteboardApp = {
+        fetch,
+        // Put together as text, because a path such as "//api" would be the name of a server otherwise.
+        request: (path, init) =>
+          fetch(
+            path instanceof Request
+              ? path
+              : new Request(/^\w+:\/\//.test(path) ? path : `http://localhost${path}`, init),
+          ),
+      }
+      /** Resolves when what has begun is saved and answered, and Agent Access knows what agents did until now. */
+      return { app, close }
+    }),
+  )
 }

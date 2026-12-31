@@ -13,7 +13,8 @@ RUN pnpm install --frozen-lockfile \
  && pnpm install --frozen-lockfile --prod
 
 FROM base
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 DATABASE=/data/whiteboard.db
+# A SQLite file of an earlier version is copied to TMPDIR while its data moves.
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 DATABASE=/data/whiteboard.db TMPDIR=/data
 WORKDIR /app
 COPY --from=build /app ./
 # Only this folder is written to. The rest can be read-only.

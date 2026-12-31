@@ -9,6 +9,9 @@ import type { Actor } from './people.ts'
 import { listenTo } from './stopped.testing.ts'
 import { agentOf, type Browser, batch, box, origin, room, staff } from './windows.testing.ts'
 
+// A machine that does much else at the same time can be many times slower.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
+
 /** What a window hears when its line drops, when it reads slowly, and when another server saves the changes. */
 const inOrder = (count: number, from = 1) => Array.from({ length: count }, (_, at) => from + at)
 const connect = async (who: Browser, board: string, { query = '', headers = {}, as = who.cookie } = {}) =>
@@ -68,16 +71,18 @@ test('a line on which nothing happens says every 20 seconds that it is there', a
       for (let read = await reader?.read(); read?.done === false; read = await reader?.read())
         heard.push({ at: now, said: text.decode(read.value) })
     })()
-    const beats = () => heard.filter(({ said }) => said === ': still here\n\n')
     // A second at a time. What is not a timer, as the database, has its time in between.
-    for (; beats().length < 3 && now < 90; now++) {
+    const beats = () => heard.filter(({ said }) => said === ': still here\n\n').length
+    for (; beats() < 3 && now < 200; now++) {
       await vi.advanceTimersByTimeAsync(1_000)
       await new Promise((resolve) => setImmediate(resolve))
     }
-    const [one = 0, two = 0, three = 0] = beats().map(({ at }) => at),
-      before = heard.filter(({ said }) => said.startsWith('data:') || said.startsWith('id:')).map(({ at }) => at)
-    expect([two - one, three - two]).toEqual([20, 20])
-    expect(one - Math.max(...before)).toBeGreaterThanOrEqual(19)
+    // That long after whatever was said last, also if that was news.
+    const waits = heard.flatMap(({ at, said }, which) =>
+      said === ': still here\n\n' ? [at - (heard[which - 1]?.at ?? 0)] : [],
+    )
+    expect(waits).toHaveLength(3)
+    for (const wait of waits) expect([19, 20, 21]).toContain(wait)
     await reader?.cancel()
     await reading
   } finally {

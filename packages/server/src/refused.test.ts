@@ -5,6 +5,9 @@ import { actions } from './actions.ts'
 import { crew, said } from './crew.ts'
 import { opened } from './opened.testing.ts'
 
+// A machine that does much else at the same time can be many times slower.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
+
 /**
  * What a program hears that asks for something wrong: the status, the words, the headers, and which mistake is named
  * when there are several. Who may do what is in access.test.ts.
@@ -278,6 +281,24 @@ test('a program is told what is wrong with its key, its body and its fields, in 
   // No body is a body without fields, and so is one with nothing in it.
   for (const body of [undefined, '', ' \n'])
     expect(await inWords(program('POST', '/v1/boards', body))).toBe(await inWords(program('POST', '/v1/boards', '{}')))
+})
+
+test('who signs out while what they send is on its way has sent nothing', async () => {
+  const { cookie } = staff.join('Cleo'),
+    { readable, writable } = new TransformStream<Uint8Array>(),
+    writer = writable.getWriter(),
+    asked = vi.spyOn(staff.people, 'who')
+  const answer = app.request('/api/boards', {
+    ...{ method: 'POST', headers: { Cookie: cookie, Origin: origin }, body: readable, duplex: 'half' },
+  } as RequestInit)
+  await writer.write(new TextEncoder().encode('{"title":'))
+  await vi.waitFor(() => expect(asked).toHaveBeenCalled())
+  await asked.mock.results[0]?.value
+  asked.mockRestore()
+  await app.request('/access/signout', { method: 'POST', headers: { Cookie: cookie, Origin: origin } })
+  void writer.write(new TextEncoder().encode('"Late"}'))
+  void writer.close()
+  expect(await inWords(answer)).toBe('401 signed_out: Sign in first')
 })
 
 test('each kind of answer has the headers that it had', async () => {

@@ -22,6 +22,71 @@ one, as CI does each night.
 
 ## Where things go
 
+<!-- map: made from standard.json by `node scripts/standard.mjs --write` -->
+
+| Path | Kind | Holds |
+| --- | --- | --- |
+| `packages/engine/src/kernel/define/must-be.ts` | rules | what stops everything if it does not fit |
+| `packages/engine/src/kernel/define/edit.ts` | rules | how an edit is written |
+| `packages/engine/src/kernel/define/place.ts` | rules | where something goes, and when two edits clash |
+| `packages/engine/src/kernel/define/type.ts` | rules | how a kind of thing on a board is made |
+| `packages/engine/src/kernel/define/` | data | how schemas are made and read, who may do what, and why something was not done |
+| `packages/engine/src/index.ts` | index | what others use of the engine |
+| `packages/engine/src/pairs/` | tests | what the tests share |
+| `packages/engine/src/published.ts` | runtime | the published functions that read the clock |
+| `packages/engine/src/` | rules | what a board is, and all that is worked out from one: edits, undo, layout, drawing, imports, exports |
+| `packages/server/src/data/` | data | why something is refused |
+| `packages/server/src/edge/` | edge | HTTP, MCP and the live connection |
+| `packages/server/src/actions/` | actions | what people and agents can do |
+| `packages/server/src/rules/people.ts` | data | who asks, and in which organization |
+| `packages/server/src/rules/` | rules | who asks, what a change does, what is counted |
+| `packages/server/src/services/` | services | boards with their changes, meetings, and the work that goes on beside them |
+| `packages/server/src/process/main.ts` | start | the second process itself |
+| `packages/server/src/process/` | services | the second process, which draws pictures and files and reads Office files |
+| `packages/server/src/effect.ts` | start | the server as services, and in which order they end |
+| `packages/server/src/panel.js` | client | the board beside a chat |
+| `packages/server/src/sqlite-steps.ts` | start | takes over the file of an earlier version |
+| `packages/server/src/index.ts` | runtime | the published server with promises |
+| `packages/server/src/logs.ts` | start | where errors are written |
+| `packages/server/src/store.ts` | start | opens the database |
+| `packages/server/src/crew.ts` | tests | what the tests share |
+| `packages/react/src/index.ts` | index | what others use of the editor |
+| `packages/react/src/` | pages | the editor of a board, and its live connection |
+| `app/src/settings.ts` | settings | what the server is told when it starts |
+| `app/src/page-files.ts` | start | the built page as addresses |
+| `app/src/main.ts` | start | the server of its own |
+| `app/src/page/` | pages | the page of the app |
+| `app/src/worker/` | pages | the page without a connection |
+| `app/src/texts/` | script | words in other languages |
+| `app/` | script | how the page is built |
+| `evals/` | script | how long typical jobs take |
+| `experiments/` | script | comparisons that were made once |
+| `scripts/` | script | checks and the release |
+
+| Stays without Effect | Why |
+| --- | --- |
+| `packages/engine/src/` | its published functions give promises, and it runs in browsers and in a second process |
+| `packages/server/src/panel.js` | it runs on a page that has no Effect |
+| `packages/engine/src/kernel/define/must-be.ts` | it is the published function that throws, as every caller expects |
+
+| Kind | What it is | May import |
+| --- | --- | --- |
+| rules | product logic and calculations, as plain functions | rules, data |
+| data | schemas, IDs and errors | data |
+| index | what a package shows to others: only export lines | what it shows |
+| tests | tests, and what only they use | everything |
+| runtime | the one bridge between promises and Effect, and the public functions with promises | everything |
+| edge | MCP, HTTP and commands: takes a call and gives it to an action | edge, actions, data, settings, views, client |
+| actions | one definition for each thing that an agent or a program can do | actions, services, rules, data |
+| services | rights, transactions, jobs and calls to other systems | services, rules, data, settings |
+| start | starts the program and puts all services together | everything |
+| client | what other programs import to call the product | client, rules, data |
+| pages | what runs in a browser | pages, client, rules, data |
+| settings | what the program is told from outside, read once with Config | settings, data |
+| script | tools for the people and agents who work here | everything |
+
+<!-- /map -->
+
 | To add | Start in |
 | --- | --- |
 | An edit | `packages/engine/src/edits`, one file each, listed in `packages/engine/src/board.ts` |

@@ -95,3 +95,42 @@ test('whoever closes the window is gone for the others, whatever way their conne
   await has(1)
   await stays.stop()
 })
+
+test('whoever hangs up in the middle of a change can send it again, and nobody else notices', {
+  timeout: 40_000,
+}, async () => {
+  const { id } = JSON.parse((await ask('POST', '/api/boards', '{"title":"Plan"}')).text),
+    { key } = JSON.parse((await ask('GET', '/api/connecting')).text),
+    all = Array.from({ length: 60 }, (_, at) => at + 1)
+  const change = (at: number) =>
+    JSON.stringify({
+      ...{ changeId: `change-${at}`, says: `Add ${at}`, revision: 0 },
+      edits: [{ edit: 'addFrame', id: `b_${at}`, x: at * 100, y: 0, width: 80, height: 60, label: `${at}` }],
+    })
+  const send = (at: number, signal: AbortSignal | null = null) => {
+    const asAgent = { Authorization: `Bearer ${key}` }
+    return fetch(`${origin}/v1/boards/${id}/edits`, { method: 'POST', headers: asAgent, body: change(at), signal })
+  }
+  const line = await listenTo(await fetch(`${origin}/api/boards/${id}/live`, { headers }))
+  /** Hangs up after another time each time: before the change is begun, in the middle of it, and after it. */
+  const hangUp = async (at: number) => {
+    const cut = new AbortController(),
+      sent = send(at, cut.signal)
+    setTimeout(() => cut.abort(), at % 20)
+    const reply = await sent.catch(() => undefined)
+    return reply?.status
+  }
+  // Each third one stays, and has its answer though those before and after it are gone.
+  const first = await Promise.all(all.map(async (at) => (at % 3 === 0 ? (await send(at)).status : hangUp(at))))
+  expect(first.filter((_, at) => (at + 1) % 3 === 0)).toEqual(Array.from({ length: 20 }, () => 200))
+  const answers = await Promise.all(all.map((at) => send(at)))
+  const revisions = await Promise.all(
+    answers.map(async (reply) => Number(((await reply.json()) as { revision: number }).revision)),
+  )
+  expect(revisions.toSorted((a, b) => a - b)).toEqual(all)
+  expect(await line.until(all.length)).toEqual(all)
+  await line.stop()
+  const board = JSON.parse((await ask('GET', `/api/boards/${id}`)).text)
+  expect(board.revision).toBe(all.length)
+  expect(JSON.parse(board.snapshot).frames).toHaveLength(all.length)
+})

@@ -274,6 +274,11 @@ test('a program that stops while a snapshot is on its way leaves a whole board, 
   await add(second, 51, 51)
   await second.boards.settled()
   expect(await savedAt()).toBe(51)
+  // The next one is due after 50 more changes, not after each.
+  const { asked } = bucket
+  await add(second, 52, 53)
+  await second.boards.settled()
+  expect(bucket.asked).toBe(asked)
   const after = await storage(all, bucket)
   expect(after.keys).toEqual([`${id}/51/0`])
 
@@ -283,7 +288,7 @@ test('a program that stops while a snapshot is on its way leaves a whole board, 
   expect(String(logged.mock.calls)).toContain('has a newer snapshot')
   expect(await savedAt()).toBe(51)
   expect(await storage(all, bucket)).toEqual(after)
-  await opensAt(0, 25, 50, 51)
+  await opensAt(0, 25, 50, 51, 53)
   expect(await stateOf(programOn(db, files), id)).toEqual(await stateOf(second, id))
 })
 

@@ -57,28 +57,32 @@ test('a line says what it is, how things are now, and which change a browser had
 })
 
 test('a line on which nothing happens says every 20 seconds that it is there', async () => {
-  const { ann, board } = await room(),
-    reader = (await connect(ann, board)).body?.getReader(),
-    text = new TextDecoder()
-  let heard = ''
-  const read = async (what: string) => {
-    while (!heard.includes(what)) heard += text.decode((await reader?.read())?.value)
-  }
-  await read('"kind":"people"')
+  const { ann, board } = await room()
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-  for (const times of [1, 2]) {
-    heard = ''
-    const reading = read(': still here\n\n')
-    // It begins to wait a moment after what it said last.
-    while (vi.getTimerCount() === 0) await Promise.resolve()
-    await vi.advanceTimersByTimeAsync(19_000)
-    expect(heard, String(times)).toBe('')
-    await vi.advanceTimersByTimeAsync(1_001)
+  try {
+    const reader = (await connect(ann, board)).body?.getReader(),
+      text = new TextDecoder(),
+      heard: { at: number; said: string }[] = []
+    let now = 0
+    const reading = (async () => {
+      for (let read = await reader?.read(); read?.done === false; read = await reader?.read())
+        heard.push({ at: now, said: text.decode(read.value) })
+    })()
+    const beats = () => heard.filter(({ said }) => said === ': still here\n\n')
+    // A second at a time. What is not a timer, as the database, has its time in between.
+    for (; beats().length < 3 && now < 90; now++) {
+      await vi.advanceTimersByTimeAsync(1_000)
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    const [one = 0, two = 0, three = 0] = beats().map(({ at }) => at),
+      before = heard.filter(({ said }) => said.startsWith('data:') || said.startsWith('id:')).map(({ at }) => at)
+    expect([two - one, three - two]).toEqual([20, 20])
+    expect(one - Math.max(...before)).toBeGreaterThanOrEqual(19)
+    await reader?.cancel()
     await reading
-    expect(heard).toBe(': still here\n\n')
+  } finally {
+    vi.useRealTimers()
   }
-  vi.useRealTimers()
-  await reader?.cancel()
 })
 
 test('a line that drops again and again while others work misses nothing and tells nothing twice', async () => {
@@ -94,7 +98,8 @@ test('a line that drops again and again while others work misses nothing and tel
   })()
   const heard: number[] = []
   let drops = 0
-  while (heard.at(-1) !== all) {
+  // Whatever is told twice makes it longer than all, and ends it.
+  while (heard.at(-1) !== all && heard.length <= all) {
     const last = heard.at(-1)
     const line = listenTo(
       await connect(ann, board, {

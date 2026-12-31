@@ -168,7 +168,8 @@ export async function visit(board: string, kept: Keep): Promise<LiveBoard> {
   return live
 }
 export const labels = (live: LiveBoard) => [...live.view().reader.frames.values()].map((frame) => String(frame.label))
-export const settled = (live: LiveBoard) => vi.waitFor(() => expect(live.view().waiting).toBe(0), 5_000)
+export const settled = (live: LiveBoard, within = 5_000) =>
+  vi.waitFor(() => expect(live.view().waiting).toBe(0), within)
 
 beforeEach(async () => {
   now.isOnline = true

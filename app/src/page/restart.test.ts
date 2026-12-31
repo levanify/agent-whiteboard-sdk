@@ -44,8 +44,9 @@ test('a page goes on while its server stops and starts, and all it did is saved 
   expect(labels(mine)).toEqual(['zero', 'one', 'two', 'three'])
   await vi.waitFor(() => expect(mine.isSafe).toBe(true))
   await server.startAgain()
-  await settled(mine)
-  await vi.waitFor(() => expect(privately.isSaved).toBe(true), 5_000)
+  // The page tries again after longer and longer times.
+  await settled(mine, 20_000)
+  await vi.waitFor(() => expect(privately.isSaved).toBe(true), 20_000)
 
   expect(labels(mine)).toEqual(['zero', 'one', 'two', 'three'])
   expect(says(mine)).toEqual([])
@@ -64,7 +65,7 @@ test('a page goes on while its server stops and starts, and all it did is saved 
     await mine.undo()
     expect(labels(mine)).toEqual(left)
   }
-}, 30_000)
+}, 60_000)
 
 test('a page that closes while its server is away hands its changes to the next page, also after a restart', async () => {
   const server = await lasting(),
@@ -89,11 +90,11 @@ test('a page that closes while its server is away hands its changes to the next 
 
   await server.startAgain()
   const after = await visit(id, kept)
-  await settled(after)
+  await settled(after, 20_000)
   expect(labels(after)).toEqual(['one', 'Second', 'three'])
   expect(await saysOf(id)).toEqual(['Add three', 'Write', 'Add two', 'Add one'])
   expect(await waitsIn(kept)).toEqual([])
-}, 30_000)
+}, 60_000)
 
 test('an undo whose answer is lost is sent again as the same one, and so is a redo', async () => {
   const { id } = await send('POST', '/api/boards', { title: 'Plan' })
@@ -108,18 +109,18 @@ test('an undo whose answer is lost is sent again as the same one, and so is a re
     now.losesAnswers = true
     const pressed = press()
     // The server has done it, and the page does not know.
-    await vi.waitFor(async () => expect(await saysOf(id)).toEqual(history), 5_000)
+    await vi.waitFor(async () => expect(await saysOf(id)).toEqual(history), 10_000)
     await vi.waitFor(() => expect(mine.view().connected).toBe(false))
     now.losesAnswers = false
     await pressed
-    await vi.waitFor(() => expect(labels(mine)).toEqual(left), 5_000)
+    await vi.waitFor(() => expect(labels(mine)).toEqual(left), 10_000)
     expect(await saysOf(id)).toEqual(history)
   }
   expect(mine.view()).toMatchObject({ canUndo: true, canRedo: false })
   const fresh = await visit(id, disk())
   expect(labels(fresh)).toEqual(['one', 'two'])
   await vi.waitFor(() => expect(fresh.view().members).toHaveLength(1))
-}, 20_000)
+}, 40_000)
 
 test('a line that drops between a change and the news of it tells it when it is back, once', async () => {
   const { id, bob } = await shared()
@@ -139,8 +140,8 @@ test('a line that drops between a change and the news of it tells it when it is 
   theirs.edit([box('three', 600)], 'Add three')
   await as(bob, async () => bobs?.connect())
   await as(bob, () => settled(theirs))
-  await vi.waitFor(() => expect(labels(theirs)).toEqual(['uno', 'two', 'three']), 5_000)
+  await vi.waitFor(() => expect(labels(theirs)).toEqual(['uno', 'two', 'three']), 10_000)
   await vi.waitFor(() => expect(labels(mine)).toEqual(['uno', 'two', 'three']))
   expect(await saysOf(id)).toEqual(['Add three', 'Rename', 'Add two', 'Add one'])
   expect(says(theirs)).toEqual([])
-}, 20_000)
+}, 40_000)

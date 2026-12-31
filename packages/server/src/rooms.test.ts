@@ -208,3 +208,98 @@ test('a reader who is cut off while a change is read gets that change next', asy
     ),
   )
 })
+
+test('whoever is gone without a word is out for the others once they are signed out, and holds up no stop', async () => {
+  const { server, ann, signUp, id } = await boardOfAnn(),
+    mine = await server(),
+    bob = await signUp('bob')
+  await mine.boards.share(id, { principal: `person:${bob.person.id}`, role: 'viewer' }, () => undefined)
+  let isIn = true
+  const gone = mine.windowOf(bob, {
+      slowly: () => Effect.never,
+      now: Effect.sync(() => (isIn ? bob : undefined)),
+    }),
+    window = mine.windowOf(ann)
+  closing.push(gone.stop)
+  await window.until(() => window.all('people').at(-1)?.people.length === 2)
+  for (let at = 1; at <= 3; at++) await add(mine, ann, id, String(at))
+  await window.until(() => window.revisions().length === 3)
+  // Nobody can tell a line that is slow from one whose reader is gone. It stays, and takes nothing that it does not read.
+  expect(gone.heard.map(({ kind }) => kind)).toEqual(['joined'])
+  isIn = false
+  await window.until(() => window.all('people').at(-1)?.people.length === 1)
+  expect(await mine.run(mine.rooms.peopleOn(id))).toEqual(new Set([ann.person.id]))
+  await mine.close()
+  expect(Exit.isSuccess(await window.over())).toBe(true)
+})
+
+test('500 windows on one board all hear a change, also beside one that does not read', {
+  timeout: 60_000,
+}, async () => {
+  const { server, ann, signUp, id } = await boardOfAnn(),
+    mine = await server({ checkEvery: never }),
+    people = await Promise.all(Array.from({ length: 10 }, (_, at) => signUp(`Guest ${at}`)))
+  await mine.boards.share(id, { principal: `organization:${staff.home}`, role: 'viewer' }, () => undefined)
+  const stuck = mine.windowOf(ann, { slowly: () => Effect.never }),
+    windows = people.flatMap((who) => Array.from({ length: 50 }, () => mine.windowOf(who)))
+  closing.push(stuck.stop)
+  const [first] = windows
+  if (first === undefined) throw new Error('No window')
+  await first.until(() => first.all('people').at(-1)?.people.length === 501, 30_000)
+  await add(mine, ann, id, 'one')
+  await add(mine, ann, id, 'two')
+  await first.until(() => windows.every((window) => window.revisions().length === 2), 10_000)
+  for (const window of windows) expect(window.revisions()).toEqual([1, 2])
+  expect(stuck.heard).toHaveLength(1)
+  // Those who come at once are told of together.
+  expect(first.all('people').length).toBeLessThan(400)
+
+  await Promise.all(windows.slice(1).map((window) => window.stop()))
+  await first.until(() => first.all('people').at(-1)?.people.length === 2, 10_000)
+  expect(await mine.run(mine.rooms.peopleOn(id))).toEqual(new Set([ann.person.id, people[0]?.person.id]))
+})
+
+test('a change that is being saved when the server stops is saved, and a window hears of it from the next server', async () => {
+  const { server, ann, id } = await boardOfAnn(),
+    [begun, goOn] = [Latch.makeUnsafe(false), Latch.makeUnsafe(false)]
+  let isSlow = false
+  const mine = await server({
+      database: (db) => ({
+        ...db,
+        transaction: (work, options) =>
+          db.transaction(
+            Effect.tap(work, () =>
+              Effect.suspend(() => {
+                if (!isSlow) return Effect.void
+                begun.openUnsafe()
+                return goOn.await
+              }),
+            ),
+            options,
+          ),
+      }),
+    }),
+    window = mine.windowOf(ann)
+  await add(mine, ann, id, 'one')
+  await window.until(() => window.revisions().length === 1)
+  isSlow = true
+  // It belongs to a request, which goes on while everything closes.
+  const saving = Effect.runPromise(
+    mine.changes.edit(ann, id, { changeId: 'change-two', says: 'Add', baseRevision: 0, edits: [box('b_two')] }),
+  )
+  await Effect.runPromise(begun.await)
+  let isClosed = false
+  const stopping = mine.close().then(() => {
+    isClosed = true
+  })
+  // The line ends at once. The change is not saved yet, so nobody heard of it, and the server waits for it.
+  expect(Exit.isSuccess(await window.over())).toBe(true)
+  expect([window.revisions(), window.all('closed'), isClosed]).toEqual([[1], [], false])
+  goOn.openUnsafe()
+  expect(await saving).toMatchObject({ revision: 2 })
+  await stopping
+  const next = await server(),
+    again = next.windowOf(ann, { after: 1 })
+  await again.until(() => again.revisions().length > 0)
+  expect(again.revisions()).toEqual([2])
+})

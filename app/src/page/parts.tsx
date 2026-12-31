@@ -1,6 +1,7 @@
-import { dated, phrase, useModel } from '@agent-whiteboard/react'
+import { dated, phrase } from '@agent-whiteboard/react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { begin, update } from './action-model.ts'
+import { useModel } from './model.ts'
 import { messageOf } from './resource.ts'
 
 /** Runs one action at a time and keeps what went wrong. */

@@ -1,4 +1,4 @@
-import { type MessageOf, type Plain, updating } from '@agent-whiteboard/react'
+import { type MessageOf, type Plain, updating } from './model.ts'
 
 export const formatNames = ['png', 'jpeg', 'svg', 'pdf', 'pptx', 'csv', 'texts', 'board'] as const
 export type Format = (typeof formatNames)[number]

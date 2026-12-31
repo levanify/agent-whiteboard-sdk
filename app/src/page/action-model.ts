@@ -1,4 +1,4 @@
-import { type MessageOf, type Plain, updating } from '@agent-whiteboard/react'
+import { type MessageOf, type Plain, updating } from './model.ts'
 
 /** One thing that a page asks the server for, and what went wrong with the last one. */
 export interface Model {

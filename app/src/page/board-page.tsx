@@ -1,13 +1,5 @@
 import { atLeast, type FontBook } from '@agent-whiteboard/engine'
-import {
-  BoardEditor,
-  IconPress,
-  type LiveBoard,
-  Press,
-  phrase,
-  useModel,
-  waitingChanges,
-} from '@agent-whiteboard/react'
+import { BoardEditor, IconPress, type LiveBoard, Press, phrase, waitingChanges } from '@agent-whiteboard/react'
 import { type KeyboardEvent, type ReactNode, useState, useSyncExternalStore } from 'react'
 import { begin, type Message, update } from './board-page-model.ts'
 import { ended, lostOf, stateOf } from './board-words.ts'
@@ -18,6 +10,7 @@ import { ImportDialog } from './import-dialog.tsx'
 import { ImportWork } from './import-work.ts'
 import { LanguageChoice } from './language.tsx'
 import { LastWords } from './last-words.ts'
+import { useModel } from './model.ts'
 import { useAction, Wrong, when } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
 import { ask, nothing } from './server.ts'

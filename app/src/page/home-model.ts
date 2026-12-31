@@ -1,5 +1,5 @@
-import { type MessageOf, type Plain, updating } from '@agent-whiteboard/react'
 import type { Shelf } from './folders.tsx'
+import { type MessageOf, type Plain, updating } from './model.ts'
 import type { Listed } from './server.ts'
 
 export type Order = 'updated' | 'created' | 'title'

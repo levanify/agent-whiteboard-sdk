@@ -1,4 +1,4 @@
-import { type MessageOf, updating } from '@agent-whiteboard/react'
+import { type MessageOf, updating } from './model.ts'
 import type { Moment } from './server.ts'
 import type { Wanted } from './versions.ts'
 

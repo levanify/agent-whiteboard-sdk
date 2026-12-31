@@ -1,5 +1,5 @@
-import { type MessageOf, type Plain, updating } from '@agent-whiteboard/react'
 import type { ImportWork } from './import-work.ts'
+import { type MessageOf, type Plain, updating } from './model.ts'
 import type { Changed } from './server.ts'
 
 /** What is open around a board. The board itself and its editor know the rest. */

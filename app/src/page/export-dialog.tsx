@@ -1,9 +1,10 @@
 import type { Frame } from '@agent-whiteboard/engine'
-import { Press, perLanguage, phrase, useModel } from '@agent-whiteboard/react'
+import { Press, perLanguage, phrase } from '@agent-whiteboard/react'
 import type { ReactNode } from 'react'
 import { begin, type Exported, type Format, idsOf, update } from './export-model.ts'
 import { save, type Taken, takeFile, takePicture } from './files.ts'
 import { LeftOut } from './left-out.tsx'
+import { useModel } from './model.ts'
 import { Dialog, useAction, Wrong } from './parts.tsx'
 
 const formats = perLanguage(

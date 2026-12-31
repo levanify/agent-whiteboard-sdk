@@ -60,8 +60,8 @@ export async function createWhiteboard({ origin, people, checkEvery, bucket, ...
       clearInterval(sweeping)
       rooms.close()
       looks.close()
-      // All that was asked for is saved first. The end of the runtime would stop whoever still waits for a turn.
-      await old.boards.settled()
+      // All that was asked for is saved and answered first. The end of the runtime would stop it.
+      await old.over()
       await runtime.dispose()
       await db.close()
       await people.recorded()

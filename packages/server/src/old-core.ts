@@ -74,7 +74,13 @@ const checked = (check: (shares: Share[]) => void) => (shares: Share[]) =>
 /** All services of a runtime that is built. */
 export async function oldCore(runtime: ManagedRuntime.ManagedRuntime<Core, unknown>) {
   const services = await runtime.context(),
-    run: Run = async (work) => asPromised(await runtime.runPromiseExit(work)),
+    running = new Set<Promise<unknown>>(),
+    exitOf = <A, E>(work: Effect.Effect<A, E, Core>) => {
+      const exit = runtime.runPromiseExit(work)
+      running.add(exit)
+      return exit.finally(() => running.delete(exit))
+    },
+    run: Run = async (work) => asPromised(await exitOf(work)),
     one = <I extends Core, S extends object>(key: Context.Key<I, S>) => promised(run, Context.get(services, key)),
     /** Where the caller has checked that it is there. */
     sure = async <A>(work: Effect.Effect<A, unknown>): Promise<A> => {
@@ -90,6 +96,13 @@ export async function oldCore(runtime: ManagedRuntime.ManagedRuntime<Core, unkno
     news = Context.get(services, MeetingNews)
   return {
     run,
+    /** Ends when nothing runs any more, and whoever asked has had time to ask for the next thing or to answer. */
+    over: async (): Promise<void> => {
+      while (running.size > 0) {
+        await Promise.all(running)
+        await new Promise((resolve) => setImmediate(resolve))
+      }
+    },
     crowd,
     boards: {
       ...boards,
@@ -98,7 +111,10 @@ export async function oldCore(runtime: ManagedRuntime.ManagedRuntime<Core, unkno
       changeAfter: changes.after,
       read: (board: string) => sure(core.read(board)),
       turn: <T>(board: string, work: () => Promise<T>): Promise<T> =>
-        runtime.runPromise(core.turn(board, Effect.promise(work))),
+        exitOf(core.turn(board, Effect.promise(work))).then((exit) => {
+          if (Exit.isSuccess(exit)) return exit.value
+          throw Cause.squash(exit.cause)
+        }),
       share: (board: string, share: Share, check: (shares: Share[]) => void) =>
         run(core.share(board, share, checked(check))).then(() => undefined),
       unshare: (board: string, principal: Principal, check: (shares: Share[]) => void) =>

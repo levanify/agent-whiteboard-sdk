@@ -77,7 +77,7 @@ export async function programOn(
   return {
     ...program,
     close: async () => {
-      await program.boards.settled()
+      await program.over()
       await runtime.dispose()
     },
   }

@@ -11,6 +11,10 @@
 - **Breaking, for those who embed the server:** `app` from `createWhiteboard` has only `fetch` and `request`, and is no
   longer a Hono app with `use`, `get` and `routes`. If you added pages or routes to it, put your own server in front and
   give it the rest: `yours.all('*', (c) => app.fetch(c.req.raw))`.
+- **Breaking, for those who embed the engine:** what it offers to check data, such as `Change`, `LiveEvent` and
+  `SentChange`, are schemas of Effect now and no longer of Zod. In place of `Change.parse(data)` write
+  `mustBe(Change, data)`, and in place of `Change.safeParse(data)` write `ifReads(Change, data)`, which gives nothing for
+  data that does not fit. `mustBe` throws `NotReadable`. Lists in a `BoardEdit` are readonly.
 
 ## 0.8.0
 

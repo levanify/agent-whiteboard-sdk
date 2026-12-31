@@ -117,7 +117,11 @@ export function useDoing(on: Input): Doing {
     },
     comment: () => {
       const at = menu === undefined || active !== undefined ? undefined : placeOfMenu(menu)
-      dispatch({ _tag: 'CommentAsked', at: at && { ...at, on: one, at: placeAt(at, one, edges, frames) } })
+      dispatch({
+        _tag: 'CommentAsked',
+        at: at && { ...at, on: one, at: placeAt(at, one, edges, frames) },
+        byMenu: menu !== undefined,
+      })
     },
     step: on.step,
     scale: (by) => dispatch({ _tag: 'Scaled', by }),

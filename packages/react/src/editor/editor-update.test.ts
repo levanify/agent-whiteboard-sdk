@@ -259,15 +259,14 @@ test('the outline opens from everywhere and closes from the outline and the slid
   })
 })
 test('a comment goes where the menu was opened, and otherwise to what is chosen', () => {
-  const at = { x: 1, y: 2, on: undefined, at: 'board/1/2' },
-    menu = { x: 9, y: 9 }
-  expect(modelAfter({ menu, panel: false }, { _tag: 'CommentAsked', at })).toMatchObject({
+  const at = { x: 1, y: 2, on: undefined, at: 'board/1/2' }
+  expect(modelAfter({ panel: false }, { _tag: 'CommentAsked', at, byMenu: true })).toMatchObject({
     remark: at,
     panel: true,
     tab: 'comments',
   })
-  expect(modelAfter({ remark: at }, { _tag: 'CommentAsked', at: undefined }).remark).toBeUndefined()
-  expect(modelAfter({ menu, remark: at }, { _tag: 'CommentAsked', at: undefined }).remark).toBe(at)
+  expect(modelAfter({ remark: at }, { _tag: 'CommentAsked', at: undefined, byMenu: false }).remark).toBeUndefined()
+  expect(modelAfter({ remark: at }, { _tag: 'CommentAsked', at: undefined, byMenu: true }).remark).toBe(at)
   expect(modelAfter({ remark: at }, { _tag: 'CommentWritten' }).remark).toBeUndefined()
   expect(modelAfter({ panel: false }, { _tag: 'CommentsShown' })).toMatchObject({ panel: true, tab: 'comments' })
 })

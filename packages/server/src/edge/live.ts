@@ -1,7 +1,7 @@
 /** The line on which a page hears what others do. */
 import { People } from '@agent-access/client/effect'
 import { Stopping, streamed } from '@agent-kit/product/effect'
-import { Array as Arr, Cause, Deferred, Effect, Option, Queue, Stream } from 'effect'
+import { Array as Arr, Cause, Deferred, Effect, Option, Queue, type Scope, Stream } from 'effect'
 import { revisionIn } from '../actions/page/ask.ts'
 import { line } from '../actions/page/together.ts'
 import { personOf } from '../rules/people.ts'
@@ -12,16 +12,21 @@ import { Person } from './doors.ts'
 const written = ({ said, revision }: { readonly said: object; readonly revision: number | undefined }) =>
   `data: ${JSON.stringify(said)}\n${revision === undefined ? '' : `id: ${revision}\n`}\n`
 /** Proxies close a connection that says nothing for long, so it says that it is there when nothing else was said. */
-const withBeats = <E, R>(texts: Stream.Stream<string, E, R>) =>
-  Stream.fromPull(
+const withBeats = <E, R>(texts: Stream.Stream<string, E, R>): Stream.Stream<string, E, Exclude<R, Scope.Scope>> =>
+  // The scope is that of the line: whoever leaves it leaves the board.
+  Stream.unwrap(
     Effect.map(Stream.toQueue(texts, { capacity: 1 }), (queue) =>
-      // It looks first and then takes, so that no time that runs out can lose what has just come.
-      Queue.peek(queue).pipe(
-        Effect.timeoutOption('20 seconds'),
-        Effect.flatMap(
-          Option.match({ onNone: () => Effect.succeed(': still here\n\n'), onSome: () => Queue.take(queue) }),
+      Stream.fromPull(
+        Effect.succeed(
+          // It looks first and then takes, so that no time that runs out can lose what has just come.
+          Queue.peek(queue).pipe(
+            Effect.timeoutOption('20 seconds'),
+            Effect.flatMap(
+              Option.match({ onNone: () => Effect.succeed(': still here\n\n'), onSome: () => Queue.take(queue) }),
+            ),
+            Effect.map(Arr.of),
+          ),
         ),
-        Effect.map(Arr.of),
       ),
     ),
   )

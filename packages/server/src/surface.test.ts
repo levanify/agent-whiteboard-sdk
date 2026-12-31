@@ -94,7 +94,15 @@ test('every address answers every method as it did', { timeout: 60_000 }, async 
 
 const made: { id: string } = await (await send('POST', '/api/boards', { ...page, ...json }, '{"title":"Plan"}')).json(),
   board = `/api/boards/${made.id}`,
-  letters = (count: number) => 'x'.repeat(count)
+  letters = (count: number) => 'x'.repeat(count),
+  box = { edit: 'addFrame', id: 'b_1', x: 0, y: 0, width: 200, height: 100, label: 'Start', clip: false }
+for (const [path, body] of [
+  ['edits', { revision: 0, says: 'Add', edits: [box] }],
+  ['private-notes', {}],
+] as const)
+  expect(
+    (await send('POST', `/v1/boards/${made.id}/${path}`, { ...agent, ...json }, JSON.stringify(body))).status,
+  ).toBe(200)
 const odd: Readonly<Record<string, unknown>> = {
   ...{
     nothing: undefined,
@@ -130,18 +138,21 @@ const bodies: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   [`PUT ${board}/filed`]: { starred: true, folder: null },
   [`PUT ${board}/seen-comments`]: { ids: [] },
   [`PUT ${board}/versions/0`]: { name: 'First' },
-  [`POST ${board}/restore`]: { revision: 0, changeId: 'restore-1' },
   [`POST ${board}/file`]: { format: 'board', pages: 'one', clear: true, ids: ['b_1'] },
-  [`POST ${board}/changes`]: { changeId: 'change-1', connection: 'c_none', base: 0, edits: [] },
+  [`POST ${board}/changes`]: {
+    ...{ changeId: 'change-1', baseRevision: 1, connection: 'c_none', says: 'Lock it' },
+    edits: [{ edit: 'lockFrame', version: 1, recorded: { kind: 'locked', id: 'b_1', before: false, after: true } }],
+  },
   [`POST ${board}/undo`]: { changeId: 'undo-1-1', connection: 'c_none', undoes: 'h_none' },
   [`POST ${board}/here`]: { connection: 'c_none', here: { chosen: [] } },
   [`POST ${board}/react`]: { connection: 'c_none', emoji: '👍', at: { x: 0, y: 0 } },
   [`POST ${board}/gather`]: { connection: 'c_none' },
-  [`POST ${board}/timer`]: { do: 'pause', seconds: 60 },
+  [`POST ${board}/timer`]: { do: 'start', seconds: 60 },
   [`POST ${board}/ballot`]: { vote: 'v_none', votes: [] },
   [`POST ${board}/private-note`]: { round: 'r_none', id: 'b_9', x: 0, y: 0, words: 'Mine' },
-  // Last, because a vote stays open.
+  // Last, because a vote stays open and an earlier version has no frame.
   [`POST ${board}/vote`]: { frames: ['b_1'], each: 1 },
+  [`POST ${board}/restore`]: { revision: 0, changeId: 'restore-1' },
 }
 const plainly = (text: string) => text.replaceAll(made.id, 'BOARD')
 test('a page hears of a wrong body what it heard before', { timeout: 60_000 }, async () => {

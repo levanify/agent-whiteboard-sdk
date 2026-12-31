@@ -49,7 +49,7 @@ POST /api/boards
     101 letters · 120 letters · 121 letters · 200 letters · 201 letters
 
 POST /api/templates
-  404 {"refused":"deleted","message":"Choose frames that are on the board"}
+  200 application/json
     right · one more field
   400 {"refused":"invalid","message":"Send JSON"}
     no body · {
@@ -93,8 +93,10 @@ POST /api/templates
     a list
   400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
     [1]
+  200 application/json
+    ["b_1"]
   404 {"refused":"deleted","message":"Choose frames that are on the board"}
-    ["b_1"] · ["201 letters"]
+    ["201 letters"]
   400 {"refused":"invalid","message":"Too big: expected array to have <=1000 items"}
     1001 IDs
  title
@@ -104,7 +106,7 @@ POST /api/templates
     nothing
   400 {"refused":"invalid","message":"Invalid input: expected string, received null"}
     null
-  404 {"refused":"deleted","message":"Choose frames that are on the board"}
+  200 application/json
     "1" · words · half a letter · letter zero · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters
   400 {"refused":"invalid","message":"Invalid input: expected string, received boolean"}
     true
@@ -250,9 +252,9 @@ POST /api/boards/BOARD/duplicate
     201 letters
  revision
   404 {"refused":"deleted","message":"This board has no such version"}
-    5 · "1" · true · [1]
+    5
   200 application/json
-    nothing · null · a list · no words · a space
+    nothing · null · "1" · true · a list · no words · a space · [1]
   400 {"refused":"invalid","message":"Too small: expected number to be >=0"}
     -1
   400 {"refused":"invalid","message":"Invalid input: expected int, received number"}
@@ -362,52 +364,8 @@ PUT /api/boards/BOARD/versions/0
   400 {"refused":"invalid","message":"Too big: expected string to have <=120 characters"}
     121 letters · 200 letters · 201 letters
 
-POST /api/boards/BOARD/restore
-  400 {"refused":"invalid","message":"The board is at this version already"}
-    right · one more field
-  400 {"refused":"invalid","message":"Send JSON"}
-    no body · {
-  400 {"refused":"invalid","message":"Invalid input: expected number, received NaN"}
-    {} · {"more":1}
-  400 {"refused":"invalid","message":"Invalid input: expected object, received array"}
-    []
-  400 {"refused":"invalid","message":"Invalid input: expected object, received null"}
-    null
-  400 {"refused":"invalid","message":"Invalid input: expected object, received string"}
-    "words"
- revision
-  404 {"refused":"deleted","message":"This board has no such version"}
-    5 · "1" · true · [1]
-  400 {"refused":"invalid","message":"Invalid input: expected number, received NaN"}
-    nothing · an object · words · half a letter · letter zero · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
-  400 {"refused":"invalid","message":"The board is at this version already"}
-    null · a list · no words · a space
-  400 {"refused":"invalid","message":"Too small: expected number to be >=0"}
-    -1
-  400 {"refused":"invalid","message":"Invalid input: expected int, received number"}
-    1.5
- changeId
-  400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
-    5 · -1 · 1.5
-  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
-    nothing
-  400 {"refused":"invalid","message":"Invalid input: expected string, received null"}
-    null
-  400 {"refused":"invalid","message":"Too small: expected string to have >=8 characters"}
-    "1" · no words · a space · words · half a letter · letter zero · 7 letters
-  400 {"refused":"invalid","message":"Invalid input: expected string, received boolean"}
-    true
-  400 {"refused":"invalid","message":"Invalid input: expected string, received object"}
-    an object
-  400 {"refused":"invalid","message":"Invalid input: expected string, received array"}
-    a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
-  400 {"refused":"invalid","message":"The board is at this version already"}
-    8 letters · 100 letters
-  400 {"refused":"invalid","message":"Too big: expected string to have <=100 characters"}
-    101 letters · 120 letters · 121 letters · 200 letters · 201 letters
-
 POST /api/boards/BOARD/file
-  404 {"refused":"deleted","message":"Choose frames that are on the board"}
+  200 application/json
     right · one more field
   400 {"refused":"invalid","message":"Send JSON"}
     no body · {
@@ -425,12 +383,12 @@ POST /api/boards/BOARD/file
  pages
   400 {"refused":"invalid","message":"Invalid option: expected one of \"one\"|\"frames\""}
     5 · null · -1 · 1.5 · "1" · true · an object · a list · no words · a space · words · half a letter · letter zero · [1] · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
-  404 {"refused":"deleted","message":"Choose frames that are on the board"}
+  200 application/json
     nothing
  clear
   400 {"refused":"invalid","message":"Invalid input: expected boolean, received number"}
     5 · -1 · 1.5
-  404 {"refused":"deleted","message":"Choose frames that are on the board"}
+  200 application/json
     nothing · true
   400 {"refused":"invalid","message":"Invalid input: expected boolean, received null"}
     null
@@ -444,7 +402,7 @@ POST /api/boards/BOARD/file
   400 {"refused":"invalid","message":"Invalid input: expected array, received number"}
     5 · -1 · 1.5
   200 application/json
-    nothing
+    nothing · ["b_1"]
   400 {"refused":"invalid","message":"Invalid input: expected array, received null"}
     null
   400 {"refused":"invalid","message":"Invalid input: expected array, received string"}
@@ -458,11 +416,11 @@ POST /api/boards/BOARD/file
   400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
     [1]
   404 {"refused":"deleted","message":"Choose frames that are on the board"}
-    ["b_1"] · ["201 letters"] · 1001 IDs
+    ["201 letters"] · 1001 IDs
 
 POST /api/boards/BOARD/changes
-  400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
-    right · one more field
+  200 application/json
+    right
   400 {"refused":"invalid","message":"Send JSON"}
     no body · {
   400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
@@ -473,6 +431,8 @@ POST /api/boards/BOARD/changes
     null
   400 {"refused":"invalid","message":"Invalid input: expected object, received string"}
     "words"
+  400 {"refused":"invalid","message":"Unrecognized key: \"more\""}
+    one more field
  changeId
   400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
     5 · -1 · 1.5
@@ -488,19 +448,80 @@ POST /api/boards/BOARD/changes
     an object
   400 {"refused":"invalid","message":"Invalid input: expected string, received array"}
     a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
-  400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
+  409 {"refused":"changed_since","message":"Read the current frame before changing it"}
     8 letters · 100 letters
   400 {"refused":"invalid","message":"Too big: expected string to have <=100 characters"}
     101 letters · 120 letters · 121 letters · 200 letters · 201 letters
+ baseRevision
+  200 application/json
+    5
+  400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
+    nothing
+  400 {"refused":"invalid","message":"Invalid input: expected number, received null"}
+    null
+  400 {"refused":"invalid","message":"Too small: expected number to be >=0"}
+    -1
+  400 {"refused":"invalid","message":"Invalid input: expected int, received number"}
+    1.5
+  400 {"refused":"invalid","message":"Invalid input: expected number, received string"}
+    "1" · no words · a space · words · half a letter · letter zero · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters
+  400 {"refused":"invalid","message":"Invalid input: expected number, received boolean"}
+    true
+  400 {"refused":"invalid","message":"Invalid input: expected number, received object"}
+    an object
+  400 {"refused":"invalid","message":"Invalid input: expected number, received array"}
+    a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
  connection
-  400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
-    5 · nothing · null · -1 · 1.5 · "1" · true · an object · a list · no words · a space · words · half a letter · letter zero · [1] · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
- base
-  400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
-    5 · nothing · null · -1 · 1.5 · "1" · true · an object · a list · no words · a space · words · half a letter · letter zero · [1] · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
+  400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
+    5 · -1 · 1.5
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    nothing
+  400 {"refused":"invalid","message":"Invalid input: expected string, received null"}
+    null
+  200 application/json
+    "1" · no words · a space · words · half a letter · letter zero · 7 letters · 8 letters · 100 letters
+  400 {"refused":"invalid","message":"Invalid input: expected string, received boolean"}
+    true
+  400 {"refused":"invalid","message":"Invalid input: expected string, received object"}
+    an object
+  400 {"refused":"invalid","message":"Invalid input: expected string, received array"}
+    a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
+  400 {"refused":"invalid","message":"Too big: expected string to have <=100 characters"}
+    101 letters · 120 letters · 121 letters · 200 letters · 201 letters
+ says
+  400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
+    5 · -1 · 1.5
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    nothing
+  400 {"refused":"invalid","message":"Invalid input: expected string, received null"}
+    null
+  400 {"refused":"invalid","message":"This changeId was used for something else. Give each change an ID of its own"}
+    "1" · no words · a space · words · half a letter · letter zero · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters
+  400 {"refused":"invalid","message":"Invalid input: expected string, received boolean"}
+    true
+  400 {"refused":"invalid","message":"Invalid input: expected string, received object"}
+    an object
+  400 {"refused":"invalid","message":"Invalid input: expected string, received array"}
+    a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
  edits
-  400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
-    5 · nothing · null · -1 · 1.5 · "1" · true · an object · a list · no words · a space · words · half a letter · letter zero · [1] · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
+  400 {"refused":"invalid","message":"Invalid input: expected array, received number"}
+    5 · -1 · 1.5
+  400 {"refused":"invalid","message":"Invalid input: expected array, received undefined"}
+    nothing
+  400 {"refused":"invalid","message":"Invalid input: expected array, received null"}
+    null
+  400 {"refused":"invalid","message":"Invalid input: expected array, received string"}
+    "1" · no words · a space · words · half a letter · letter zero · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters
+  400 {"refused":"invalid","message":"Invalid input: expected array, received boolean"}
+    true
+  400 {"refused":"invalid","message":"Invalid input: expected array, received object"}
+    an object
+  400 {"refused":"invalid","message":"Invalid input"}
+    a list
+  400 {"refused":"invalid","message":"Invalid input: expected object, received number"}
+    [1]
+  400 {"refused":"invalid","message":"Invalid input: expected object, received string"}
+    ["b_1"] · ["201 letters"] · 1001 IDs
 
 POST /api/boards/BOARD/undo
   404 {"refused":"deleted","message":"There is no such change. board_history has the IDs of all of them"}
@@ -704,7 +725,7 @@ POST /api/boards/BOARD/gather
     100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters
 
 POST /api/boards/BOARD/timer
-  400 {"refused":"invalid","message":"Unrecognized key: \"seconds\""}
+  200 application/json
     right
   400 {"refused":"invalid","message":"Send JSON"}
     no body · {
@@ -716,16 +737,30 @@ POST /api/boards/BOARD/timer
     null
   400 {"refused":"invalid","message":"Invalid input: expected object, received string"}
     "words"
-  400 {"refused":"invalid","message":"Unrecognized keys: \"seconds\", \"more\""}
+  400 {"refused":"invalid","message":"Unrecognized key: \"more\""}
     one more field
  do
   400 {"refused":"invalid","message":"Invalid discriminator value. Expected 'start' | 'pause' | 'resume' | 'stop'"}
     5 · nothing · null · -1 · 1.5 · "1" · true · an object · a list · no words · a space · words · half a letter · letter zero · [1] · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
  seconds
-  400 {"refused":"invalid","message":"Unrecognized key: \"seconds\""}
-    5 · null · -1 · 1.5 · "1" · true · an object · a list · no words · a space · words · half a letter · letter zero · [1] · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
-  404 {"refused":"deleted","message":"There is no timer to change. Start one"}
+  200 application/json
+    5
+  400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
     nothing
+  400 {"refused":"invalid","message":"Invalid input: expected number, received null"}
+    null
+  400 {"refused":"invalid","message":"Too small: expected number to be >=1"}
+    -1
+  400 {"refused":"invalid","message":"Invalid input: expected int, received number"}
+    1.5
+  400 {"refused":"invalid","message":"Invalid input: expected number, received string"}
+    "1" · no words · a space · words · half a letter · letter zero · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters
+  400 {"refused":"invalid","message":"Invalid input: expected number, received boolean"}
+    true
+  400 {"refused":"invalid","message":"Invalid input: expected number, received object"}
+    an object
+  400 {"refused":"invalid","message":"Invalid input: expected number, received array"}
+    a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
 
 POST /api/boards/BOARD/ballot
   404 {"refused":"deleted","message":"This vote is gone"}
@@ -875,7 +910,7 @@ POST /api/boards/BOARD/private-note
     a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
 
 POST /api/boards/BOARD/vote
-  404 {"refused":"deleted","message":"There is no frame b_1 on this board"}
+  200 application/json
     right
   400 {"refused":"invalid","message":"Send JSON"}
     no body · {
@@ -906,14 +941,14 @@ POST /api/boards/BOARD/vote
     a list
   400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
     [1]
-  404 {"refused":"deleted","message":"There is no frame b_1 on this board"}
+  409 {"refused":"changed_since","message":"A vote is open already. Close it first"}
     ["b_1"]
   400 {"refused":"invalid","message":"Too big: expected string to have <=60 characters"}
     ["201 letters"]
   400 {"refused":"invalid","message":"Too big: expected array to have <=200 items"}
     1001 IDs
  each
-  404 {"refused":"deleted","message":"There is no frame b_1 on this board"}
+  409 {"refused":"changed_since","message":"A vote is open already. Close it first"}
     5
   400 {"refused":"invalid","message":"Invalid input: expected number, received undefined"}
     nothing
@@ -931,3 +966,47 @@ POST /api/boards/BOARD/vote
     an object
   400 {"refused":"invalid","message":"Invalid input: expected number, received array"}
     a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
+
+POST /api/boards/BOARD/restore
+  200 application/json
+    right · one more field
+  400 {"refused":"invalid","message":"Send JSON"}
+    no body · {
+  400 {"refused":"invalid","message":"Invalid input: expected number, received NaN"}
+    {} · {"more":1}
+  400 {"refused":"invalid","message":"Invalid input: expected object, received array"}
+    []
+  400 {"refused":"invalid","message":"Invalid input: expected object, received null"}
+    null
+  400 {"refused":"invalid","message":"Invalid input: expected object, received string"}
+    "words"
+ revision
+  400 {"refused":"invalid","message":"This changeId was used for something else. Give each change an ID of its own"}
+    5 · "1" · true · [1]
+  400 {"refused":"invalid","message":"Invalid input: expected number, received NaN"}
+    nothing · an object · words · half a letter · letter zero · ["b_1"] · 7 letters · 8 letters · 100 letters · 101 letters · 120 letters · 121 letters · 200 letters · 201 letters · ["201 letters"] · 1001 IDs
+  200 application/json
+    null · a list · no words · a space
+  400 {"refused":"invalid","message":"Too small: expected number to be >=0"}
+    -1
+  400 {"refused":"invalid","message":"Invalid input: expected int, received number"}
+    1.5
+ changeId
+  400 {"refused":"invalid","message":"Invalid input: expected string, received number"}
+    5 · -1 · 1.5
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    nothing
+  400 {"refused":"invalid","message":"Invalid input: expected string, received null"}
+    null
+  400 {"refused":"invalid","message":"Too small: expected string to have >=8 characters"}
+    "1" · no words · a space · words · half a letter · letter zero · 7 letters
+  400 {"refused":"invalid","message":"Invalid input: expected string, received boolean"}
+    true
+  400 {"refused":"invalid","message":"Invalid input: expected string, received object"}
+    an object
+  400 {"refused":"invalid","message":"Invalid input: expected string, received array"}
+    a list · [1] · ["b_1"] · ["201 letters"] · 1001 IDs
+  400 {"refused":"invalid","message":"The board is at this version already"}
+    8 letters · 100 letters
+  400 {"refused":"invalid","message":"Too big: expected string to have <=100 characters"}
+    101 letters · 120 letters · 121 letters · 200 letters · 201 letters

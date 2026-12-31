@@ -1,5 +1,12 @@
 # Changes
 
+## Next
+
+- Fixed: something you changed without a connection could get lost, with the message that you yourself "changed this in
+  the meantime". It happened when the change before it was already saved but the answer never reached the browser, and
+  you then opened the board once more without a connection. All of it is saved now, also what an open page or version
+  0.8.0 still holds in the browser. What somebody else changed in the meantime is refused as before.
+
 ## 0.8.0
 
 **Boards are kept in Postgres now, and no longer in a SQLite file.** The database is built in, so there is nothing to

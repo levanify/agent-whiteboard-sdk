@@ -13,11 +13,13 @@ import {
   said,
   type Whole,
 } from '../rules/changes.ts'
-import { saved } from '../rules/saved.ts'
+import { saved, savedInEach } from '../rules/saved.ts'
 
 const whole = 'c.about, c.forward, c.backward'
 /** So many changes are read at once, and fewer if they are large. One can have 40 MB of pictures. */
 const atOnce = { rows: 200, bytes: 8_000_000 }
+const pasts = Schema.Array(past),
+  saids = Schema.Array(said)
 const asking = Schema.Struct({ asked: Schema.optional(Schema.String) })
 
 /** What plays one change again, or what takes it back. `at` is the revision that this leads to. */
@@ -110,7 +112,10 @@ export class ChangeLog extends Context.Service<
             'SELECT about FROM changes WHERE board = $1 AND revision > $2 ORDER BY revision',
             [board, revision],
           )
-          return rows.map(({ about }) => saved(past, about))
+          return savedInEach(
+            pasts,
+            rows.map(({ about }) => about),
+          )
         }),
         history: Effect.fnUntraced(function* (
           board,
@@ -122,7 +127,10 @@ export class ChangeLog extends Context.Service<
              ORDER BY revision DESC LIMIT $5`,
             [board, before, author?.by ?? null, author?.byName ?? null, limit],
           )
-          return rows.map(({ about }) => saved(said, about))
+          return savedInEach(
+            saids,
+            rows.map(({ about }) => about),
+          )
         }),
         play: Effect.fnUntraced(function* (board, from, to, step) {
           const isForward = to >= from,

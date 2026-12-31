@@ -1,5 +1,27 @@
 # Changes
 
+## 0.8.0
+
+**Boards are kept in Postgres now, and no longer in a SQLite file.** The database is built in, so there is nothing to
+install. Or set `DATABASE_URL`, and it is on a server of yours. [Where the boards are
+kept](docs/running-a-server.md#where-the-boards-are-kept) has all the settings.
+
+**Before you update.** Stop the server and copy the database file, with the files `-wal` and `-shm` beside it. Then start
+the new version as before. Your boards, with their history and all that belongs to them, move by themselves at the first
+start: from `whiteboard.db` to the folder `whiteboard.db.postgres` beside it. The old file stays as it was. To move to a
+server, set `DATABASE_URL` and give the old file in `SQLITE_FILE`.
+
+- New settings: `DATABASE_URL`, `DATABASE_POOL`, `SQLITE_FILE`, and `S3_BUCKET` with its keys, to keep the contents of
+  boards in a bucket.
+- A backup of the built-in database is a copy of its folder while the server is stopped. On a server, use `pg_dump`.
+- Still one process for a database. The built-in one cannot be opened by a second process at all.
+- The whole of a large board is saved in the background now, so it holds up others less.
+- Fixed: somebody who had just stopped being an owner could still finish a change of who has the board.
+- An agent that meets a fault of the server over MCP gets `Something went wrong here. Try again`, as over HTTP. What
+  went wrong is in the log of the server.
+- For those who embed the server: `createWhiteboard` gives a promise. `database` is `postgres://…`, a folder or
+  `memory:`, and the file of an earlier version still works. New are `pool`, `sqliteFile` and `bucket`.
+
 ## 0.7.0
 
 - Fixed: on a server, a board could not be moved to the trash or brought back from the page. "Something went wrong here"

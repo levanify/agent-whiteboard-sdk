@@ -1,5 +1,7 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { Comment } from '../drawing/model/margin.ts'
+import { exactly } from '../kernel/define/exactly.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { background } from '../model/background.ts'
 import { connector } from '../model/connector.ts'
@@ -7,15 +9,15 @@ import { Board, type BoardReader, badEnds, boardTemplate, frame, validTree } fro
 import { theme } from '../model/theme.ts'
 import { bytesOfText, strictUtf8 } from '../xml/encoding.ts'
 
-const snapshot = z.strictObject({
-  version: z.literal(1),
-  template: boardTemplate.optional(),
-  theme: theme.optional(),
-  background: background.optional(),
-  comments: z.array(Comment).optional(),
-  title: z.string(),
-  frames: z.array(frame),
-  edges: z.array(connector).optional(),
+const snapshot = exactly({
+  version: Schema.Literal(1),
+  template: Schema.optional(boardTemplate),
+  theme: Schema.optional(theme),
+  background: Schema.optional(background),
+  comments: Schema.optional(Schema.Array(Comment)),
+  title: Schema.String,
+  frames: Schema.Array(frame),
+  edges: Schema.optional(Schema.Array(connector)),
 })
 export function saveBoard(state: BoardReader): Uint8Array {
   const edges = state.edges.size === 0 ? undefined : Array.from(state.edges.values())
@@ -49,18 +51,18 @@ export function readBoard(bytes: Uint8Array): Board | Refusal {
 }
 /** Checks everything about a saved board, wherever it comes from. */
 export function boardIn(value: unknown): Board | Refusal {
-  const parsed = snapshot.safeParse(value)
-  if (!parsed.success) return invalid()
-  const state = new Board(parsed.data.title, parsed.data.frames, parsed.data.comments, parsed.data.template)
-  state.dress(parsed.data.theme)
-  state.paint(parsed.data.background)
+  const parsed = readAs(snapshot, value)
+  if (Result.isFailure(parsed)) return invalid()
+  const state = new Board(parsed.success.title, parsed.success.frames, parsed.success.comments, parsed.success.template)
+  state.dress(parsed.success.theme)
+  state.paint(parsed.success.background)
   if (
     state.template !== undefined &&
     (state.margin.comments.length > 0 ||
-      parsed.data.frames.some((f) => f.noteOwner !== undefined || f.reactions !== undefined))
+      parsed.success.frames.some((f) => f.noteOwner !== undefined || f.reactions !== undefined))
   )
     return invalid()
-  for (const edge of parsed.data.edges ?? []) {
+  for (const edge of parsed.success.edges ?? []) {
     if (state.edges.has(edge.id) || badEnds(state, edge) !== undefined) return invalid()
     state.connect(edge)
   }
@@ -72,5 +74,5 @@ export function boardIn(value: unknown): Board | Refusal {
       ids.add(message.id)
     }
   }
-  return state.frames.size === parsed.data.frames.length && validTree(state) ? state : invalid()
+  return state.frames.size === parsed.success.frames.length && validTree(state) ? state : invalid()
 }

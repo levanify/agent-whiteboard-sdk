@@ -1,5 +1,6 @@
 import type { Context } from '../../kernel/define/edit.ts'
 import { PersonId, UserText } from '../../kernel/define/ids.ts'
+import { mustBe } from '../../kernel/define/read-as.ts'
 import type { Mentions } from '../model/margin.ts'
 
 interface Named {
@@ -39,8 +40,8 @@ export function mentioned(text: string, { members = [] }: Context): { readonly m
     ? {}
     : {
         mentions: Array.from(people.values(), ({ id, name }) => ({
-          id: PersonId.parse(id),
-          name: UserText.parse(name),
+          id: mustBe(PersonId, id),
+          name: mustBe(UserText, name),
         })),
       }
 }

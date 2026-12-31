@@ -3,23 +3,25 @@ import {
   type Board,
   type BoardReader,
   board as boardType,
-  Change,
+  type Change,
   type FileHost,
   type FileView,
+  ifReads,
   LiveEvent,
   LocalCopy,
   type Lost,
   type Member,
+  mustBe,
   type PrivateRound,
   type RawEdit,
   type Role,
   refuse,
-  roles,
   type SentChange,
   type StoredEdit,
   type Waiting,
 } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import type { Schema } from 'effect'
+import { isChange, type Me, mentionedIn, opened, refused, saved, seenIds, signedIn } from './answers.ts'
 import { addToCopy, forgetCopies, keepCopy, readCopy } from './board-copies.ts'
 import { type Keep, keptInBrowser } from './browser-rows.ts'
 import { wordsWritten } from './cells-lost.ts'
@@ -29,18 +31,8 @@ import { lateInWords, Outbox, sendLateChanges, undoOf } from './outbox.ts'
 import type { NoteStep, OwnNote } from './private-writing.ts'
 import { type Say, Together } from './together.ts'
 
-const opened = z.object({ title: z.string(), role: z.enum(roles), revision: z.number(), snapshot: z.string() })
-const signedIn = z.object({ person: z.object({ id: z.string(), name: z.string() }).nullable() })
-const saved = z.object({ change: Change })
-const refused = z.object({ refused: z.string(), message: z.string() })
-const seenIds = z.object({ ids: z.array(z.string()) })
-type Me = NonNullable<z.output<typeof signedIn>['person']>
 type Answer = { readonly change: Change } | { readonly refusal: { readonly refused: string; readonly message: string } }
 
-const mention = z.looseObject({ mentions: z.array(z.object({ id: z.string() })) })
-const mentionedIn = ({ recorded }: Change): readonly string[] =>
-  recorded.edits.flatMap((edit) => mention.safeParse(edit.recorded).data?.mentions.map(({ id }) => id) ?? [])
-const isChange = (news: unknown) => z.looseObject({ kind: z.literal('changed') }).safeParse(news).success
 const newId = (): string => crypto.randomUUID().replaceAll('-', '')
 const pause = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds))
 
@@ -48,19 +40,19 @@ const notesIn = (left: Start['left']) =>
   left.flatMap((one) => (one.kind === 'note' ? [{ ...one, note: one.note ?? undefined }] : []))
 class NoConnection extends Error {}
 class NotThere extends Error {}
-async function get<T extends z.ZodType>(address: string, shape: T): Promise<z.output<T>> {
+async function get<T extends Schema.Codec<unknown, unknown>>(address: string, shape: T): Promise<T['Type']> {
   const response = await fetch(address).catch(() => undefined)
   // What stands before a server that is down answers for it.
   if (response === undefined || (response.status > 501 && response.status < 505))
     throw new NoConnection(phrase('There is no connection to the server, and this browser has no copy of this board'))
   const body: unknown = await response.json().catch(() => undefined)
-  if (response.ok) return shape.parse(body)
-  const refusal = refused.safeParse(body).data,
+  if (response.ok) return mustBe(shape, body)
+  const refusal = ifReads(refused, body),
     message = refusal === undefined ? phrase('The board could not be opened') : reasonOf(refusal)
   throw response.status === 404 || response.status === 403 ? new NotThere(message) : new Error(message)
 }
 
-function fileOf({ snapshot, revision }: z.output<typeof opened>): LocalCopy<BoardReader, Board> {
+function fileOf({ snapshot, revision }: typeof opened.Type): LocalCopy<BoardReader, Board> {
   try {
     return new LocalCopy(boardType, new TextEncoder().encode(snapshot), revision)
   } catch (error) {
@@ -448,11 +440,11 @@ export class LiveBoard implements FileHost<BoardReader> {
       if (response?.ok === true && answer !== undefined) {
         // What failed may have been this request alone, while the line stayed open.
         if (!this.#connected && this.#line?.readyState === EventSource.OPEN) this.#online()
-        return saved.parse(answer)
+        return mustBe(saved, answer)
       }
       if (response?.status === 401) this.#end('signed_out')
       else if (response !== undefined && response.status < 500 && response.status !== 429) {
-        const refusal = refused.safeParse(answer).data ?? {
+        const refusal = ifReads(refused, answer) ?? {
           refused: 'invalid',
           message: 'The server refused this change',
         }
@@ -689,10 +681,10 @@ export class LiveBoard implements FileHost<BoardReader> {
         ? {}
         : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }),
     }).catch(() => undefined)
-    const answer = response?.ok === true ? seenIds.safeParse(await response.json().catch(() => undefined)) : undefined
-    if (answer?.success !== true || this.#closed !== undefined) return
+    const answer = response?.ok === true ? ifReads(seenIds, await response.json().catch(() => undefined)) : undefined
+    if (answer === undefined || this.#closed !== undefined) return
     for (const id of ids) this.#justSeen.delete(id)
-    this.#seen = new Set([...answer.data.ids, ...ids, ...this.#justSeen])
+    this.#seen = new Set([...answer.ids, ...ids, ...this.#justSeen])
     this.#tell()
   }
   readonly #request: Say = async (method, path, body) => {
@@ -703,7 +695,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     }).catch(() => undefined)
     if (response === undefined) return phrase('There is no connection to the server')
     if (response.ok) return undefined
-    const refusal = refused.safeParse(await response.json().catch(() => undefined)).data
+    const refusal = ifReads(refused, await response.json().catch(() => undefined))
     return refusal === undefined ? phrase('Something went wrong') : reasonOf(refusal)
   }
   /** The other people on this board, and what they do together. */
@@ -721,7 +713,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     line.onopen = () => this.#online()
     line.onmessage = ({ data }) => {
       const news: unknown = JSON.parse(String(data)),
-        event = LiveEvent.safeParse(news).data
+        event = ifReads(LiveEvent, news)
       if (event === undefined) {
         // A newer server may tell more than this page knows of. Only a change must not be missed.
         if (isChange(news)) this.#end('newer')

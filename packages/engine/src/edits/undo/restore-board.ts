@@ -1,10 +1,11 @@
-import type { z } from 'zod'
+import { Schema } from 'effect'
 import { Comment } from '../../drawing/model/margin.ts'
 import { readBoard, saveBoard } from '../../file/snapshot.ts'
 import type { StoredEdit } from '../../kernel/changes/change.ts'
 import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { listOf, type NonEmpty, record, some } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
+import { mustBe } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { background } from '../../model/background.ts'
 import { connector, edgeId } from '../../model/connector.ts'
@@ -13,16 +14,16 @@ import { objectId } from '../../model/spatial-index.ts'
 import { theme } from '../../model/theme.ts'
 
 export const boardDifference = record({
-  frames: listOf(record({ before: frame.nullable(), after: frame.nullable() })),
-  edges: listOf(record({ before: connector.nullable(), after: connector.nullable() })),
-  comments: listOf(record({ before: Comment.nullable(), after: Comment.nullable() })),
+  frames: listOf(record({ before: Schema.NullOr(frame), after: Schema.NullOr(frame) })),
+  edges: listOf(record({ before: Schema.NullOr(connector), after: Schema.NullOr(connector) })),
+  comments: listOf(record({ before: Schema.NullOr(Comment), after: Schema.NullOr(Comment) })),
   /** All frames and all connectors from back to front, where the ones above do not say it by themselves. */
-  order: record({ before: listOf(objectId), after: listOf(objectId) }).optional(),
-  lines: record({ before: listOf(edgeId), after: listOf(edgeId) }).optional(),
-  theme: record({ before: theme.nullable(), after: theme.nullable() }).optional(),
-  background: record({ before: background.nullable(), after: background.nullable() }).optional(),
+  order: Schema.optional(record({ before: listOf(objectId), after: listOf(objectId) })),
+  lines: Schema.optional(record({ before: listOf(edgeId), after: listOf(edgeId) })),
+  theme: Schema.optional(record({ before: Schema.NullOr(theme), after: Schema.NullOr(theme) })),
+  background: Schema.optional(record({ before: Schema.NullOr(background), after: Schema.NullOr(background) })),
 })
-type Change = z.output<typeof boardDifference>
+type Change = typeof boardDifference.Type
 interface Swap<T> {
   readonly before: T | null
   readonly after: T | null
@@ -61,7 +62,7 @@ function orders<Id extends string>(from: Named<Id>, to: Named<Id>, list: readonl
 function withReactionsOf(now: Frame | undefined, then: Frame): Frame {
   if (now === undefined || same(now.reactions, then.reactions)) return then
   const { reactions: _then, ...rest } = then
-  return frame.parse(now.reactions === undefined ? rest : { ...rest, reactions: now.reactions })
+  return mustBe(frame, now.reactions === undefined ? rest : { ...rest, reactions: now.reactions })
 }
 
 /**
@@ -93,7 +94,7 @@ export function differenceOf(from: BoardReader, to: BoardReader): Change | undef
       ? undefined
       : { before: from.background ?? null, after: to.background ?? null }
   if (frames.length + edges.length === 0 && (order ?? lines ?? dress ?? paint) === undefined) return undefined
-  return boardDifference.parse({
+  return mustBe(boardDifference, {
     ...{ frames, edges, comments },
     ...(order && { order }),
     ...(lines && { lines }),

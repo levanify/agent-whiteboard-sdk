@@ -1,3 +1,4 @@
+import { ifReads } from '../../kernel/define/read-as.ts'
 import { webLink } from '../../model/link.ts'
 import type { WrittenRun } from '../../model/run.ts'
 import { joinedRuns, wordsOf } from '../../model/run.ts'
@@ -47,7 +48,7 @@ export function fontLike(said: string | undefined, notes: Notes): FontName {
 /** An address that people can open, or nothing. The file is never asked for it. */
 export function linkTo(address: string | undefined, notes: Notes): string | undefined {
   if (address === undefined) return undefined
-  const link = webLink.safeParse(address.trim()).data
+  const link = ifReads(webLink, address.trim())
   if (link === undefined) notes.add('A link that is not a web or mail address')
   return link
 }

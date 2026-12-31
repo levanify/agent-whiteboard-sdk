@@ -1,5 +1,7 @@
+import { Result } from 'effect'
 import type { Arrow, Graph, Group, Step, Way } from '../import/mermaid/graph.ts'
 import type { Context } from '../kernel/define/edit.ts'
+import { mustBe, readAs } from '../kernel/define/read-as.ts'
 import { refuse } from '../kernel/define/refusal.ts'
 import { type Connector, framesOf } from '../model/connector.ts'
 import { imported } from '../model/flow.ts'
@@ -167,14 +169,16 @@ export function drawnGraph(state: BoardReader, graph: Graph, { x, y }: Spot, con
     })),
   }
   // Checked before any ID is made, so that a refused flow uses none up.
-  const isRepresentable = imported.safeParse({
-    insert: true,
-    frames: made.frames.map((frame) => ({ ...frame, id: 'b_1', parent: null })),
-    edges: made.edges.map((edge) => ({ ...edge, from: { ...edge.from, id: 'b_1' }, to: { ...edge.to, id: 'b_1' } })),
-  }).success
+  const isRepresentable = Result.isSuccess(
+    readAs(imported, {
+      insert: true,
+      frames: made.frames.map((frame) => ({ ...frame, id: 'b_1', parent: null })),
+      edges: made.edges.map((edge) => ({ ...edge, from: { ...edge.from, id: 'b_1' }, to: { ...edge.to, id: 'b_1' } })),
+    }),
+  )
   if (!isRepresentable) return refuse('invalid', 'Use shorter texts and a place closer to the middle of the board')
   const ids = new Map(made.frames.map(({ id }) => [id, next('b_')]))
-  const { insert, frames, edges } = imported.parse({
+  const { insert, frames, edges } = mustBe(imported, {
     insert: true,
     frames: made.frames.map((frame) => ({
       ...frame,

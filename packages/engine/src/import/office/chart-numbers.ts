@@ -20,7 +20,7 @@ import {
 } from '../../xml/element.ts'
 import type { Notes } from '../notes.ts'
 
-type Kind = (typeof plotKind)['options'][number]
+type Kind = typeof plotKind.Type
 const kinds: Readonly<Record<string, Kind>> = {
   'c:barChart': 'column',
   'c:bar3DChart': 'column',

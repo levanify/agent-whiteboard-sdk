@@ -1,7 +1,10 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { mustBe } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
+import { trimmed } from '../../kernel/define/rewriting.ts'
 import { type Board, type BoardReader, frame } from '../../model/frame.ts'
 import { existing, freshId, kanbanGrid, kanbanOf, laid } from '../../model/kanban.ts'
 import { ownId } from '../../model/own-id.ts'
@@ -17,10 +20,10 @@ export const addKanbanColumn = defineEdit<BoardReader, Board>()({
   says: 'Add a column to a kanban, or a lane to swimlanes, before another one or at the end',
   stored: rework,
   input: record({
-    kanban: z.string().describe('The ID of the kanban, or of the frame around the swimlanes'),
+    kanban: Schema.String.annotate({ description: 'The ID of the kanban, or of the frame around the swimlanes' }),
     id: ownId,
-    title: z.string().trim().min(1).max(200),
-    before: z.string().nullable().optional(),
+    title: trimmed.check(Schema.isMinCodePoints(1), isUpTo(200)),
+    before: Schema.optional(Schema.NullOr(Schema.String)),
   }),
   example: { kanban: 'b_1', title: 'Blocked', before: 'b_4' },
   resolve: (state, { kanban: key, id, title, before = null }, context) => {
@@ -31,7 +34,7 @@ export const addKanbanColumn = defineEdit<BoardReader, Board>()({
       return refuse('invalid', 'Choose a kanban or the frame around swimlanes, not a column, a lane or a card')
     const { way } = kanban,
       last = kanban.columns.at(-1)?.frame
-    const column = frame.parse({
+    const column = mustBe(frame, {
       id: id ?? freshId(context.ids.next),
       parent: board.id,
       x: 0,

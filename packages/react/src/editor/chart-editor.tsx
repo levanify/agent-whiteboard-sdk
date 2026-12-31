@@ -18,7 +18,7 @@ import type { Command, Controls, WorldFrame } from './frame-properties.tsx'
 import { whenChanged } from './style-controls.tsx'
 
 type Table = NonNullable<WorldFrame['matrix']>
-type Kind = (typeof plotKind.options)[number]
+type Kind = typeof plotKind.Type
 const kinds: Readonly<Record<Kind, string>> = perLanguage(() => ({
   column: phrase('Column chart'),
   bar: phrase('Bar chart'),

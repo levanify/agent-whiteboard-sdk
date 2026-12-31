@@ -1,23 +1,23 @@
-import { isRefusal } from '@agent-whiteboard/engine'
+import { isRefusal, mustBe } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import type { Hono } from 'hono'
-import { z } from 'zod'
 import { formats, pages } from './exports.ts'
 import type { Env, Parts } from './http.ts'
 import { openBoardFile } from './imports.ts'
 import { statusOf } from './refusals.ts'
 import { takeFile } from './take-file.ts'
 
-const asked = z.object({
-  format: z.enum(formats),
-  pages: z.enum(pages).optional(),
-  clear: z.boolean().optional(),
-  ids: z.array(z.string()).min(1).max(5_000).optional(),
+const asked = Schema.Struct({
+  format: Schema.Literals(formats),
+  pages: Schema.optional(Schema.Literals(pages)),
+  clear: Schema.optional(Schema.Boolean),
+  ids: Schema.optional(Schema.Array(Schema.String).check(Schema.isMinLength(1), Schema.isMaxLength(5_000))),
 })
 
 /** The files that a browser takes from here and brings back. A drawing or a table is an edit like any other. */
 export function addFileRoutes(app: Hono<Env>, parts: Parts): void {
   app.post('/api/boards/:id/file', async (c) => {
-    const file = await takeFile(parts, c.get('actor'), c.req.param('id'), asked.parse(await c.req.json()))
+    const file = await takeFile(parts, c.get('actor'), c.req.param('id'), mustBe(asked, await c.req.json()))
     if (isRefusal(file)) return c.json({ refused: file.refused, message: file.message }, statusOf(file))
     return c.body(new Uint8Array(file.bytes), 200, {
       'Content-Type': file.type,

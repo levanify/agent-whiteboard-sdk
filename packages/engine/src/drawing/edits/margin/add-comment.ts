@@ -1,7 +1,8 @@
-import { z } from 'zod'
 import { defineEdit } from '../../../kernel/define/edit.ts'
+import { exactly } from '../../../kernel/define/exactly.ts'
 import { CommentId, Moment, PersonId, record, UserText } from '../../../kernel/define/ids.ts'
 import { placeFrom } from '../../../kernel/define/place.ts'
+import { mustBe } from '../../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../../kernel/define/refusal.ts'
 import { At, newComment, noPlace, signed, Words } from '../../changing/margin-asks.ts'
 import { commentPlace } from '../../changing/margin-changes.ts'
@@ -14,7 +15,7 @@ export const addComment = defineEdit<HasMargin, WritesMargin>()({
   version: 1,
   role: 'commenter',
   says: 'Start a discussion on a frame, on a connector or on an empty place of the board. It goes with its frame or connector when that moves. @ and the name of somebody who can open the board mentions them.',
-  input: z.strictObject({ at: At, text: Words }),
+  input: exactly({ at: At, text: Words }),
   stored: record({
     id: CommentId,
     at: UserText,
@@ -31,7 +32,7 @@ export const addComment = defineEdit<HasMargin, WritesMargin>()({
     if (anchor === undefined) return noPlace(at)
     return isRefusal(who)
       ? who
-      : { id: newComment(context.ids), at: anchor, ...who, text: UserText.parse(text), ...mentioned(text, context) }
+      : { id: newComment(context.ids), at: anchor, ...who, text: mustBe(UserText, text), ...mentioned(text, context) }
   },
   check: (file, { at }) =>
     file.addressOf(at) === undefined

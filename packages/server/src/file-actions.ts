@@ -1,18 +1,17 @@
-import { isRefusal, layoutInput, planLayout, refuse } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { byDefault, isBase64, isRefusal, isUpTo, layoutInput, planLayout, refuse } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { action, board, changeId, Drawn, earlier, region, revision, title } from './action.ts'
 import { formats, pages } from './exports.ts'
 import { importInto, importKinds, openBoardFile } from './imports.ts'
 import { takeFile } from './take-file.ts'
 import { newId } from './tokens.ts'
 
-const frameIds = z.array(z.string()).min(1).max(500)
-const chosen = z
-  .array(z.string())
-  .min(1)
-  .max(5_000)
-  .optional()
-  .describe('Only these frames, with all that is in them. Add the IDs of loose lines')
+const frameIds = Schema.Array(Schema.String).check(Schema.isMinLength(1), Schema.isMaxLength(500))
+const chosen = Schema.optional(
+  Schema.Array(Schema.String)
+    .check(Schema.isMinLength(1), Schema.isMaxLength(5_000))
+    .annotate({ description: 'Only these frames, with all that is in them. Add the IDs of loose lines' }),
+)
 
 /** Pictures and files that come from a board or go onto one. */
 export const fileActions = [
@@ -25,7 +24,7 @@ export const fileActions = [
       method: 'GET',
       path: '/boards/:board/svg',
     },
-    { board, region: region.optional(), ids: chosen },
+    { board, region: Schema.optional(region), ids: chosen },
     async (parts, actor, { board, region, ids }) => {
       const file = await takeFile(parts, actor, board, { format: 'svg', region, ids })
       return isRefusal(file) ? file : { svg: new TextDecoder().decode(file.bytes), leftOut: file.leftOut }
@@ -43,14 +42,14 @@ export const fileActions = [
     },
     {
       board,
-      region: region.optional(),
-      ids: frameIds.optional().describe('Show these frames. Give ids or region, not both'),
-      size: z
-        .int()
-        .min(100)
-        .max(2400)
-        .default(1400)
-        .describe('The most pixels on the longer side. For small text ask for a smaller region instead'),
+      region: Schema.optional(region),
+      ids: Schema.optional(frameIds.annotate({ description: 'Show these frames. Give ids or region, not both' })),
+      size: byDefault(
+        Schema.Int.check(Schema.isGreaterThanOrEqualTo(100), Schema.isLessThanOrEqualTo(2400)),
+        1400,
+      ).annotate({
+        description: 'The most pixels on the longer side. For small text ask for a smaller region instead',
+      }),
       version: earlier,
     },
     async ({ boards, looks }, actor, { board, region, ids, size, version }) => {
@@ -73,8 +72,8 @@ export const fileActions = [
     },
     {
       board,
-      region: region.optional(),
-      ids: frameIds.optional().describe('Only findings about these frames'),
+      region: Schema.optional(region),
+      ids: Schema.optional(frameIds.annotate({ description: 'Only findings about these frames' })),
     },
     async ({ boards, looks }, actor, { board, region, ids }) => {
       const role = await boards.access(actor, board)
@@ -93,7 +92,7 @@ export const fileActions = [
       method: 'POST',
       path: '/boards/:board/layout-plan',
     },
-    { board, ...layoutInput.unwrap().shape },
+    { board, ...layoutInput.fields },
     async ({ boards }, actor, { board, ...asked }) => {
       const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
@@ -113,14 +112,15 @@ export const fileActions = [
     },
     {
       board,
-      format: z.enum(formats),
+      format: Schema.Literals(formats),
       ids: chosen,
-      region: region.optional(),
-      pages: z
-        .enum(pages)
-        .default('one')
-        .describe('One page or slide for all, or one for each frame that is not in another. For pdf and pptx'),
-      clear: z.boolean().optional().describe('True leaves the background of the board out of an svg'),
+      region: Schema.optional(region),
+      pages: byDefault(Schema.Literals(pages), 'one').annotate({
+        description: 'One page or slide for all, or one for each frame that is not in another. For pdf and pptx',
+      }),
+      clear: Schema.optional(
+        Schema.Boolean.annotate({ description: 'True leaves the background of the board out of an svg' }),
+      ),
     },
     async (parts, actor, { board, ...asked }) => {
       const file = await takeFile(parts, actor, board, asked)
@@ -145,7 +145,7 @@ export const fileActions = [
       method: 'GET',
       path: '/boards/:board/frames/:frame/picture',
     },
-    { board, frame: z.string().describe('The ID of the frame that has the picture') },
+    { board, frame: Schema.String.annotate({ description: 'The ID of the frame that has the picture' }) },
     async ({ boards }, actor, { board, frame }) => {
       const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
@@ -167,8 +167,12 @@ export const fileActions = [
       path: '/board-files',
     },
     {
-      file: z.string().min(1).describe('The "text" that export_file gave'),
-      title: title.optional().describe('Its name. Without one, the new board has the name in the file'),
+      file: Schema.String.check(Schema.isMinCodePoints(1)).annotate({
+        description: 'The "text" that export_file gave',
+      }),
+      title: Schema.optional(
+        title.annotate({ description: 'Its name. Without one, the new board has the name in the file' }),
+      ),
     },
     async ({ boards, origin }, actor, { file, title }) => {
       const made = await openBoardFile(boards, actor, file, { title })
@@ -185,31 +189,40 @@ export const fileActions = [
     },
     {
       board,
-      kind: z
-        .enum(importKinds)
-        .describe(
+      kind: Schema.Literals(importKinds).annotate({
+        description:
           'table is CSV, or cells with tabs between them. Its first line has the headings. office is a .docx, .xlsx or .pptx file of at most 8 MB',
-        ),
-      source: z.string().min(1).describe('The text of the file. For office: the file as base64'),
-      slides: z
-        .array(z.int().positive())
-        .min(1)
-        .max(200)
-        .optional()
-        .describe('Of a presentation: which slides, from 1. Without it: all that are not hidden'),
-      sheet: z.string().max(200).optional().describe('Of a workbook: the name of the sheet. Without it: the first'),
-      range: z
-        .string()
-        .max(40)
-        .optional()
-        .describe('Of a sheet: cells such as A1:D20. Without it: all that have something in them'),
-      label: z.string().max(200).optional().describe('What to call a table'),
-      formulas: z
-        .boolean()
-        .optional()
-        .describe('Of a table: true keeps cells such as =A2*2 as formulas. Without it they come in as text'),
-      x: z.number().optional().describe('Where its left edge goes. Without x and y it goes to the right of everything'),
-      y: z.number().optional(),
+      }),
+      source: Schema.String.check(Schema.isMinCodePoints(1)).annotate({
+        description: 'The text of the file. For office: the file as base64',
+      }),
+      slides: Schema.optional(
+        Schema.Array(Schema.Int.check(Schema.isGreaterThan(0)))
+          .check(Schema.isMinLength(1), Schema.isMaxLength(200))
+          .annotate({ description: 'Of a presentation: which slides, from 1. Without it: all that are not hidden' }),
+      ),
+      sheet: Schema.optional(
+        Schema.String.check(isUpTo(200)).annotate({
+          description: 'Of a workbook: the name of the sheet. Without it: the first',
+        }),
+      ),
+      range: Schema.optional(
+        Schema.String.check(isUpTo(40)).annotate({
+          description: 'Of a sheet: cells such as A1:D20. Without it: all that have something in them',
+        }),
+      ),
+      label: Schema.optional(Schema.String.check(isUpTo(200)).annotate({ description: 'What to call a table' })),
+      formulas: Schema.optional(
+        Schema.Boolean.annotate({
+          description: 'Of a table: true keeps cells such as =A2*2 as formulas. Without it they come in as text',
+        }),
+      ),
+      x: Schema.optional(
+        Schema.Finite.annotate({
+          description: 'Where its left edge goes. Without x and y it goes to the right of everything',
+        }),
+      ),
+      y: Schema.optional(Schema.Finite),
       changeId,
     },
     (parts, actor, { board, ...asked }) => importInto(parts, actor, board, asked),
@@ -223,7 +236,7 @@ export const fileActions = [
       method: 'POST',
       path: '/uploads',
     },
-    { data: z.base64().max(2_900_000).describe('The picture as base64') },
+    { data: Schema.String.check(isBase64, isUpTo(2_900_000)).annotate({ description: 'The picture as base64' }) },
     ({ uploads }, actor, { data }) => uploads.add(actor.person.id, new Uint8Array(Buffer.from(data, 'base64'))),
   ),
   action(
@@ -236,8 +249,8 @@ export const fileActions = [
     },
     {
       board,
-      revision: revision.describe('From read_board, create_board or your last change'),
-      frame: z.string().describe('The cropped picture, b_...'),
+      revision: revision.annotate({ description: 'From read_board, create_board or your last change' }),
+      frame: Schema.String.annotate({ description: 'The cropped picture, b_...' }),
       changeId,
     },
     async ({ boards, looks, uploads }, actor, { board, revision, frame, changeId }) => {

@@ -1,16 +1,28 @@
-import { type BoardReader, board as boardType, type RawEdit, type Refusal, refuse } from '@agent-whiteboard/engine'
-import type { z } from 'zod'
+import {
+  type BoardReader,
+  board as boardType,
+  fieldNames,
+  problemsOf,
+  type RawEdit,
+  type Refusal,
+  readAs,
+  refuse,
+} from '@agent-whiteboard/engine'
+import { Result } from 'effect'
 
 const listed = (name: string) => boardType.edits.find((edit) => edit.name === name)
+/** What is wrong with the input of an edit, or undefined if nothing is or there is no such edit. */
+function problemsWith(name: string, input: object) {
+  const edit = listed(name),
+    read = edit && readAs(edit.input, input)
+  return read && Result.isFailure(read) ? problemsOf(read.failure) : undefined
+}
 /** In these places an edit names something that is on the board already. */
 const namesOne = ['id', 'parent', 'kanban', 'table', 'column', 'before', 'relativeTo', 'from', 'to'],
   namesMany = ['ids', 'slides', 'lanes']
 /** An edit that works without an ID makes something, and the ID is the new one. */
 const isOwn = (name: string, place: string) =>
-  place === 'id' &&
-  listed(name)
-    ?.input.safeParse({})
-    .error?.issues.every(({ path }) => path[0] !== 'id') === true
+  place === 'id' && problemsWith(name, {})?.every(({ path }) => path[0] !== 'id') === true
 function named({ edit, ...input }: RawEdit): readonly string[] {
   const fields: Readonly<Record<string, unknown>> = input
   const one = namesOne.flatMap((place) => {
@@ -46,18 +58,15 @@ function lost(edits: readonly RawEdit[], index: number, { frames, edges }: Board
   if (gone.length > 0) return `. This board has no ${[...new Set(gone)].slice(0, 5).join(', ').slice(0, 300)}`
   return ''
 }
-type Shape = Readonly<Record<string, unknown>>
 /** How to write an edit, for an agent that wrote it in another way. */
 function rightWay(name: string, input: object): string {
   const edit = listed(name),
-    issues = edit?.input.safeParse(input).error?.issues
-  if (edit === undefined || issues === undefined) return ''
-  let def = edit.input._zod.def as { innerType?: z.ZodType; shape?: Shape }
-  while (def.innerType !== undefined) def = def.innerType._zod.def as typeof def
-  if (issues.some(({ code, path }) => code === 'unrecognized_keys' && path.length === 0))
-    return `. It takes ${Object.keys(def.shape ?? {}).join(', ')}`
+    problems = problemsWith(name, input)
+  if (edit === undefined || problems === undefined) return ''
+  if (problems.some(({ kind, path }) => kind === 'unknown' && path.length === 0))
+    return `. It takes ${fieldNames(edit.input).join(', ')}`
   const example = JSON.stringify({ edit: name, ...(edit.example as object) })
-  return issues.some(({ code }) => code === 'invalid_type' || code === 'invalid_union') && example.length <= 400
+  return problems.some(({ kind }) => kind === 'type' || kind === 'none') && example.length <= 400
     ? `. For example ${example}`
     : ''
 }

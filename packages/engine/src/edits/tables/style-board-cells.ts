@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -8,8 +8,8 @@ import { align, type Look, largestLetters, type Matrix, smallestLetters, vertica
 import { type Block, withWholeCells } from '../../model/merges.ts'
 import { frameChange } from '../undo/restore-frame.ts'
 
-const corner = record({ row: z.string(), column: z.string() })
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+const corner = record({ row: Schema.String, column: Schema.String })
+const hex = Schema.String.check(Schema.isPattern(/^#[0-9a-fA-F]{6}$/))
 const sides = ['top', 'right', 'bottom', 'left'] as const
 type Side = (typeof sides)[number]
 type Row = Matrix['rows'][number]
@@ -71,36 +71,42 @@ export const styleBoardCells = defineEdit<BoardReader, Board>()({
   says: 'Set how a block of cells looks: fill, letters, alignment and borders. It also makes the rows or columns of the block equally large. null or false puts back how a cell looks by itself',
   stored: replaceTable,
   input: record({
-    id: z.string(),
+    id: Schema.String,
     from: corner,
-    to: corner.optional().describe('The opposite corner. Without it: one cell'),
-    fill: hex.nullable().optional(),
-    colour: hex
-      .nullable()
-      .optional()
-      .describe('Of the letters. Without one they are dark or white, whichever reads better on the fill'),
-    bold: z.boolean().optional(),
-    italic: z.boolean().optional(),
-    underline: z.boolean().optional(),
-    size: z
-      .number()
-      .min(smallestLetters)
-      .max(largestLetters)
-      .nullable()
-      .optional()
-      .describe('Of the letters. 12 is usual. Rows get higher if one line would not fit'),
-    align: align.nullable().optional(),
-    vertical: vertical.nullable().optional().describe('Where text stands in a high row. middle is usual'),
-    borders: z
-      .enum(['all', 'outer', 'none'])
-      .nullable()
-      .optional()
-      .describe(
-        'Lines around each cell, only around the block, or no lines there at all. null: the thin lines of the table',
-      ),
-    borderColour: hex.optional().describe('Goes with borders all or outer. Without it: the colour of the letters'),
-    equalWidths: z.literal(true).optional().describe('The columns of the block get one width'),
-    equalHeights: z.literal(true).optional().describe('The rows of the block get one height'),
+    to: Schema.optional(corner.annotate({ description: 'The opposite corner. Without it: one cell' })),
+    fill: Schema.optional(Schema.NullOr(hex)),
+    colour: Schema.optional(
+      Schema.NullOr(hex).annotate({
+        description: 'Of the letters. Without one they are dark or white, whichever reads better on the fill',
+      }),
+    ),
+    bold: Schema.optional(Schema.Boolean),
+    italic: Schema.optional(Schema.Boolean),
+    underline: Schema.optional(Schema.Boolean),
+    size: Schema.optional(
+      Schema.NullOr(
+        Schema.Finite.check(Schema.isGreaterThanOrEqualTo(smallestLetters), Schema.isLessThanOrEqualTo(largestLetters)),
+      ).annotate({ description: 'Of the letters. 12 is usual. Rows get higher if one line would not fit' }),
+    ),
+    align: Schema.optional(Schema.NullOr(align)),
+    vertical: Schema.optional(
+      Schema.NullOr(vertical).annotate({ description: 'Where text stands in a high row. middle is usual' }),
+    ),
+    borders: Schema.optional(
+      Schema.NullOr(Schema.Literals(['all', 'outer', 'none'])).annotate({
+        description:
+          'Lines around each cell, only around the block, or no lines there at all. null: the thin lines of the table',
+      }),
+    ),
+    borderColour: Schema.optional(
+      hex.annotate({ description: 'Goes with borders all or outer. Without it: the colour of the letters' }),
+    ),
+    equalWidths: Schema.optional(
+      Schema.Literal(true).annotate({ description: 'The columns of the block get one width' }),
+    ),
+    equalHeights: Schema.optional(
+      Schema.Literal(true).annotate({ description: 'The rows of the block get one height' }),
+    ),
   }),
   example: {
     id: 'b_1',

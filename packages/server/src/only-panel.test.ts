@@ -1,5 +1,5 @@
+import { Schema } from 'effect'
 import { expect, test, vi } from 'vitest'
-import { z } from 'zod'
 import { crew, mcp } from './crew.ts'
 import { opened } from './opened.testing.ts'
 
@@ -8,7 +8,7 @@ vi.mock('./actions.ts', async (original) => {
   const { action } = await import('./action.ts'),
     real = await original<typeof import('./actions.ts')>()
   const about = { onlyPanel: true, unseen: true, method: 'POST', kit: {} } as const,
-    shape = { word: z.string().optional() }
+    shape = { word: Schema.optional(Schema.String) }
   return {
     ...real,
     actions: [

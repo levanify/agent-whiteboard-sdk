@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import { Schema } from 'effect'
 import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { type NonEmpty, record } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
@@ -8,12 +8,12 @@ import { connector, edgeId, framesOf } from '../../model/connector.ts'
 import { ancestry, type Board, type BoardReader, badEnds, type FrameId, heldBy } from '../../model/frame.ts'
 
 const change = record({
-  before: connector.nullable(),
-  after: connector.nullable(),
+  before: Schema.NullOr(connector),
+  after: Schema.NullOr(connector),
   /** The connector that was drawn right over it. */
-  under: edgeId.optional(),
+  under: Schema.optional(edgeId),
 })
-type Change = z.output<typeof change>
+type Change = typeof change.Type
 
 export function heldEnds(state: BoardReader, ids: Iterable<FrameId>) {
   for (const id of ids) {

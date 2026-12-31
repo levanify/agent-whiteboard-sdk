@@ -8,7 +8,7 @@ import {
   routes,
   scene,
 } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { action, board, changeId, revision, title } from './action.ts'
 import { madeBy } from './made.ts'
 import { newId } from './tokens.ts'
@@ -39,12 +39,13 @@ export const templateActions = [
     },
     {
       board,
-      revision: revision.describe('From read_board, create_board or your last change'),
-      template: z.string().describe('From list_templates'),
-      at: z
-        .object({ x: z.number(), y: z.number() })
-        .optional()
-        .describe('Its top left corner, in board units. Left out, it goes to the right of all that is there'),
+      revision: revision.annotate({ description: 'From read_board, create_board or your last change' }),
+      template: Schema.String.annotate({ description: 'From list_templates' }),
+      at: Schema.optional(
+        Schema.Struct({ x: Schema.Finite, y: Schema.Finite }).annotate({
+          description: 'Its top left corner, in board units. Left out, it goes to the right of all that is there',
+        }),
+      ),
       changeId,
     },
     async ({ boards, templates }, actor, { board, revision, template, at, changeId }) => {
@@ -84,11 +85,9 @@ export const templateActions = [
     },
     {
       board,
-      frames: z
-        .array(z.string())
-        .min(1)
-        .max(1_000)
-        .describe('IDs of frames, b_..., and of connectors attached to none, e_...'),
+      frames: Schema.Array(Schema.String)
+        .check(Schema.isMinLength(1), Schema.isMaxLength(1_000))
+        .annotate({ description: 'IDs of frames, b_..., and of connectors attached to none, e_...' }),
       title,
     },
     async ({ templates }, actor, { board, frames, title }) => {
@@ -105,7 +104,7 @@ export const templateActions = [
       path: '/templates/:template/delete',
       loses: true,
     },
-    { template: z.string().describe('From list_templates, t_...') },
+    { template: Schema.String.annotate({ description: 'From list_templates, t_...' }) },
     async ({ templates }, actor, { template }) => (await templates.delete(actor, template)) ?? {},
   ),
 ] as const

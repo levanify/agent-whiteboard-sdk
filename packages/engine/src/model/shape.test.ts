@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { faceBounds, insideFace, paintBounds } from './face.ts'
 import { corners, insidePath, presets, shapeIn } from './shape.ts'
 import { firstStyle, type Style, style } from './style.ts'
 
-const styled = (preset: Style['preset'], more: object = {}) => style.parse({ ...firstStyle(preset), ...more })
+const styled = (preset: Style['preset'], more: object = {}) => mustBe(style, { ...firstStyle(preset), ...more })
 const box = { x: 100, y: 50, width: 200, height: 120 }
 
 test('every shape stays inside its box, border included, at any proportions', () => {

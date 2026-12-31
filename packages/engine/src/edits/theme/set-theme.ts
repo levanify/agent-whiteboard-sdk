@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { mustBe, readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { framesOf } from '../../model/connector.ts'
 import { ancestry, type Board, type BoardReader, type FrameId, heldBy } from '../../model/frame.ts'
@@ -10,14 +12,16 @@ import { redressed, relined } from '../../model/theme-look.ts'
 import { type GroupParts, groupChange, groupParts } from '../undo/restore-group.ts'
 
 const own = record({
-  name: z.string().max(40).optional(),
-  text: z.string().describe('The colour of all text. It has to be easy to read on all the others and on white'),
-  shape: z.string().describe('The fill of shapes'),
-  paper: z.string().describe('The fill of boxes, cards, sections and code'),
-  note: z.string().describe('The fill of sticky notes'),
-  line: z.string().describe('Lines between frames, and the borders of shapes'),
-  font: z.enum(fontNames).optional(),
-}).describe('Colours of your own, such as #1d6a8c')
+  name: Schema.optional(Schema.String.check(isUpTo(40))),
+  text: Schema.String.annotate({
+    description: 'The colour of all text. It has to be easy to read on all the others and on white',
+  }),
+  shape: Schema.String.annotate({ description: 'The fill of shapes' }),
+  paper: Schema.String.annotate({ description: 'The fill of boxes, cards, sections and code' }),
+  note: Schema.String.annotate({ description: 'The fill of sticky notes' }),
+  line: Schema.String.annotate({ description: 'Lines between frames, and the borders of shapes' }),
+  font: Schema.optional(Schema.Literals(fontNames)),
+}).annotate({ description: 'Colours of your own, such as #1d6a8c' })
 const keys: ReadonlySet<string> = new Set(themeNames)
 
 export const setTheme = defineEdit<BoardReader, Board>()({
@@ -25,17 +29,18 @@ export const setTheme = defineEdit<BoardReader, Board>()({
   name: 'setTheme',
   role: 'editor',
   says: `Give the whole board a set of colours and a font in one step. New things then look like that too. Things whose colours somebody chose keep them, as do cells of a table and series of a chart, locked frames, pictures and drawings. Ready to use are ${themeNames.join(', ')}. Null goes back to how a board looks without a theme`,
-  stored: groupParts.refine(({ theme }) => theme !== undefined, 'Choose a theme'),
-  input: record({ theme: z.union([z.enum(themeNames), own]).nullable() }),
+  stored: groupParts.check(Schema.makeFilter(({ theme }) => theme !== undefined, { message: 'Choose a theme' })),
+  input: record({ theme: Schema.NullOr(Schema.Union([Schema.Literals(themeNames), own])) }),
   example: { theme: 'ocean' },
   resolve: (state, { theme: wanted }): GroupParts | ReturnType<typeof refuse<'invalid' | 'deleted'>> => {
     const from = state.theme,
       read =
         wanted === null
           ? null
-          : theme.safeParse(isName(wanted) ? themes[wanted] : { ...wanted, name: wanted.name ?? 'Own colours' })
-    if (read !== null && !read.success) return refuse('invalid', 'Use hex colours such as #1d6a8c, and a short name')
-    const to = read?.data,
+          : readAs(theme, isName(wanted) ? themes[wanted] : { ...wanted, name: wanted.name ?? 'Own colours' })
+    if (read !== null && Result.isFailure(read))
+      return refuse('invalid', 'Use hex colours such as #1d6a8c, and a short name')
+    const to = read?.success,
       problem = to && themeProblem(to)
     if (problem !== undefined) return refuse('invalid', problem)
     if (JSON.stringify(from) === JSON.stringify(to))
@@ -48,7 +53,7 @@ export const setTheme = defineEdit<BoardReader, Board>()({
       const chain = ancestry(state, id)
       if (isRefusal(chain) || heldBy(chain) !== undefined) held.add(id)
     }
-    return groupParts.parse({
+    return mustBe(groupParts, {
       moves: [],
       looks: [...state.frames.values()].flatMap((item) => (held.has(item.id) ? [] : (redressed(item, from, to) ?? []))),
       edges: [...state.edges.values()].flatMap((edge) => {

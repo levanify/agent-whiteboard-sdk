@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { readAs } from '../kernel/define/read-as.ts'
 import type { BoardReader, Frame, FrameId } from './frame.ts'
 import { frame } from './frame.ts'
 import type { Matrix } from './matrix.ts'
@@ -23,6 +25,6 @@ export function copiedContent(
   if (table !== undefined) return { ...item, chart: { ...chart, table } }
   // Somebody can give frames on two boards the same ID.
   if (numbers === undefined || columnsOf(numbers) === there) return item
-  const own = frame.safeParse({ ...rest, matrix: { ...numbers, plot: chart.plot } })
-  return own.success ? own.data : item
+  const own = readAs(frame, { ...rest, matrix: { ...numbers, plot: chart.plot } })
+  return Result.isSuccess(own) ? own.success : item
 }

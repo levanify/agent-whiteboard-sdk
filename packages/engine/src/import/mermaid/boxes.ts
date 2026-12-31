@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import { diagram, type Plain, type Relation } from '../../model/diagram.ts'
 import type { Notes } from '../notes.ts'
@@ -200,8 +202,8 @@ export function readBoxes({ header, body }: Opened, notes: Notes): ReadDiagram |
     ...{ key, label: sort === undefined ? label : `«${sort}»\n${label}` },
     ...(members.length > 0 && { members }),
   }))
-  const parsed = diagram.safeParse({ x: 0, y: 0, kind, participants, relations })
-  return parsed.success
+  const parsed = readAs(diagram, { x: 0, y: 0, kind, participants, relations })
+  return Result.isSuccess(parsed)
     ? { kind: 'diagram', diagram: { kind, participants, relations }, asides, spans: [] }
     : refuse(
         'invalid',

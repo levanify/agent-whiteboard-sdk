@@ -1,4 +1,5 @@
 import type { FontBook } from '../drawing/fonts/font-book.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { isRefusal } from '../kernel/define/refusal.ts'
 import { mixed } from '../layout/auto-layout.ts'
 import { connectorWays } from '../layout/connector-ways.ts'
@@ -79,7 +80,7 @@ export function connectors(view: PlacedBoard, fonts: FontBook): Finding[] {
   const liesOn = (edge: Connector): Connector | undefined => {
     const path = routeOf(edge),
       id = path === undefined || isRefusal(path) ? undefined : laid.under(path)?.id
-    return id === undefined ? undefined : edges.get(edgeId.parse(id))
+    return id === undefined ? undefined : edges.get(mustBe(edgeId, id))
   }
   const costApart = (tried: Connector): number => {
     const path = routeOf(tried)

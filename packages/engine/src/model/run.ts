@@ -1,19 +1,20 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { lastingText, record } from '../kernel/define/ids.ts'
+import { rewritten } from '../kernel/define/rewriting.ts'
 import { webLink } from './link.ts'
 import { colour } from './style.ts'
 
 const look = {
-  bold: z.boolean().optional(),
-  italic: z.boolean().optional(),
-  underline: z.boolean().optional(),
-  strike: z.boolean().optional(),
-  colour: colour.optional(),
-  link: webLink.optional(),
+  bold: Schema.optional(Schema.Boolean),
+  italic: Schema.optional(Schema.Boolean),
+  underline: Schema.optional(Schema.Boolean),
+  strike: Schema.optional(Schema.Boolean),
+  colour: Schema.optional(colour),
+  link: Schema.optional(webLink),
 }
 /** Part of a label. What it does not say about its look is as in the style of the frame. */
 export const run = record({ text: lastingText('RunText', 32767), ...look })
-export type Run = z.output<typeof run>
+export type Run = typeof run.Type
 /** A run as people and agents write it. */
 export interface WrittenRun {
   readonly text: string
@@ -41,11 +42,9 @@ export function joinedRuns<T extends WrittenRun>(runs: readonly T[]): T[] {
   }
   return out
 }
-export const runs = z
-  .array(run)
-  .overwrite((list) => joinedRuns(list))
-  .max(5_000)
-  .readonly()
+export const runs = rewritten(Schema.Array(run), (list) => joinedRuns(list))
+  .check(Schema.isMaxLength(5_000))
+  .annotate({ readOnly: true })
 
 /** The runs between two places in their text. */
 export function runsBetween<T extends WrittenRun>(runs: readonly T[], from: number, to: number): T[] {

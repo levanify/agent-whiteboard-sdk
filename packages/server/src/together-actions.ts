@@ -1,5 +1,5 @@
-import { isRefusal, reactions, refuse, scene } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { isRefusal, isUpTo, reactions, refuse, scene } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { action, after, board, page, region } from './action.ts'
 import type { Area } from './looks.ts'
 
@@ -43,8 +43,10 @@ export const togetherActions = [
     },
     {
       board,
-      emoji: z.enum(reactions),
-      at: z.object({ x: z.number(), y: z.number() }).describe('A point on the board, in board units'),
+      emoji: Schema.Literals(reactions),
+      at: Schema.Struct({ x: Schema.Finite, y: Schema.Finite }).annotate({
+        description: 'A point on the board, in board units',
+      }),
     },
     async ({ rooms }, actor, { board, emoji, at }) => {
       const seen = await rooms.agentReacts(actor, board, { emoji, at })
@@ -61,8 +63,12 @@ export const togetherActions = [
     },
     {
       board,
-      ids: z.array(z.string()).min(1).max(500).optional().describe('Show these frames. Give ids or region, not both'),
-      region: region.optional(),
+      ids: Schema.optional(
+        Schema.Array(Schema.String)
+          .check(Schema.isMinLength(1), Schema.isMaxLength(500))
+          .annotate({ description: 'Show these frames. Give ids or region, not both' }),
+      ),
+      region: Schema.optional(region),
     },
     async ({ boards, rooms }, actor, { board, ids, region }) => {
       const may = await boards.access(actor, board, 'editor')
@@ -86,7 +92,7 @@ export const togetherActions = [
       path: '/boards/:board/vote/:vote/clear',
       loses: true,
     },
-    { board, vote: z.string().max(60).describe('The ID of the vote, from read_meeting') },
+    { board, vote: Schema.String.check(isUpTo(60)).annotate({ description: 'The ID of the vote, from read_meeting' }) },
     async ({ meetings }, actor, { board, vote }) => (await meetings.clearVote(actor, board, vote)) ?? {},
   ),
 ] as const

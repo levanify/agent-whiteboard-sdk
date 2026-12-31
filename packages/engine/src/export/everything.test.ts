@@ -43,7 +43,7 @@ test('the board with everything on it has one of everything', () => {
     edges = [...reader.edges.values()]
   expect(new Set(frames.map(({ style }) => style?.preset))).toEqual(new Set([...presets, undefined]))
   expect(new Set(frames.map(({ style }) => style?.font))).toEqual(new Set([...fontNames, undefined]))
-  expect(new Set(frames.flatMap(({ chart }) => chart?.plot.kind ?? []))).toEqual(new Set(plotKind.options))
+  expect(new Set(frames.flatMap(({ chart }) => chart?.plot.kind ?? []))).toEqual(new Set(plotKind.literals))
   expect(new Set(edges.map(({ line }) => line ?? 'elbow'))).toEqual(new Set(lines))
   for (const end of ['fromHead', 'toHead'] as const)
     expect(new Set(edges.flatMap((edge) => edge[end] ?? []))).toEqual(new Set(heads))

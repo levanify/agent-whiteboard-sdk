@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
@@ -18,7 +18,11 @@ export const deleteFrames = defineEdit<BoardReader, Board>()({
   says: 'Delete frames with everything in them, and the connectors and comments on them, such as a swimlane with its steps. The other lanes or columns close the gap',
   refuses: ['invalid', 'deleted', 'locked', 'changed_since'],
   stored: boardDifference,
-  input: record({ ids: z.array(z.string()).min(1).max(1000).readonly() }),
+  input: record({
+    ids: Schema.Array(Schema.String)
+      .check(Schema.isMinLength(1), Schema.isMaxLength(1000))
+      .annotate({ readOnly: true }),
+  }),
   example: { ids: ['b_1', 'b_2'] },
   resolve: (state, { ids }, { author, isOwner }) => {
     const known = new Set<string>(state.frames.keys())

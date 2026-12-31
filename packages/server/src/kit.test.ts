@@ -1,8 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { checkContract } from '@agent-kit/product/check'
-import { board as boardType } from '@agent-whiteboard/engine'
+import { board as boardType, jsonSchema } from '@agent-whiteboard/engine'
 import { afterAll, expect, test } from 'vitest'
-import { z } from 'zod'
 import { actions } from './actions.ts'
 import { crew, mcp } from './crew.ts'
 import { opened } from './opened.testing.ts'
@@ -24,7 +23,7 @@ test('what Agent Kit offers sends nobody to a tool that it leaves out', async ()
   const texts = [
     ...actions
       .filter(({ kit }) => kit !== undefined)
-      .map(({ says, input }) => says + JSON.stringify(z.toJSONSchema(input, { unrepresentable: 'any', io: 'input' }))),
+      .map(({ says, input }) => says + JSON.stringify(jsonSchema(input, 'input'))),
     ...(await Promise.all(inputs)).map((reply) => JSON.stringify(reply)),
   ]
   const missing = actions.filter(

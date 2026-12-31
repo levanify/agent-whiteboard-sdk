@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -13,7 +13,7 @@ export const unlinkTasks = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Take away the link between two tasks. Their dates stay',
   stored: replaceCalendar,
-  input: record({ id: z.string(), from: z.string(), to: z.string() }),
+  input: record({ id: Schema.String, from: Schema.String, to: Schema.String }),
   example: { id: 'b_1', from: 'r_1', to: 'r_2' },
   resolve: (state, { id, from, to }) =>
     planChange(state, id, (plan) => {

@@ -1,16 +1,21 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { create } from '../../model/frame-change.ts'
 import { newFrameId, ownId } from '../../model/own-id.ts'
 import { frameChange } from '../undo/restore-frame.ts'
 
-const point = record({ x: z.number(), y: z.number(), pressure: z.number().positive().max(1) })
+const point = record({
+  x: Schema.Finite,
+  y: Schema.Finite,
+  pressure: Schema.Finite.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(1)),
+})
 /** Where a stroke through these points of the board lies, or nothing if it goes nowhere. */
 export function strokeFace(
-  samples: readonly z.output<typeof point>[],
+  samples: readonly (typeof point.Type)[],
   {
     width,
     colour,
@@ -58,11 +63,13 @@ export const drawStroke = defineEdit<BoardReader, Board>()({
   stored: create,
   input: record({
     id: ownId,
-    colour: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    width: z.number().positive().max(1000),
-    samples: z.array(point).min(2).max(4096).readonly(),
-    highlighter: z.boolean().optional(),
-    smooth: z.boolean().optional().describe('Draw curves between the samples. Leave it out for straight corners'),
+    colour: Schema.String.check(Schema.isPattern(/^#[0-9a-fA-F]{6}$/)),
+    width: Schema.Finite.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(1000)),
+    samples: Schema.Array(point).check(Schema.isMinLength(2), Schema.isMaxLength(4096)).annotate({ readOnly: true }),
+    highlighter: Schema.optional(Schema.Boolean),
+    smooth: Schema.optional(
+      Schema.Boolean.annotate({ description: 'Draw curves between the samples. Leave it out for straight corners' }),
+    ),
   }),
   example: {
     colour: '#102040',
@@ -78,7 +85,9 @@ export const drawStroke = defineEdit<BoardReader, Board>()({
     const id = newFrameId(state, own, context)
     if (isRefusal(id)) return id
     const item = { id, ...face, label: '', parent: null, locked: false, clip: true }
-    const result = create.safeParse({ kind: 'create', item })
-    return result.success ? result.data : refuse('invalid', 'Use representable brush bounds and local coordinates')
+    const result = readAs(create, { kind: 'create', item })
+    return Result.isSuccess(result)
+      ? result.success
+      : refuse('invalid', 'Use representable brush bounds and local coordinates')
   },
 })

@@ -1,8 +1,9 @@
+import { Schema } from 'effect'
 import { expect, test } from 'vitest'
-import { z } from 'zod'
 import { board, boards, scene } from '../index.ts'
 import { OpenArtifact } from '../kernel/changes/open-artifact.ts'
 import type { Context } from '../kernel/define/edit.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 
@@ -11,20 +12,20 @@ function value<T>(result: T | Refusal): T {
   return result
 }
 
-const savedScene = z.object({
-  version: z.number(),
-  title: z.string(),
-  frames: z.array(
-    z.object({
-      id: z.string(),
-      label: z.string(),
-      x: z.number(),
-      y: z.number(),
-      width: z.number(),
-      height: z.number(),
-      parent: z.string().nullable(),
-      locked: z.boolean(),
-      clip: z.boolean(),
+const savedScene = Schema.Struct({
+  version: Schema.Finite,
+  title: Schema.String,
+  frames: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      label: Schema.String,
+      x: Schema.Finite,
+      y: Schema.Finite,
+      width: Schema.Finite,
+      height: Schema.Finite,
+      parent: Schema.NullOr(Schema.String),
+      locked: Schema.Boolean,
+      clip: Schema.Boolean,
     }),
   ),
 })
@@ -98,7 +99,7 @@ test('reopens an editable frame hierarchy in an independent session', () => {
   const first = boards.create('遠', host())
   value(first.edit([frame, child, attach]))
   const saved = value(first.save())
-  expect(savedScene.parse(JSON.parse(textOfBytes(saved)))).toMatchObject({
+  expect(mustBe(savedScene, JSON.parse(textOfBytes(saved)))).toMatchObject({
     version: 1,
     title: '遠',
     frames: [{ id: 'b_1' }, { id: 'b_2', parent: 'b_1', x: 90 }],
@@ -115,7 +116,7 @@ test('refuses cyclic, duplicate, truncated and foreign snapshots', () => {
   const session = boards.create('Bad', host())
   value(session.edit([frame]))
   const saved = value(session.save())
-  const data = savedScene.parse(JSON.parse(textOfBytes(saved)))
+  const data = mustBe(savedScene, JSON.parse(textOfBytes(saved)))
   const one = data.frames[0]
   if (one === undefined) throw new Error('Expected one frame')
   for (const malformed of [

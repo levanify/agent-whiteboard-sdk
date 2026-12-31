@@ -1,3 +1,4 @@
+import { mustBe } from '../kernel/define/read-as.ts'
 import type { Connector, Patch } from './connector.ts'
 import type { GraphChange } from './flow.ts'
 import { formulaLook } from './formula.ts'
@@ -98,7 +99,7 @@ export function dressed<Change extends GraphChange>(change: Change, theme: Theme
       const parts = redressed(item, undefined, theme)
       if (parts === undefined) return item
       const style = Object.entries({ ...item.style, ...parts.after }).filter(([, value]) => value !== null)
-      return frame.parse({ ...item, style: Object.fromEntries(style) })
+      return mustBe(frame, { ...item, style: Object.fromEntries(style) })
     }),
     edges: change.edges.map((edge) => ({ ...edge, ...relined(edge, undefined, theme) })),
   }

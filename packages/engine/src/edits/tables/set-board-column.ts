@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -13,7 +13,12 @@ export const setBoardColumn = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Rename a column of a table or change its width',
   stored: replaceTable,
-  input: record({ id: z.string(), column: z.string(), label: z.string().optional(), width: z.number().optional() }),
+  input: record({
+    id: Schema.String,
+    column: Schema.String,
+    label: Schema.optional(Schema.String),
+    width: Schema.optional(Schema.Finite),
+  }),
   example: { id: 'b_1', column: 'c_2', width: 160 },
   resolve: (state, { id, column, label, width }) =>
     tableChange(

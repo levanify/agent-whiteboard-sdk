@@ -1,5 +1,7 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
+import { mustBe } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { newOrder, slidesChange } from '../undo/restore-slides.ts'
@@ -9,7 +11,7 @@ export const arrangeSlides = defineEdit<BoardReader, Board>()({
   name: 'arrangeSlides',
   role: 'editor',
   says: 'Choose which top-level frames are the slides of a presentation, and their order. Name all of them each time. With an empty list the sections are the slides, from the top left to the bottom right, or every top-level frame of a board without sections',
-  input: z.strictObject({ slides: z.array(z.string()).max(1_000) }),
+  input: exactly({ slides: Schema.Array(Schema.String).check(Schema.isMaxLength(1_000)) }),
   stored: newOrder,
   example: { slides: ['b_2', 'b_1'] },
   resolve: (state, { slides }) => {
@@ -27,6 +29,6 @@ export const arrangeSlides = defineEdit<BoardReader, Board>()({
       .filter(({ before, after }) => before !== after)
     return moves.length === 0
       ? refuse('invalid', 'The slides are in this order already')
-      : newOrder.parse({ kind: 'order', moves })
+      : mustBe(newOrder, { kind: 'order', moves })
   },
 })

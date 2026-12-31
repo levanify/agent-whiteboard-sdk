@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { workOut } from '../../model/formula/functions.ts'
 import { type Cell as At, parse } from '../../model/formula/parse.ts'
 import { type Piece, piecesOf } from '../../model/formula/pieces.ts'
@@ -153,8 +155,9 @@ export function withFormulas(
           }),
         })),
       },
-      read = matrix.safeParse(made),
-      wrong = kept.size === 0 ? [] : read.success && round < 8 ? wrongIn(read.data, kept) : [...kept.keys()]
+      read = readAs(matrix, made),
+      wrong =
+        kept.size === 0 ? [] : Result.isSuccess(read) && round < 8 ? wrongIn(read.success, kept) : [...kept.keys()]
     if (wrong.length === 0) {
       for (const { row, column, result } of formulas) {
         const isKept = kept.has(`${row} ${column}`)

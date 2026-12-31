@@ -1,23 +1,27 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
+import { isCalendarDate } from '../kernel/define/formats.ts'
 import { lastingId, lastingNumber, lastingText, record } from '../kernel/define/ids.ts'
+import { problemsOf } from '../kernel/define/input-problem.ts'
+import type { Unread } from '../kernel/define/read-as.ts'
+import { mustBe, readAs } from '../kernel/define/read-as.ts'
 import { refuse } from '../kernel/define/refusal.ts'
 
 const row = lastingId('Record', 'r_')
-const title = lastingText('TaskLabel', 512, /\S/).refine((s) => s.isWellFormed())
-const index = lastingNumber('TaskCount').refine((n) => Number.isSafeInteger(n) && n >= 0)
-const iso = z.string().date()
-const date = lastingText('TaskDate', 10).refine((value) => iso.safeParse(value).success)
-const task = record({ id: row, start: date, end: date, label: title, lane: index }).refine(
-  (item) => item.end >= item.start,
+const title = lastingText('TaskLabel', 512, /\S/).check(Schema.makeFilter((s) => s.isWellFormed()))
+const index = lastingNumber('TaskCount').check(Schema.makeFilter((n) => Number.isSafeInteger(n) && n >= 0))
+const iso = Schema.String.check(isCalendarDate)
+const date = lastingText('TaskDate', 10).check(Schema.makeFilter((value) => Result.isSuccess(readAs(iso, value))))
+const task = record({ id: row, start: date, end: date, label: title, lane: index }).check(
+  Schema.makeFilter((item) => item.end >= item.start),
 )
 const link = record({ from: row, to: row, lag: index })
 const local = record({
-  kind: z.literal('standalone'),
-  tasks: z.array(task).min(1).max(500).readonly(),
-  links: z.array(link).max(1000).readonly(),
+  kind: Schema.Literal('standalone'),
+  tasks: Schema.Array(task).check(Schema.isMinLength(1), Schema.isMaxLength(500)).annotate({ readOnly: true }),
+  links: Schema.Array(link).check(Schema.isMaxLength(1000)).annotate({ readOnly: true }),
 })
-export type Local = z.output<typeof local>
-type Task = z.output<typeof task>
+export type Local = typeof local.Type
+type Task = typeof task.Type
 const milliseconds = 86_400_000
 export const invalidCalendar = () =>
   refuse('invalid', 'Use ISO task dates, valid lanes and acyclic finish-to-start dependencies')
@@ -28,7 +32,7 @@ export function ordinal(day: string) {
   )
 }
 export function validRange(start: string, end: string) {
-  return iso.safeParse(start).success && iso.safeParse(end).success && start <= end
+  return Result.isSuccess(readAs(iso, start)) && Result.isSuccess(readAs(iso, end)) && start <= end
 }
 
 function validPlan(plan: Local) {
@@ -50,14 +54,14 @@ function validPlan(plan: Local) {
   }
   return true
 }
-export const calendar = local.refine(validPlan)
-export type CalendarInput = z.input<typeof calendar>
+export const calendar = local.check(Schema.makeFilter(validPlan))
+export type CalendarInput = typeof calendar.Encoded
 
 const dayText = (at: number): string => new Date(at * milliseconds).toISOString().slice(0, 10)
 /** Moves each task that starts too early to the first day after the tasks it waits for. The held one has to stay. */
 function settled(plan: Local, held?: string) {
   const tasks = new Map(plan.tasks.map((task) => [task.id, task])),
-    outgoing = new Map<Task['id'], z.output<typeof link>[]>(),
+    outgoing = new Map<Task['id'], (typeof link.Type)[]>(),
     incoming = new Map<Task['id'], number>()
   for (const edge of plan.links) {
     outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge])
@@ -76,7 +80,7 @@ function settled(plan: Local, held?: string) {
     const start = Math.max(first, least?.day ?? first),
       finish = start + ordinal(item.end) - first
     if (finish > ordinal('9999-12-31')) return invalidCalendar()
-    if (start !== first) tasks.set(item.id, task.parse({ ...item, start: dayText(start), end: dayText(finish) }))
+    if (start !== first) tasks.set(item.id, mustBe(task, { ...item, start: dayText(start), end: dayText(finish) }))
     for (const edge of outgoing.get(item.id) ?? []) {
       const successor = tasks.get(edge.to)
       if (successor === undefined) return invalidCalendar()
@@ -97,8 +101,9 @@ export function resizePlan(plan: Local, id: string, start: string, end: string) 
   return changeTask(plan, id, { start, end })
 }
 /** What to put right in a task that cannot be. */
-export function badTask({ issues: [issue] }: z.ZodError) {
-  const part = issue?.path.at(-1)
+export function badTask(unread: Unread) {
+  const [problem] = problemsOf(unread),
+    part = problem?.path.at(-1)
   if (part === 'id') return refuse('invalid', 'Write the ID of a task as r_ and then letters or digits')
   if (part === 'lane') return refuse('invalid', 'Count the rows of a schedule in whole numbers from 0')
   if (part === 'label') return refuse('invalid', 'Give the task a name of at most 512 letters')
@@ -112,21 +117,22 @@ export function changeTask(
 ) {
   const now = plan.tasks.find((item) => item.id === id)
   if (now === undefined) return refuse('deleted', 'This schedule has no such task. Read it again for the IDs')
-  const next = task.safeParse({
+  const next = readAs(task, {
     ...now,
     label: given.label ?? now.label,
     start: given.start ?? now.start,
     end: given.end ?? now.end,
     lane: given.lane ?? now.lane,
   })
-  if (!next.success) return badTask(next.error)
-  return settled({ ...plan, tasks: plan.tasks.map((item) => (item === now ? next.data : item)) }, id)
+  if (Result.isFailure(next)) return badTask(next.failure)
+  return settled({ ...plan, tasks: plan.tasks.map((item) => (item === now ? next.success : item)) }, id)
 }
 export function linkTasks(plan: Local, from: string, to: string, lag: number) {
-  const next = link.safeParse({ from, to, lag }),
+  const next = readAs(link, { from, to, lag }),
     known = [from, to].every((id) => plan.tasks.some((item) => item.id === id))
-  if (!next.success || !known) return refuse('deleted', 'This schedule has no such task. Read it again for the IDs')
+  if (Result.isFailure(next) || !known)
+    return refuse('deleted', 'This schedule has no such task. Read it again for the IDs')
   if (from === to) return refuse('invalid', 'A task cannot wait for itself')
   const others = plan.links.filter((item) => item.from !== from || item.to !== to)
-  return settled({ ...plan, links: [...others, next.data] })
+  return settled({ ...plan, links: [...others, next.success] })
 }

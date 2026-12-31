@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { mustBe, readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { cardHeight } from '../../layout/card.ts'
 import { card } from '../../model/card.ts'
@@ -18,19 +20,19 @@ export const setCard = defineEdit<BoardReader, Board>()({
   says: 'Change parts of a card and leave the rest as it is. null empties a part. In a kanban, a new status moves the card to the column of that name. It also turns a note or box into a card',
   stored: rework,
   input: record({
-    id: z.string(),
-    title: z.string().max(2000).optional(),
-    description: cardFields.description.nullable().optional(),
-    status: cardFields.status.nullable().optional(),
-    person: cardFields.person.nullable().optional(),
-    due: cardFields.due.nullable().optional(),
-    tags: cardFields.tags.nullable().optional(),
+    id: Schema.String,
+    title: Schema.optional(Schema.String.check(isUpTo(2000))),
+    description: Schema.optional(Schema.NullOr(cardFields.description)),
+    status: Schema.optional(Schema.NullOr(cardFields.status)),
+    person: Schema.optional(Schema.NullOr(cardFields.person)),
+    due: Schema.optional(Schema.NullOr(cardFields.due)),
+    tags: Schema.optional(Schema.NullOr(cardFields.tags)),
   }),
   example: { id: 'b_5', person: 'Ana', due: null },
   resolve: (state, { id, title, status, tags: names, ...given }) => {
     const item = existing(state, id)
     if (isRefusal(item)) return item
-    const problem = misfit(item, { ...item, style: undefined, card: card.parse({}) })
+    const problem = misfit(item, { ...item, style: undefined, card: mustBe(card, {}) })
     if (problem !== undefined) return problem
     if (item.card === undefined && state.children.has(item.id))
       return refuse('invalid', 'Take out what is in this frame first. It would lie on the words of the card')
@@ -45,13 +47,16 @@ export const setCard = defineEdit<BoardReader, Board>()({
       tags = names === undefined ? before : namedTags(state, names ?? [])
     if (isRefusal(tags)) return tags
     const style = item.card === undefined ? asKind(item, 'taskCard', state.theme) : item.style
-    const next = frame.safeParse({
+    const next = readAs(frame, {
       ...{ ...rest, label: title ?? item.label, card: about, style },
       ...(tags === undefined ? {} : { tags }),
     })
-    if (!next.success || next.data.card === undefined)
+    if (Result.isFailure(next) || next.success.card === undefined)
       return refuse('invalid', 'Use shorter text, and write the due date like 2026-07-03')
-    const changed = frame.parse({ ...next.data, height: cardHeight(item, { ...next.data, card: next.data.card }) })
+    const changed = mustBe(frame, {
+      ...next.success,
+      height: cardHeight(item, { ...next.success, card: next.success.card }),
+    })
     if (kanban === undefined) return reworking(state, [changed])
     return reworking(
       state,

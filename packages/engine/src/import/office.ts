@@ -1,5 +1,7 @@
+import { Result } from 'effect'
 import type { FontBook } from '../drawing/fonts/font-book.ts'
 import { freshIds } from '../edits/frames/insert-frames.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import type { Connector } from '../model/connector.ts'
 import { type BoardReader, type Frame, frame } from '../model/frame.ts'
@@ -79,12 +81,12 @@ function checked(drafts: readonly Draft[], notes: Notes): readonly Frame[] {
   const kept = new Set<string>()
   return drafts.flatMap((draft) => {
     if (draft.parent !== null && !kept.has(draft.parent)) return []
-    const made = frame.safeParse(draft)
-    if (!made.success) {
+    const made = readAs(frame, draft)
+    if (Result.isFailure(made)) {
       notes.add('Something in the file could not be read')
       return []
     }
-    kept.add(made.data.id)
-    return [made.data]
+    kept.add(made.success.id)
+    return [made.success]
   })
 }

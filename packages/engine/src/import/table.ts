@@ -1,4 +1,5 @@
-import type { z } from 'zod'
+import { Result } from 'effect'
+import { readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { holdCells } from '../model/formula/references.ts'
 import { frame } from '../model/frame.ts'
@@ -117,7 +118,7 @@ export function readTable(
     height: rowHeight,
     cells: columns.map((_, index) => cellOf(row.cells[index])),
   }))
-  const item: z.input<typeof frame> = {
+  const item: typeof frame.Encoded = {
     id: `b_${id()}`,
     parent: null,
     x: 0,
@@ -129,8 +130,8 @@ export function readTable(
     locked: false,
     matrix: { columns, rows: body },
   }
-  const made = frame.safeParse(item)
-  return made.success
-    ? { frames: [made.data], connectors: [], leftOut: notes.all }
+  const made = readAs(frame, item)
+  return Result.isSuccess(made)
+    ? { frames: [made.success], connectors: [], leftOut: notes.all }
     : refuse('invalid', 'These cells do not make a table')
 }

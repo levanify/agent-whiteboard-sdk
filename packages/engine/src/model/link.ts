@@ -1,5 +1,6 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { lastingText, record } from '../kernel/define/ids.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { objectId } from './spatial-index.ts'
 
 /**
@@ -13,10 +14,10 @@ export const webLink = lastingText(
 )
 /** The link of a frame. A link card has its own address, as artwork. */
 export const relink = record({
-  kind: z.literal('link'),
+  kind: Schema.Literal('link'),
   id: objectId,
-  before: webLink.nullable(),
-  after: webLink.nullable(),
+  before: Schema.NullOr(webLink),
+  after: Schema.NullOr(webLink),
 })
 
 const longest = 2_000
@@ -28,7 +29,7 @@ export function webAddress(typed: string): URL | undefined {
   const text = typed.trim(),
     isWhole = /^https?:\/\//i.test(text),
     full = isWhole ? text : `https://${text}`
-  if (!webLink.safeParse(full).success || !URL.canParse(full)) return undefined
+  if (Result.isFailure(readAs(webLink, full)) || !URL.canParse(full)) return undefined
   const url = new URL(full)
   if (!isWhole && !/[^.]\.[^.]/.test(url.hostname)) return undefined
   return url.href.length <= longest ? url : undefined

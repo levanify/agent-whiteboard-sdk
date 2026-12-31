@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -14,15 +14,17 @@ export const filterBoardTable = defineEdit<BoardReader, Board>()({
   says: 'Show only the rows of a table that match, for everyone who sees the board. Each column has at most one test, and a row has to pass all of them. Nothing is deleted: formulas and charts still use all rows, and read_board names the rows out of sight in hiddenRows. Totals at the bottom and empty rows stay in sight. Without a column and a test all rows show again',
   stored: replaceTable,
   input: record({
-    id: z.string(),
-    column: z.string().optional().describe('The column to test'),
-    test: filterTests
-      .nullable()
-      .optional()
-      .describe(
-        'contains and is ignore case. larger and smaller compare numbers. null takes away the test of this column',
-      ),
-    value: z.union([z.string(), z.number()]).optional().describe('What to compare with. Not for empty'),
+    id: Schema.String,
+    column: Schema.optional(Schema.String.annotate({ description: 'The column to test' })),
+    test: Schema.optional(
+      Schema.NullOr(filterTests).annotate({
+        description:
+          'contains and is ignore case. larger and smaller compare numbers. null takes away the test of this column',
+      }),
+    ),
+    value: Schema.optional(
+      Schema.Union([Schema.String, Schema.Finite]).annotate({ description: 'What to compare with. Not for empty' }),
+    ),
   }),
   example: { id: 'b_1', column: 'c_2', test: 'larger', value: 100 },
   resolve: (state, { id, column, test, value }) =>

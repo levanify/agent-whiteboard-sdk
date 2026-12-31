@@ -1,6 +1,7 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { framesOf } from '../../model/connector.ts'
 import { type Board, type BoardReader, called } from '../../model/frame.ts'
@@ -13,7 +14,7 @@ export const dissolveFrame = defineEdit<BoardReader, Board>()({
   name: 'dissolveFrame',
   role: 'editor',
   says: 'Take a section or another frame away and keep what is in it, at the same places on the board. To delete the contents too, use deleteFrame for each of them',
-  input: record({ id: z.string() }),
+  input: record({ id: Schema.String }),
   stored: rework,
   example: { id: 'b_1' },
   resolve: (state, { id }) => {
@@ -35,7 +36,7 @@ export const dissolveFrame = defineEdit<BoardReader, Board>()({
         state,
         inside.map((one) => one.id),
       )
-    const change = rework.safeParse({
+    const change = readAs(rework, {
       ...{ kind: 'rework', made: [], gone: [item] },
       moved: inside.map((one) => ({
         id: one.id,
@@ -44,6 +45,8 @@ export const dissolveFrame = defineEdit<BoardReader, Board>()({
       })),
       layers: order.map((one) => ({ id: one.id, above: [...one.above, ...above] })),
     })
-    return change.success ? change.data : refuse('invalid', 'Move it closer to the middle of the board first')
+    return Result.isSuccess(change)
+      ? change.success
+      : refuse('invalid', 'Move it closer to the middle of the board first')
   },
 })

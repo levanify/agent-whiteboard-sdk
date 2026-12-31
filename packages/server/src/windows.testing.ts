@@ -3,6 +3,7 @@ import {
   LiveEvent,
   LocalCopy,
   type Meeting,
+  mustBe,
   type PersonHere,
   type RawEdit,
   type Role,
@@ -48,7 +49,7 @@ export class Line {
         rest = blocks.pop() ?? ''
         for (const block of blocks) {
           const data = /^data: (.*)$/m.exec(block)?.[1]
-          if (data !== undefined) this.heard.push(LiveEvent.parse(JSON.parse(data)))
+          if (data !== undefined) this.heard.push(mustBe(LiveEvent, JSON.parse(data)))
         }
       }
     } finally {

@@ -1,6 +1,7 @@
 import {
   Ballot,
   isRefusal,
+  mustBe,
   type Refusal,
   refuse,
   SentGather,
@@ -10,8 +11,8 @@ import {
   TimerStep,
   VoteAsked,
 } from '@agent-whiteboard/engine'
+import type { Schema } from 'effect'
 import { type Context, Hono } from 'hono'
-import type { z } from 'zod'
 import type { Env, Parts } from './http.ts'
 import { statusOf } from './refusals.ts'
 
@@ -22,19 +23,19 @@ const done = (c: Context, no: Refusal | undefined) =>
 
 const postsOf =
   (app: Hono<Env>) =>
-  <T extends z.ZodType>(
+  <T extends Schema.Codec<unknown, unknown>>(
     path: string,
     shape: T,
     run: (
       actor: Env['Variables']['actor'],
       board: string,
-      asked: z.output<T>,
+      asked: T['Type'],
     ) => Refusal | undefined | Promise<Refusal | undefined>,
   ) =>
     app.post(path, async (c) => {
       const text = await c.req.text()
       if (text.length > longest) return done(c, refuse('too_large', 'Send less at a time'))
-      const asked = shape.parse(JSON.parse(text))
+      const asked = mustBe(shape, JSON.parse(text))
       return done(c, await run(c.get('actor'), board(c), asked))
     })
 /** Where somebody is and what they react with. It comes many times a second, so nothing here asks the database. */

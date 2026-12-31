@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
@@ -13,7 +13,7 @@ export const tidyKanban = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Close the gaps in a kanban, or between swimlanes, after frames in it were deleted or resized',
   stored: rework,
-  input: record({ id: z.string() }),
+  input: record({ id: Schema.String }),
   example: { id: 'b_1' },
   resolve: (state, { id }) => {
     const item = existing(state, id)

@@ -1,5 +1,5 @@
-import type { z } from 'zod'
 import { listOf, record } from '../kernel/define/ids.ts'
+import { ifReads, mustBe } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { boxAt, type Connector, type End, frameOf, framesOf } from '../model/connector.ts'
 import { ancestry, type BoardReader, extent, type Frame, type FrameId, origin } from '../model/frame.ts'
@@ -117,7 +117,7 @@ const invalid = (message: string) => refuse('invalid', message)
 interface Tidied {
   readonly moves: Relocations
   /** The swimlanes that have to grow for this, and their frame. */
-  readonly rooms: readonly z.output<typeof update>[]
+  readonly rooms: readonly (typeof update.Type)[]
   /** The connectors that change, as they will be. */
   readonly edges: ReadonlyMap<string, Connector>
   /** What stands above each group, where nothing says it yet. */
@@ -161,13 +161,13 @@ export function autoLayout(state: BoardReader, input: LayoutInput, people: Peopl
   const found = tidied(state, input, people)
   if (!('needs' in found)) return found
   const frames = new Map(state.frames),
-    grown = listOf(record({ id: objectId, width: extent, height: extent })).safeParse(found.needs)
-  if (!grown.success) return invalid('These lanes would get too large. Lay out fewer steps at a time')
-  for (const { id, ...size } of grown.data) {
+    grown = ifReads(needs, found.needs)
+  if (grown === undefined) return invalid('These lanes would get too large. Lay out fewer steps at a time')
+  for (const { id, ...size } of grown) {
     const lane = frames.get(id)
     if (lane !== undefined) frames.set(id, { ...lane, ...size })
   }
-  const kanban = grown.data[0] && kanbanOf(copyWith(state, frames), grown.data[0].id),
+  const kanban = grown[0] && kanbanOf(copyWith(state, frames), grown[0].id),
     after = kanban === undefined ? [] : laid(kanban)
   for (const item of after) frames.set(item.id, item)
   const again = tidied(copyWith(state, frames), input, people)
@@ -177,13 +177,11 @@ export function autoLayout(state: BoardReader, input: LayoutInput, people: Peopl
     const now = state.frames.get(item.id)
     return (now && differing(now, item)) ?? []
   })
-  return { ...again, rooms: listOf(update).parse(rooms) }
+  return { ...again, rooms: mustBe(updates, rooms) }
 }
-interface Need {
-  readonly id: FrameId
-  readonly width: number
-  readonly height: number
-}
+const updates = listOf(update)
+const needs = listOf(record({ id: objectId, width: extent, height: extent }))
+type Need = (typeof needs.Encoded)[number] & { readonly id: FrameId }
 function tidied(
   state: BoardReader,
   input: LayoutInput,
@@ -194,9 +192,9 @@ function tidied(
   const board = new PlacedBoard(state),
     chosen = new Map<FrameId, Placed>()
   for (const asked of input.ids) {
-    const id = objectId.safeParse(asked)
-    if (!id.success || !state.frames.has(id.data)) return refuse('deleted', `There is no frame ${asked}`)
-    for (const step of stepsIn(state, id.data)) {
+    const id = ifReads(objectId, asked)
+    if (id === undefined || !state.frames.has(id)) return refuse('deleted', `There is no frame ${asked}`)
+    for (const step of stepsIn(state, id)) {
       const frame = board.seen(step)
       // A frame that its parent hides completely has no place to improve.
       if (frame !== undefined) chosen.set(frame.id, frame)
@@ -246,9 +244,9 @@ function tidied(
     if (Math.abs(x - item.x) >= 1 || Math.abs(y - item.y) >= 1)
       moves.push({ id: item.id, before: { x: item.x, y: item.y }, after: { x, y } })
   }
-  const settled = relocations.safeParse(moves)
-  if (!settled.success) return invalid('Lay these frames out closer to the middle of the board')
-  return { moves: settled.data, rooms: [], edges: edgesAfter(board, items, settled.data, input), names: spread.names }
+  const settled = ifReads(relocations, moves)
+  if (settled === undefined) return invalid('Lay these frames out closer to the middle of the board')
+  return { moves: settled, rooms: [], edges: edgesAfter(board, items, settled, input), names: spread.names }
 }
 
 /** What the frame lies on. Chosen frames are placed themselves, so they do not count. */
@@ -521,7 +519,7 @@ function inLanes(
         const clear = wayClear(box, (spot) => [...stays(spot), ...stood.filter((one) => meet(spot, one))], edge, paint)
         const stand = clear === undefined ? box : moved(box, clear.x, clear.y)
         stood.push(stand)
-        const frame = objectId.parse(step.id)
+        const frame = mustBe(objectId, step.id)
         targets.set(frame, { x: stand.left, y: stand.top })
         at += step.wide + gap
       }
@@ -614,7 +612,7 @@ function edgesAfter(
     changed = new Map<string, Connector>()
   const isApart = (edge: Connector): boolean => {
     const [from, to] = [edge.from, edge.to].map((end) => {
-      const [then, now] = [board, after].map((one) => boxAt(end, (id) => one.frame(objectId.parse(id))))
+      const [then, now] = [board, after].map((one) => boxAt(end, (id) => one.frame(mustBe(objectId, id))))
       return then === undefined || now === undefined ? undefined : { x: now.x - then.x, y: now.y - then.y }
     })
     return from !== undefined && to !== undefined && Math.hypot(from.x - to.x, from.y - to.y) > 0.5

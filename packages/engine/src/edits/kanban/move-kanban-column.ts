@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
@@ -13,7 +13,7 @@ export const moveKanbanColumn = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Move a kanban column or a swimlane, with all that is in it, before another one or to the end',
   stored: rework,
-  input: record({ id: z.string(), before: z.string().nullable() }),
+  input: record({ id: Schema.String, before: Schema.NullOr(Schema.String) }),
   example: { id: 'b_3', before: 'b_2' },
   resolve: (state, { id, before }) => {
     const item = existing(state, id)

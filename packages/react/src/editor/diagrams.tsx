@@ -1,4 +1,13 @@
-import { cardinality, counts, diagram, mermaidFault, mermaidKinds, mermaidLeftOut } from '@agent-whiteboard/engine'
+import {
+  cardinality,
+  counts,
+  diagram,
+  mermaidFault,
+  mermaidKinds,
+  mermaidLeftOut,
+  readAs,
+} from '@agent-whiteboard/engine'
+import { Result } from 'effect'
 import { type ReactNode, useState } from 'react'
 import { phrase } from '../language/phrase.ts'
 import { type Aim, byPointer, readied } from './aiming.ts'
@@ -53,7 +62,7 @@ function LinkRow({ row, index, people, mode, change }: Row): ReactNode {
       {String(i + 1) + ' · ' + name}
     </option>
   ))
-  const counted = cardinality.options.map((value) => (
+  const counted = cardinality.literals.map((value) => (
     <option key={value} value={value}>
       {counts[value]}
     </option>
@@ -148,9 +157,9 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
       )
     )
       return report(phrase('Each link needs two different participants.'))
-    const validated = diagram.safeParse({ participants, relations, kind: mode, x: 0, y: 0 })
-    if (!validated.success) return report(phrase('Check participant names, and links.'))
-    put({ edit: 'insertDiagram', ...validated.data }, 'Insert diagram')
+    const validated = readAs(diagram, { participants, relations, kind: mode, x: 0, y: 0 })
+    if (Result.isFailure(validated)) return report(phrase('Check participant names, and links.'))
+    put({ edit: 'insertDiagram', ...validated.success }, 'Insert diagram')
   }
   if (leftOut !== undefined)
     return (

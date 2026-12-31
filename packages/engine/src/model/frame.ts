@@ -1,7 +1,10 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { type Comment, type HasMargin, Margin } from '../drawing/model/margin.ts'
+import { isUpTo } from '../kernel/define/formats.ts'
 import { lastingId, lastingNumber, lastingText, record, UserText } from '../kernel/define/ids.ts'
+import { ifReads, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
+import { trimmed } from '../kernel/define/rewriting.ts'
 import { altText, frameData } from './about.ts'
 import type { Background } from './background.ts'
 import { branches, mapStyle } from './branches.ts'
@@ -9,7 +12,7 @@ import { calendar } from './calendar.ts'
 import { card } from './card.ts'
 import { chart } from './chart.ts'
 import { commentSpot } from './comment-spot.ts'
-import { type Connector, frameOf, framesOf } from './connector.ts'
+import { type Connector, edgeId, frameOf, framesOf } from './connector.ts'
 import { distance } from './distance.ts'
 import { paintBounds } from './face.ts'
 import { formula } from './formula.ts'
@@ -27,56 +30,65 @@ import type { Theme } from './theme.ts'
 import type { Region } from './viewport.ts'
 
 export { distance }
-export const extent = lastingNumber('WorldExtent').refine((n) => n > 0 && n <= 17_592_186_044_416)
+export const extent = lastingNumber('WorldExtent').check(Schema.makeFilter((n) => n > 0 && n <= 17_592_186_044_416))
 export const label = lastingText('FrameLabel', 32767)
-export const position = record({ parent: objectId.nullable(), x: distance, y: distance })
+export const position = record({ parent: Schema.NullOr(objectId), x: distance, y: distance })
 export const noteOwner = lastingText('NoteOwner', 200, /\S/)
 /** Frames with the same one are selected and moved together. */
 export const groupId = lastingId('FrameGroup', 'g_')
 export const frame = record({
   id: objectId,
-  parent: objectId.nullable(),
+  parent: Schema.NullOr(objectId),
   x: distance,
   y: distance,
   width: extent,
   height: extent,
   label,
-  clip: z.boolean(),
-  locked: z.boolean(),
-  hidden: z.literal(true).optional(),
+  clip: Schema.Boolean,
+  locked: Schema.Boolean,
+  hidden: Schema.optional(Schema.Literal(true)),
   /** It gets larger by itself when something in it comes near its sides. */
-  grows: z.literal(true).optional(),
-  style: style.optional(),
-  noteOwner: noteOwner.optional(),
-  entity: entity.optional(),
-  matrix: matrix.optional(),
-  calendar: calendar.optional(),
-  artwork: artwork.optional(),
-  branches: branches.optional(),
-  mapStyle: mapStyle.optional(),
-  chart: chart.optional(),
-  card: card.optional(),
-  kanban: z.enum(['board', 'column']).optional(),
+  grows: Schema.optional(Schema.Literal(true)),
+  style: Schema.optional(style),
+  noteOwner: Schema.optional(noteOwner),
+  entity: Schema.optional(entity),
+  matrix: Schema.optional(matrix),
+  calendar: Schema.optional(calendar),
+  artwork: Schema.optional(artwork),
+  branches: Schema.optional(branches),
+  mapStyle: Schema.optional(mapStyle),
+  chart: Schema.optional(chart),
+  card: Schema.optional(card),
+  kanban: Schema.optional(Schema.Literals(['board', 'column'])),
   /** A swimlane. The lanes of one frame touch each other, and it is as large as all of them. */
-  lane: z.enum(['across', 'down']).optional(),
-  formula: formula.optional(),
-  group: groupId.optional(),
+  lane: Schema.optional(Schema.Literals(['across', 'down'])),
+  formula: Schema.optional(formula),
+  group: Schema.optional(groupId),
   ...slideFields,
-  link: webLink.optional(),
-  tags: tags.optional(),
-  reactions: reactionsOn.optional(),
+  link: Schema.optional(webLink),
+  tags: Schema.optional(tags),
+  reactions: Schema.optional(reactionsOn),
   /** The label again in parts, when they do not all look the same. */
-  runs: runs.optional(),
-  alt: altText.optional(),
-  data: frameData.optional(),
-})
-  .refine((f) => fits(f.artwork, f.width, f.height))
-  .refine((f) => f.alt === undefined || f.artwork?.kind !== 'picture', 'Describe a picture in its artwork')
-  .refine((f) => f.runs === undefined || wordsOf(f.runs) === f.label, 'The runs together are the label')
-export type Frame = z.output<typeof frame>
+  runs: Schema.optional(runs),
+  alt: Schema.optional(altText),
+  data: Schema.optional(frameData),
+}).check(
+  Schema.makeFilter((f) => fits(f.artwork, f.width, f.height)),
+  Schema.makeFilter((f) => f.alt === undefined || f.artwork?.kind !== 'picture', {
+    message: 'Describe a picture in its artwork',
+  }),
+  Schema.makeFilter((f) => f.runs === undefined || wordsOf(f.runs) === f.label, {
+    message: 'The runs together are the label',
+  }),
+)
+export type Frame = typeof frame.Type
 export type FrameId = Frame['id']
-export const boardTemplate = record({ tags: z.array(z.string().trim().min(1).max(64)).max(32).readonly() })
-export type BoardTemplate = z.output<typeof boardTemplate>
+export const boardTemplate = record({
+  tags: Schema.Array(trimmed.check(Schema.isMinCodePoints(1), isUpTo(64)))
+    .check(Schema.isMaxLength(32))
+    .annotate({ readOnly: true }),
+})
+export type BoardTemplate = typeof boardTemplate.Type
 export interface BoardReader extends HasMargin {
   readonly template: BoardTemplate | undefined
   readonly edges: ReadonlyMap<Connector['id'], Connector>
@@ -95,7 +107,7 @@ export class Board implements BoardReader {
       isThere =
         spot !== undefined &&
         (spot.on === 'board' || (spot.on === 'line' ? this.edges.has(spot.id) : this.frames.has(spot.id)))
-    return isThere ? UserText.safeParse(at).data : undefined
+    return isThere ? ifReads(UserText, at) : undefined
   }
   readonly addressOf = (at: UserText) => this.anchorFor(at)
   readonly title: string
@@ -290,9 +302,9 @@ export function scene(state: BoardReader | undefined, preview?: ReadonlyMap<stri
   return locations(state, state === undefined ? [] : paintOrder(state), preview)
 }
 export function frameInWorld(board: BoardReader, key: string) {
-  const id = objectId.safeParse(key)
-  if (!id.success) return undefined
-  const chain = ancestry(board, id.data)
+  const id = readAs(objectId, key)
+  if (Result.isFailure(id)) return undefined
+  const chain = ancestry(board, id.success)
   return isRefusal(chain) ? undefined : locations(board, chain).at(-1)
 }
 interface Seen {
@@ -384,4 +396,8 @@ export function validTree(state: BoardReader): boolean {
     reached += count
   }
   return reached === state.frames.size
+}
+export function connectorAt(state: BoardReader, id: string) {
+  const known = ifReads(edgeId, id)
+  return known && state.edges.get(known)
 }

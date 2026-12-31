@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { board as boardType } from '@agent-whiteboard/engine'
+import { board as boardType, jsonSchema } from '@agent-whiteboard/engine'
 import { afterAll, expect, test } from 'vitest'
-import { z } from 'zod'
 import { actions } from './actions.ts'
 import { crew } from './crew.ts'
 import { opened } from './opened.testing.ts'
@@ -168,7 +167,7 @@ test('people can make every edit with all that it takes, or there is a reason wh
       missing.push(`${name}: no file of the interface makes this edit. Build it, or say why not in "editsWithout"`)
     if (makers.length > 0 && why !== undefined) needless.push(name)
     if (makers.length === 0) continue
-    for (const field of Object.keys(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }).properties ?? {})) {
+    for (const field of Object.keys(jsonSchema(input, 'input').properties ?? {})) {
       const key = `${name}.${field}`,
         isGiven = makers.some((text) => new RegExp(`\\b${field}\\b`).test(text))
       if (!isGiven && fieldsWithout[key] === undefined)

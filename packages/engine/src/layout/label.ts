@@ -1,9 +1,10 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import type { FontBook } from '../drawing/fonts/font-book.ts'
 import { type PlacedItem, placeItems } from '../drawing/text/lay-paragraph.ts'
 import { layoutText } from '../drawing/text/lay-text.ts'
 import { plainParagraph, type TextRun } from '../drawing/text/paragraph.ts'
 import { record } from '../kernel/define/ids.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import type { Frame } from '../model/frame.ts'
 import type { WrittenRun } from '../model/run.ts'
 import { shapeIn, titleHeight } from '../model/shape.ts'
@@ -18,16 +19,18 @@ import type { Mark } from './mark.ts'
 import { cssFont } from './palette.ts'
 
 export const crop = record({
-  x: z.number(),
-  y: z.number(),
-  width: z.number().positive(),
-  height: z.number().positive(),
-}).refine(
-  (box) =>
-    Number.isFinite(box.x + box.width) &&
-    Number.isFinite(box.y + box.height) &&
-    box.x + box.width > box.x &&
-    box.y + box.height > box.y,
+  x: Schema.Finite,
+  y: Schema.Finite,
+  width: Schema.Finite.check(Schema.isGreaterThan(0)),
+  height: Schema.Finite.check(Schema.isGreaterThan(0)),
+}).check(
+  Schema.makeFilter(
+    (box) =>
+      Number.isFinite(box.x + box.width) &&
+      Number.isFinite(box.y + box.height) &&
+      box.x + box.width > box.x &&
+      box.y + box.height > box.y,
+  ),
 )
 type Labelled = Pick<
   Frame,
@@ -48,7 +51,7 @@ type Labelled = Pick<
 > & { readonly width: number; readonly height: number }
 
 /** A frame that nobody has styled. */
-export const plain: Style = style.parse(firstStyle('rect'))
+export const plain: Style = mustBe(style, firstStyle('rect'))
 
 function labelBox({ style, entity, lane, ...item }: Labelled) {
   const look = style ?? plain,

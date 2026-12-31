@@ -4,18 +4,24 @@ import {
   boardFileLimit,
   fontFiles,
   isRefusal,
+  isUpTo,
+  madeFirst,
+  mustBe,
+  NotReadable,
+  problemsOf,
   type Refusal,
   rareFontFiles,
   refuse,
   roles,
   SentChange,
   SentUndo,
+  trimmed,
 } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { secureHeaders } from 'hono/secure-headers'
 import { streamSSE } from 'hono/streaming'
-import { z } from 'zod'
 import { apiFor, describeApi } from './api.ts'
 import type { Boards } from './boards.ts'
 import type { Crowd } from './crowd.ts'
@@ -55,10 +61,10 @@ export interface Parts {
 }
 export type Env = { Variables: { actor: Actor } }
 
-const name = z.string().trim().min(1).max(120),
-  title = z.string().trim().min(1).max(200),
-  organization = z.string().max(100).optional()
-const revision = z.coerce.number().int().nonnegative()
+const name = trimmed.check(Schema.isMinCodePoints(1), isUpTo(120)),
+  title = trimmed.check(Schema.isMinCodePoints(1), isUpTo(200)),
+  organization = Schema.optional(Schema.String.check(isUpTo(100)))
+const revision = madeFirst(Number, Schema.Finite).check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))
 /** Whoever is asked for by a request that only an agent sends. */
 const isForAgents = (path: string) => path === '/mcp' || path.startsWith('/v1/')
 
@@ -71,14 +77,14 @@ export function createApp(parts: Parts): Hono<Env> {
     isRefusal(result)
       ? c.json({ refused: result.refused, message: result.message }, statusOf(result))
       : c.json(result ?? {})
-  async function body<T extends z.ZodType>(c: Context, shape: T): Promise<z.output<T>> {
-    return shape.parse(await c.req.json())
+  async function body<T extends Schema.ConstraintDecoder<unknown>>(c: Context, shape: T): Promise<T['Type']> {
+    return mustBe(shape, await c.req.json())
   }
   const id = (c: Context<Env>) => c.req.param('id') ?? ''
 
   app.onError((error, c) => {
-    if (error instanceof z.ZodError)
-      return c.json({ refused: 'invalid', message: error.issues[0]?.message ?? 'Check what you sent' }, 400)
+    if (error instanceof NotReadable)
+      return c.json({ refused: 'invalid', message: problemsOf(error.unread)[0]?.message ?? 'Check what you sent' }, 400)
     if (error instanceof SyntaxError) return c.json({ refused: 'invalid', message: 'Send JSON' }, 400)
     if (error instanceof AccessError) return c.json({ refused: error.code, message: error.message }, error.status)
     console.error(`${c.req.method} ${new URL(c.req.url).pathname} failed:`, error)
@@ -200,8 +206,8 @@ export function createApp(parts: Parts): Hono<Env> {
     return answer(c, isRefusal(content) ? content : { ...content })
   })
   app.post('/api/templates', async (c) => {
-    const frames = z.array(z.string()).min(1).max(1_000)
-    const asked = await body(c, z.object({ board: z.string(), frames, title }))
+    const frames = Schema.Array(Schema.String).check(Schema.isMinLength(1), Schema.isMaxLength(1_000))
+    const asked = await body(c, Schema.Struct({ board: Schema.String, frames, title }))
     const kept = await templates.save(c.get('actor'), asked.board, asked.frames, asked.title)
     return answer(c, isRefusal(kept) ? kept : { id: kept })
   })
@@ -216,7 +222,7 @@ export function createApp(parts: Parts): Hono<Env> {
     })
   })
   app.post('/api/boards', async (c) => {
-    const asked = await body(c, z.object({ title, organization }))
+    const asked = await body(c, Schema.Struct({ title, organization }))
     const made = await boards.create(c.get('actor'), asked.title, { organization: asked.organization })
     return answer(c, isRefusal(made) ? made : { id: made })
   })
@@ -228,12 +234,12 @@ export function createApp(parts: Parts): Hono<Env> {
     return c.json({ title: about?.title, role, revision, snapshot: new TextDecoder().decode(snapshot()) })
   })
   app.patch('/api/boards/:id', async (c) =>
-    answer(c, await boards.rename(c.get('actor'), id(c), (await body(c, z.object({ title }))).title)),
+    answer(c, await boards.rename(c.get('actor'), id(c), (await body(c, Schema.Struct({ title }))).title)),
   )
   app.delete('/api/boards/:id', async (c) => answer(c, await boards.delete(c.get('actor'), id(c))))
   app.post('/api/boards/:id/bring-back', async (c) => answer(c, await boards.bringBack(c.get('actor'), id(c))))
   app.post('/api/boards/:id/duplicate', async (c) => {
-    const asked = await body(c, z.object({ title, revision: revision.optional() }))
+    const asked = await body(c, Schema.Struct({ title, revision: Schema.optional(revision) }))
     const made = await boards.duplicate(c.get('actor'), id(c), asked.title, asked.revision)
     return answer(c, isRefusal(made) ? made : { id: made })
   })
@@ -251,19 +257,28 @@ export function createApp(parts: Parts): Hono<Env> {
     c.json({ found: await previews.search(c.get('actor'), c.req.query('text') ?? '') }),
   )
   app.put('/api/boards/:id/filed', async (c) => {
-    const asked = await body(c, z.object({ starred: z.boolean().optional(), folder: z.string().nullable().optional() }))
+    const asked = await body(
+      c,
+      Schema.Struct({
+        starred: Schema.optional(Schema.Boolean),
+        folder: Schema.optional(Schema.NullOr(Schema.String)),
+      }),
+    )
     return answer(c, await shelf.file(c.get('actor'), id(c), asked))
   })
   app.get('/api/boards/:id/seen-comments', async (c) => answer(c, await seenComments.mark(c.get('actor'), id(c))))
   app.put('/api/boards/:id/seen-comments', async (c) => {
-    const { ids } = await body(c, z.object({ ids: z.array(z.string().max(200)).max(20_000) }))
+    const { ids } = await body(
+      c,
+      Schema.Struct({ ids: Schema.Array(Schema.String.check(isUpTo(200))).check(Schema.isMaxLength(20_000)) }),
+    )
     return answer(c, await seenComments.mark(c.get('actor'), id(c), ids))
   })
   app.post('/api/folders', async (c) =>
-    answer(c, await shelf.addFolder(c.get('actor'), (await body(c, z.object({ name }))).name)),
+    answer(c, await shelf.addFolder(c.get('actor'), (await body(c, Schema.Struct({ name }))).name)),
   )
   app.patch('/api/folders/:id', async (c) =>
-    answer(c, await shelf.renameFolder(c.get('actor'), id(c), (await body(c, z.object({ name }))).name)),
+    answer(c, await shelf.renameFolder(c.get('actor'), id(c), (await body(c, Schema.Struct({ name }))).name)),
   )
   app.delete('/api/folders/:id', async (c) => answer(c, await shelf.removeFolder(c.get('actor'), id(c))))
 
@@ -301,7 +316,7 @@ export function createApp(parts: Parts): Hono<Env> {
     const author = by === undefined || byName === undefined ? undefined : { by, byName }
     return c.json({
       changes: await boards.history(id(c), {
-        before: before === undefined ? undefined : revision.parse(before),
+        before: before === undefined ? undefined : mustBe(revision, before),
         author,
       }),
     })
@@ -314,15 +329,18 @@ export function createApp(parts: Parts): Hono<Env> {
   app.get('/api/boards/:id/versions/:revision', async (c) => {
     const role = await boards.access(c.get('actor'), id(c))
     if (isRefusal(role)) return answer(c, role)
-    const old = await boards.at(id(c), revision.parse(c.req.param('revision')))
+    const old = await boards.at(id(c), mustBe(revision, c.req.param('revision')))
     return answer(c, isRefusal(old) ? old : { snapshot: new TextDecoder().decode(old.save()) })
   })
   app.put('/api/boards/:id/versions/:revision', async (c) => {
-    const asked = await body(c, z.object({ name: z.string().trim().max(120) }))
-    return answer(c, await versions.name(c.get('actor'), id(c), revision.parse(c.req.param('revision')), asked.name))
+    const asked = await body(c, Schema.Struct({ name: trimmed.check(isUpTo(120)) }))
+    return answer(c, await versions.name(c.get('actor'), id(c), mustBe(revision, c.req.param('revision')), asked.name))
   })
   app.post('/api/boards/:id/restore', async (c) => {
-    const asked = await body(c, z.object({ revision, changeId: z.string().min(8).max(100) }))
+    const asked = await body(
+      c,
+      Schema.Struct({ revision, changeId: Schema.String.check(Schema.isMinCodePoints(8), isUpTo(100)) }),
+    )
     const change = await boards.restore(c.get('actor'), id(c), asked)
     return answer(c, isRefusal(change) ? change : { change })
   })
@@ -332,7 +350,7 @@ export function createApp(parts: Parts): Hono<Env> {
     const board = id(c),
       actor = c.get('actor')
     // A browser that connects again says which change it had last.
-    const after = revision.parse(c.req.header('Last-Event-ID') ?? c.req.query('after') ?? 0)
+    const after = mustBe(revision, c.req.header('Last-Event-ID') ?? c.req.query('after') ?? 0)
     c.header('X-Accel-Buffering', 'no')
     return streamSSE(c, async (stream) => {
       const line = new Line(after, (revision) => boards.changeAfter(board, revision))

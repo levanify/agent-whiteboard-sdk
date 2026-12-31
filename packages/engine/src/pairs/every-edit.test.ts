@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { z } from 'zod'
+import { jsonSchema } from '../kernel/define/json-schema.ts'
 import { frame } from '../model/frame.ts'
 import { problemsOf } from './alone.ts'
 import { asks } from './asks.ts'
@@ -14,7 +14,7 @@ interface Part {
 }
 /** The parts that a frame can have, and for a part of several kinds each of them, such as "artwork picture". */
 function partsOfFrames(): readonly string[] {
-  const { properties = {} } = z.toJSONSchema(frame, { io: 'input', unrepresentable: 'any' }) as Part
+  const { properties = {} } = jsonSchema(frame, 'input') as Part
   return Object.entries(properties).flatMap(([name, { enum: names, oneOf = [], anyOf = oneOf }]) => {
     const inside = names ?? anyOf.flatMap(({ properties }) => properties?.['kind']?.const ?? [])
     return inside.length === 0 ? [name] : inside.map((one) => `${name} ${one}`)

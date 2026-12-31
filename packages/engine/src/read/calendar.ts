@@ -1,5 +1,6 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import type { SessionEvent } from '../kernel/changes/local-session.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { atLeast, type Role, roles } from '../kernel/define/role.ts'
 import { type CalendarInput, invalidCalendar, ordinal, resizePlan, validRange } from '../model/calendar.ts'
@@ -14,22 +15,22 @@ interface Session {
     edits: readonly { readonly edit: 'setCalendar'; readonly id: string; readonly calendar: CalendarInput }[],
   ) => SessionEvent | Refusal
 }
-const key = z.string().regex(/^r_[0-9A-Za-z]+$/)
+const key = Schema.String.check(Schema.isPattern(/^r_[0-9A-Za-z]+$/))
 const denied = () => refuse('not_allowed', 'Choose an accessible schedule on a visible frame')
 
 export function schedule(session: Session, id: string, role: () => Role | undefined) {
   function resolve(edit: boolean) {
     const current = role()
-    const frame = objectId.safeParse(id)
+    const frame = readAs(objectId, id)
     if (
-      !frame.success ||
+      Result.isFailure(frame) ||
       session.reader === undefined ||
       current === undefined ||
       !roles.includes(current) ||
       (edit && !atLeast(current, 'editor'))
     )
       return denied()
-    const chain = ancestry(session.reader, frame.data)
+    const chain = ancestry(session.reader, frame.success)
     if (isRefusal(chain) || chain.some((item) => item.hidden)) return denied()
     const held = edit ? heldBy(chain) : undefined
     if (held !== undefined) return held
@@ -58,7 +59,7 @@ export function schedule(session: Session, id: string, role: () => Role | undefi
     const plan = resolve(true)
     if (isRefusal(plan)) return plan
     if (session.revision !== revision) return refuse('changed_since', 'Refresh the board schedule')
-    if (!validRange(first, last) || !key.safeParse(task).success) return invalidCalendar()
+    if (!validRange(first, last) || Result.isFailure(readAs(key, task))) return invalidCalendar()
     const calendar = resizePlan(plan, task, first, last)
     return isRefusal(calendar) ? calendar : session.editAt(revision, [{ edit: 'setCalendar', id, calendar }])
   }

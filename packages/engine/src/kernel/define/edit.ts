@@ -1,9 +1,10 @@
-import { z } from 'zod'
+import { Result, type Schema } from 'effect'
 import { fixed } from './fixed.ts'
 import type { NonEmpty } from './ids.ts'
-import { problemWith } from './input-problem.ts'
+import { isAllTooBig, problemWith } from './input-problem.ts'
 import { type OlderShape, unbroken } from './older-shape.ts'
 import type { Touch } from './place.ts'
+import { mustBe, NotReadable, readAs } from './read-as.ts'
 import type { MustBeReadonly, MustBeRecordable } from './recordable.ts'
 import { frozen, isRefusal, type OldNumber, type Refusal, refuse } from './refusal.ts'
 
@@ -39,8 +40,8 @@ export interface EditDefinition<
   readonly version: number
   readonly role: EditRole
   readonly says: string
-  readonly input: z.ZodType<Input>
-  readonly stored: z.ZodType<Stored> & MustBeRecordable<Stored> & MustBeReadonly<Stored>
+  readonly input: Schema.Codec<Input, unknown>
+  readonly stored: Schema.Codec<Stored, unknown> & MustBeRecordable<Stored> & MustBeReadonly<Stored>
   readonly older?: readonly OlderShape[]
   readonly refuses: readonly Reason[]
   readonly resolve: (state: Reader, input: Input, context: Context) => Stored | Refusal<'invalid' | NoInfer<Reason>>
@@ -104,7 +105,7 @@ type Confirm<Reader, Writer> = (state: Reader, recorded: unknown, settled?: Read
 interface StepParts<Reader, Writer> {
   readonly name: string
   readonly version: number
-  readonly stored: z.ZodType
+  readonly stored: Schema.Codec<unknown, unknown>
   readonly older: readonly OlderShape[]
   readonly confirm: Confirm<Reader, Writer>
   readonly again: (file: Writer, recorded: unknown) => Undo<Writer>
@@ -113,7 +114,7 @@ interface StepParts<Reader, Writer> {
 class Step<Reader, Writer> {
   readonly name: string
   readonly version: number
-  readonly stored: z.ZodType
+  readonly stored: Schema.Codec<unknown, unknown>
   readonly older: readonly OlderShape[]
   readonly confirm: Confirm<Reader, Writer>
   readonly #again: (file: Writer, recorded: unknown) => Undo<Writer>
@@ -150,7 +151,7 @@ class FinishedEdit<Reader, Writer, Name extends string, Input, Stored> extends S
   readonly role: EditRole
   readonly says: string
   readonly refuses: readonly string[]
-  readonly input: z.ZodType
+  readonly input: Schema.Codec<unknown, unknown>
   readonly example: unknown
   readonly prepare: Prepare<Reader, Writer>
   constructor(
@@ -159,7 +160,7 @@ class FinishedEdit<Reader, Writer, Name extends string, Input, Stored> extends S
       readonly role: EditRole
       readonly says: string
       readonly refuses: readonly string[]
-      readonly input: z.ZodType
+      readonly input: Schema.Codec<unknown, unknown>
       readonly example: unknown
     },
     prepare: Prepare<Reader, Writer>,
@@ -214,9 +215,9 @@ function parts<Reader, Writer extends Reader, Name extends string, Stored, Reaso
   d: Judged<Reader, Writer, Name, Stored, Reason>,
 ): StepParts<Reader, Writer> {
   const confirm = (state: Reader, recorded: unknown, settled = state): Prepared<Writer> | Refusal => {
-    const stored = d.stored.safeParse(recorded)
-    if (!stored.success) return refuse('invalid', problemWith(stored.error))
-    const said = frozen(stored.data)
+    const stored = readAs(d.stored, recorded)
+    if (Result.isFailure(stored)) return refuse('invalid', problemWith(stored.failure))
+    const said = frozen(stored.success)
     return (
       d.check(settled, said) ??
       new PreparedEdit<Writer>(
@@ -234,8 +235,8 @@ function parts<Reader, Writer extends Reader, Name extends string, Stored, Reaso
     stored: d.stored,
     older: d.older ?? [],
     confirm,
-    again: (file, recorded) => d.apply(file, d.stored.parse(recorded)),
-    own: (recorded) => frozen(d.stored.parse(recorded)),
+    again: (file, recorded) => d.apply(file, mustBe(d.stored, recorded)),
+    own: (recorded) => frozen(mustBe(d.stored, recorded)),
   }
 }
 
@@ -245,7 +246,7 @@ function orTooMuch<T>(resolve: () => T): T | Refusal<'invalid'> {
   try {
     return resolve()
   } catch (error) {
-    if (error instanceof z.ZodError && error.issues.every((i) => i.code === 'too_big')) return tooMuch()
+    if (error instanceof NotReadable && isAllTooBig(error.unread)) return tooMuch()
     throw error
   }
 }
@@ -256,9 +257,9 @@ export function defineEdit<Reader, Writer extends Reader>() {
   ): Edit<Reader, Writer, Name, Input, Stored> => {
     const step = parts<Reader, Writer, Name, Stored, Reason>(d)
     return new FinishedEdit(step, d, (state, raw, context, settled = state) => {
-      const input = d.input.safeParse(raw)
-      if (!input.success) return refuse('invalid', problemWith(input.error))
-      const resolved = orTooMuch(() => d.resolve(settled, input.data, context))
+      const input = readAs(d.input, raw)
+      if (Result.isFailure(input)) return refuse('invalid', problemWith(input.failure))
+      const resolved = orTooMuch(() => d.resolve(settled, input.success, context))
       return isRefusal(resolved) ? resolved : step.confirm(state, resolved, settled)
     })
   }

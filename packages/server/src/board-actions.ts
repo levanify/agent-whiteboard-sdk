@@ -1,5 +1,6 @@
 import {
   board as boardType,
+  byDefault,
   commentedOn,
   commentedPlace,
   describeBoard,
@@ -8,11 +9,15 @@ import {
   formulaHint,
   framesOf,
   isRefusal,
+  isUpTo,
+  jsonSchema,
+  loosely,
   mermaidLeftOut,
   refuse,
+  trimmed,
   withoutResult,
 } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { action, after, board, changeId, earlier, framesAtOnce, page, region, revision, title } from './action.ts'
 import { madeBy, touchedBy } from './made.ts'
 import { newId } from './tokens.ts'
@@ -29,9 +34,11 @@ export const boardActions = [
       path: '/boards',
     },
     {
-      text: z.string().trim().min(1).max(200).optional(),
-      folder: z.string().max(60).optional().describe('Only boards in this folder, f_...'),
-      starred: z.literal(true).optional().describe('Only boards with a star'),
+      text: Schema.optional(trimmed.check(Schema.isMinCodePoints(1), isUpTo(200))),
+      folder: Schema.optional(
+        Schema.String.check(isUpTo(60)).annotate({ description: 'Only boards in this folder, f_...' }),
+      ),
+      starred: Schema.optional(Schema.Literal(true).annotate({ description: 'Only boards with a star' })),
       after,
     },
     async ({ boards, previews, shelf, origin }, actor, { text, folder, starred, after }) => {
@@ -75,7 +82,7 @@ export const boardActions = [
       method: 'GET',
       path: '/boards/:board/objects/:object',
     },
-    { board, object: z.string().min(1).max(128) },
+    { board, object: Schema.String.check(Schema.isMinCodePoints(1), isUpTo(128)) },
     async ({ boards }, actor, { board, object }) => {
       const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
@@ -98,15 +105,19 @@ export const boardActions = [
     },
     {
       board,
-      region: region.optional(),
-      ids: z
-        .array(z.string())
-        .max(500)
-        .optional()
-        .describe('Only these frames and connectors. A pen stroke asked for by its ID comes with its points'),
-      text: z.string().min(1).max(200).optional(),
-      tag: z.string().min(1).max(40).optional().describe('Only frames with this tag'),
-      after: after.describe('How many frames to skip: "next" of the reply before'),
+      region: Schema.optional(region),
+      ids: Schema.optional(
+        Schema.Array(Schema.String).check(Schema.isMaxLength(500)).annotate({
+          description: 'Only these frames and connectors. A pen stroke asked for by its ID comes with its points',
+        }),
+      ),
+      text: Schema.optional(Schema.String.check(Schema.isMinCodePoints(1), isUpTo(200))),
+      tag: Schema.optional(
+        Schema.String.check(Schema.isMinCodePoints(1), isUpTo(40)).annotate({
+          description: 'Only frames with this tag',
+        }),
+      ),
+      after: after.annotate({ description: 'How many frames to skip: "next" of the reply before' }),
       version: earlier,
     },
     async ({ boards }, actor, { board, after, region, ids, text, tag, version }) => {
@@ -164,7 +175,7 @@ export const boardActions = [
       method: 'GET',
       path: '/boards/:board/comments',
     },
-    { board, which: z.enum(['open', 'resolved', 'all']).default('open') },
+    { board, which: byDefault(Schema.Literals(['open', 'resolved', 'all']), 'open') },
     async ({ boards }, actor, { board, which }) => {
       const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
@@ -187,7 +198,7 @@ export const boardActions = [
       method: 'GET',
       path: '/edits',
     },
-    { names: z.array(z.string()).max(40).optional() },
+    { names: Schema.optional(Schema.Array(Schema.String).check(Schema.isMaxLength(40))) },
     (_parts, _actor, { names }) => {
       const unknown = (names ?? []).filter((name) => boardType.edits.every((edit) => edit.name !== name))
       if (unknown.length > 0 && unknown.length === names?.length)
@@ -199,9 +210,7 @@ export const boardActions = [
             edit: edit.name,
             says: edit.says,
             example: { edit: edit.name, ...(edit.example as object) },
-            ...(names === undefined
-              ? {}
-              : { input: z.toJSONSchema(edit.input, { io: 'input', unrepresentable: 'any' }) }),
+            ...(names === undefined ? {} : { input: jsonSchema(edit.input, 'input') }),
           })),
         ...(unknown.length === 0 ? {} : { unknown }),
       }
@@ -218,12 +227,14 @@ export const boardActions = [
     },
     {
       board,
-      revision: revision.describe('From read_board, create_board or your last edit_board'),
-      edits: z
-        .array(z.looseObject({ edit: z.string().max(60) }))
-        .min(1)
-        .max(1_000),
-      says: z.string().trim().min(1).max(300).describe('What you did, in a few words. People see it in the history'),
+      revision: revision.annotate({ description: 'From read_board, create_board or your last edit_board' }),
+      edits: Schema.Array(loosely({ edit: Schema.String.check(isUpTo(60)) })).check(
+        Schema.isMinLength(1),
+        Schema.isMaxLength(1_000),
+      ),
+      says: trimmed
+        .check(Schema.isMinCodePoints(1), isUpTo(300))
+        .annotate({ description: 'What you did, in a few words. People see it in the history' }),
       changeId,
     },
     async ({ boards }, actor, { board, revision, edits, says, changeId }) => {
@@ -261,7 +272,7 @@ export const boardActions = [
       method: 'POST',
       path: '/boards/:board/undo',
     },
-    { board, change: z.string().describe('The ID of a change, h_...'), changeId },
+    { board, change: Schema.String.annotate({ description: 'The ID of a change, h_...' }), changeId },
     async ({ boards }, actor, { board, change, changeId }) => {
       const undone = await boards.undo(actor, board, {
         undoes: change,
@@ -282,13 +293,13 @@ export const boardActions = [
     },
     {
       board,
-      before: revision.optional().describe('Only changes before this revision'),
-      author: z
-        .object({ by: z.string().max(60), byName: z.string().max(400) })
-        .optional()
-        .describe(
-          'Only changes of one author: "by" and "byName" of a change. An agent is another author than its person',
-        ),
+      before: Schema.optional(revision.annotate({ description: 'Only changes before this revision' })),
+      author: Schema.optional(
+        Schema.Struct({ by: Schema.String.check(isUpTo(60)), byName: Schema.String.check(isUpTo(400)) }).annotate({
+          description:
+            'Only changes of one author: "by" and "byName" of a change. An agent is another author than its person',
+        }),
+      ),
     },
     async ({ boards }, actor, { board, before, author }) => {
       const role = await boards.access(actor, board)
@@ -317,7 +328,9 @@ export const boardActions = [
     {
       board,
       title,
-      version: revision.optional().describe('The revision to copy. Leave it out for the board as it is'),
+      version: Schema.optional(
+        revision.annotate({ description: 'The revision to copy. Leave it out for the board as it is' }),
+      ),
     },
     async ({ boards, origin }, actor, { board, title, version }) => {
       const made = await boards.duplicate(actor, board, title, version)

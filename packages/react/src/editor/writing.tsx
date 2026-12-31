@@ -3,11 +3,13 @@ import {
   isRefusal,
   joinedRuns,
   plain,
+  readAs,
   type Viewport,
   type WrittenRun,
   webLink,
   wordsOf,
 } from '@agent-whiteboard/engine'
+import { Result } from 'effect'
 import { type ClipboardEvent, type KeyboardEvent, type ReactNode, useState } from 'react'
 import { IconPress, Press } from '../controls/press.tsx'
 import { perLanguage, phrase } from '../language/phrase.ts'
@@ -30,7 +32,7 @@ const lookOf = ({ style = plain }: Pick<WorldFrame, 'style'>): Look => ({
 })
 const escaped = (text: string): string =>
   text.replace(/[&<>"]/g, (letter) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[letter] ?? letter)
-const isLink = (link: string | null): link is string => webLink.safeParse(link).success
+const isLink = (link: string | null): link is string => Result.isSuccess(readAs(webLink, link))
 
 /** One run as an element. Lines under and through a text cannot be taken off by a part of it, so each part has its own. */
 function partOf(run: WrittenRun, look: Look): HTMLElement {

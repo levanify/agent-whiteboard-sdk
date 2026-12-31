@@ -1,10 +1,10 @@
-import { isRefusal, refuse, SentPrivateNote } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { byDefault, isRefusal, isUpTo, refuse, SentPrivateNote } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { action, board } from './action.ts'
 import type { Parts } from './http.ts'
 import { newId } from './tokens.ts'
 
-const privateNote = SentPrivateNote.unwrap().shape
+const privateNote = SentPrivateNote.fields
 
 /** Without what is for the person alone: their ballot until the vote is closed, and the words of any private note. */
 async function meetingFor(boards: Parts['boards'], meetings: Parts['meetings'], board: string) {
@@ -47,13 +47,12 @@ export const meetingActions = [
     },
     {
       board,
-      do: z.enum(['start', 'pause', 'resume', 'stop']),
-      seconds: z
-        .int()
-        .min(1)
-        .max(24 * 60 * 60)
-        .optional()
-        .describe('How long, for start. Five minutes is 300'),
+      do: Schema.Literals(['start', 'pause', 'resume', 'stop']),
+      seconds: Schema.optional(
+        Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(24 * 60 * 60)).annotate({
+          description: 'How long, for start. Five minutes is 300',
+        }),
+      ),
     },
     async ({ boards, meetings }, actor, { board, seconds, do: what }) => {
       if (what === 'start' && seconds === undefined) return refuse('invalid', 'Say for how many seconds')
@@ -71,8 +70,12 @@ export const meetingActions = [
     },
     {
       board,
-      frames: z.array(z.string().max(60)).min(1).max(200).describe('The IDs of the frames to vote on, b_...'),
-      each: z.int().min(1).max(20).default(3).describe('Votes for each person'),
+      frames: Schema.Array(Schema.String.check(isUpTo(60)))
+        .check(Schema.isMinLength(1), Schema.isMaxLength(200))
+        .annotate({ description: 'The IDs of the frames to vote on, b_...' }),
+      each: byDefault(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(20)), 3).annotate({
+        description: 'Votes for each person',
+      }),
     },
     async ({ boards, meetings }, actor, { board, frames, each }) =>
       (await meetings.startVote(actor, board, { frames, each })) ?? meetingFor(boards, meetings, board),
@@ -85,7 +88,7 @@ export const meetingActions = [
       method: 'POST',
       path: '/boards/:board/vote/:vote/close',
     },
-    { board, vote: z.string().max(60).describe('The ID of the vote, from read_meeting') },
+    { board, vote: Schema.String.check(isUpTo(60)).annotate({ description: 'The ID of the vote, from read_meeting' }) },
     async ({ boards, meetings }, actor, { board, vote }) =>
       (await meetings.closeVote(actor, board, vote)) ?? meetingFor(boards, meetings, board),
   ),
@@ -111,8 +114,10 @@ export const meetingActions = [
     },
     {
       board,
-      id: privateNote.id.optional().describe('Your own ID for it: b_ and then letters or digits'),
-      x: privateNote.x.describe('The left edge. A note is 180 wide and 180 high'),
+      id: Schema.optional(
+        privateNote.id.annotate({ description: 'Your own ID for it: b_ and then letters or digits' }),
+      ),
+      x: privateNote.x.annotate({ description: 'The left edge. A note is 180 wide and 180 high' }),
       y: privateNote.y,
       words: privateNote.words,
     },
@@ -131,7 +136,7 @@ export const meetingActions = [
       path: '/boards/:board/private-notes/note/:note/delete',
       loses: true,
     },
-    { board, note: z.string().max(100).describe('The ID of the note') },
+    { board, note: Schema.String.check(isUpTo(100)).annotate({ description: 'The ID of the note' }) },
     async ({ boards, meetings }, actor, { board, note }) =>
       (await meetings.notes.remove(actor, board, note)) ?? meetingFor(boards, meetings, board),
   ),

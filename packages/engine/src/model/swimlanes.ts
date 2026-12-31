@@ -1,3 +1,4 @@
+import { mustBe } from '../kernel/define/read-as.ts'
 import { type BoardReader, extent, type Frame, frame } from './frame.ts'
 
 /** Lanes across lie below one another with their names at the left. Lanes down stand side by side with names on top. */
@@ -39,9 +40,9 @@ export function lanesLaid(way: LaneWay, pool: Frame | undefined, lanes: readonly
   const placed = lanes.map((lane) => {
     const place = isAcross ? { x: 0, y: at } : { x: at, y: 0 }
     at += lane[side]
-    return frame.parse({ ...lane, parent: pool.id, lane: way, ...place, [long]: length })
+    return mustBe(frame, { ...lane, parent: pool.id, lane: way, ...place, [long]: length })
   })
-  return [frame.parse({ ...pool, [long]: extent.parse(length), [side]: extent.parse(at) }), ...placed]
+  return [mustBe(frame, { ...pool, [long]: mustBe(extent, length), [side]: mustBe(extent, at) }), ...placed]
 }
 export const laneLook = {
   preset: 'rect',

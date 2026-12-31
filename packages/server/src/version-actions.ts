@@ -1,5 +1,5 @@
-import { isRefusal } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { isRefusal, isUpTo, trimmed } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { action, board, changeId, framesAtOnce, revision } from './action.ts'
 import { newId } from './tokens.ts'
 
@@ -32,8 +32,10 @@ export const versionActions = [
     },
     {
       board,
-      name: z.string().trim().max(120),
-      version: revision.optional().describe('The revision to name. Leave it out for the board as it is'),
+      name: trimmed.check(isUpTo(120)),
+      version: Schema.optional(
+        revision.annotate({ description: 'The revision to name. Leave it out for the board as it is' }),
+      ),
     },
     async ({ boards, versions }, actor, { board, name, version }) => {
       const may = await boards.access(actor, board, 'editor')
@@ -51,7 +53,11 @@ export const versionActions = [
       method: 'GET',
       path: '/boards/:board/differences',
     },
-    { board, from: revision, to: revision.optional().describe('Leave it out to compare with the board as it is') },
+    {
+      board,
+      from: revision,
+      to: Schema.optional(revision.annotate({ description: 'Leave it out to compare with the board as it is' })),
+    },
     async ({ boards, versions }, actor, { board, from, to }) => {
       const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
@@ -77,8 +83,10 @@ export const versionActions = [
     },
     {
       board,
-      version: revision.describe('The revision to go back to'),
-      revision: revision.describe('The newest revision you have seen. The restore is refused if there is a newer one'),
+      version: revision.annotate({ description: 'The revision to go back to' }),
+      revision: revision.annotate({
+        description: 'The newest revision you have seen. The restore is refused if there is a newer one',
+      }),
       changeId,
     },
     async ({ boards }, actor, { board, version, revision, changeId }) => {

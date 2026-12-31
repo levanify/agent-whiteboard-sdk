@@ -1,6 +1,6 @@
-import { isRefusal } from '@agent-whiteboard/engine'
+import { isRefusal, jsonSchema, mustBe, named } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { Hono } from 'hono'
-import { z } from 'zod'
 import { type Action, Drawn } from './action.ts'
 import { actions } from './actions.ts'
 import type { Env, Parts } from './http.ts'
@@ -18,8 +18,8 @@ function valueIn(text: string): unknown {
 }
 const textFields = ({ input }: Action): ReadonlySet<string> =>
   new Set(
-    Object.entries(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }).properties ?? {}).flatMap(
-      ([name, field]) => (typeof field === 'object' && field.type === 'string' ? [name] : []),
+    Object.entries(jsonSchema(input, 'input').properties ?? {}).flatMap(([name, field]) =>
+      typeof field === 'object' && field.type === 'string' ? [name] : [],
     ),
   )
 
@@ -42,7 +42,7 @@ export function apiFor(parts: Parts): Hono<Env> {
       const given =
         method === 'GET'
           ? Object.fromEntries(query)
-          : z.record(z.string(), z.unknown()).parse(JSON.parse((await c.req.text()).trim() || '{}'))
+          : mustBe(named(Schema.String, Schema.Unknown), JSON.parse((await c.req.text()).trim() || '{}'))
       const result = await run(parts, agentIn(c.get('actor')), { ...given, ...c.req.param() })
       if (result instanceof Drawn)
         return c.body(new Uint8Array(result.png), 200, {
@@ -59,7 +59,7 @@ export function apiFor(parts: Parts): Hono<Env> {
 }
 
 function operation({ name, says, method, path, input, gives }: Action) {
-  const schema = z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }),
+  const schema = jsonSchema(input, 'input'),
     fields = Object.entries(schema.properties ?? {}),
     inPath = (field: string) => path.split('/').includes(`:${field}`)
   const isSimple = (field: unknown) =>

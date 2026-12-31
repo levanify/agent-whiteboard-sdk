@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from 'vitest'
 import { boards, isRefusal, loadFonts } from '../index.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { run } from '../model/run.ts'
 import { labelMarks } from './label.ts'
 
@@ -19,5 +20,5 @@ test.each([
     frame = isRefusal(reader) ? undefined : [...(reader?.frames.values() ?? [])][0]
   if (frame === undefined) throw new Error('No frame')
   // One run that is there on purpose, as an import from Word makes.
-  expect(labelMarks({ ...frame, runs: [run.parse({ text })] }, fonts).marks.map((mark) => mark.text)).toEqual(pieces)
+  expect(labelMarks({ ...frame, runs: [mustBe(run, { text })] }, fonts).marks.map((mark) => mark.text)).toEqual(pieces)
 })

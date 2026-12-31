@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -13,7 +13,7 @@ export const deleteTask = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Delete one task of a schedule with its links',
   stored: replaceCalendar,
-  input: record({ id: z.string(), task: z.string() }),
+  input: record({ id: Schema.String, task: Schema.String }),
   example: { id: 'b_1', task: 'r_2' },
   resolve: (state, { id, task }) =>
     planChange(state, id, (plan) => {

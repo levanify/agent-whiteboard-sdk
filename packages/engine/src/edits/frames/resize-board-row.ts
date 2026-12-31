@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
@@ -12,9 +12,9 @@ export const resizeBoardRow = defineEdit<BoardReader, Board>()({
   says: 'Make one row of a table higher or lower. The frame grows if it has to',
   stored: replaceTable,
   input: record({
-    id: z.string().describe('The frame that holds the table'),
-    row: z.string().describe('The ID of the row, r_...'),
-    height: z.number().describe('In board units. One line of text needs about 28'),
+    id: Schema.String.annotate({ description: 'The frame that holds the table' }),
+    row: Schema.String.annotate({ description: 'The ID of the row, r_...' }),
+    height: Schema.Finite.annotate({ description: 'In board units. One line of text needs about 28' }),
   }),
   example: { id: 'b_1', row: 'r_1', height: 30 },
   resolve: (state, { id, row, height }) =>

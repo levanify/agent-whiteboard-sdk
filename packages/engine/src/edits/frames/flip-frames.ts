@@ -1,6 +1,7 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { bendsFrom, type Connector, type End, edgeId, framesOf, type Point } from '../../model/connector.ts'
 import { faceBounds } from '../../model/face.ts'
@@ -59,24 +60,28 @@ export const flipFrames = defineEdit<BoardReader, Board>()({
   name: 'flipFrames',
   role: 'editor',
   says: 'Mirror frames and lines left to right (x) or upside down (y), in place or around the middle of all of them. Shapes, pictures and drawings are mirrored, words never are. What is in a frame goes with it, and so do the lines between the frames. A kanban, swimlanes, a table, chart or schedule only changes its place',
-  stored: groupParts.refine(
-    ({ theme, background }) => theme === undefined && background === undefined,
-    'To change the board itself use setTheme or setBackground',
+  stored: groupParts.check(
+    Schema.makeFilter(({ theme, background }) => theme === undefined && background === undefined, {
+      message: 'To change the board itself use setTheme or setBackground',
+    }),
   ),
   input: record({
-    ids: z.array(z.string()).min(1).max(1000).readonly().describe('Frames, b_..., and lines, e_...'),
-    axis: z.enum(['x', 'y']).describe('x is left to right, y is upside down'),
+    ids: Schema.Array(Schema.String)
+      .check(Schema.isMinLength(1), Schema.isMaxLength(1000))
+      .annotate({ readOnly: true })
+      .annotate({ description: 'Frames, b_..., and lines, e_...' }),
+    axis: Schema.Literals(['x', 'y']).annotate({ description: 'x is left to right, y is upside down' }),
   }),
   example: { ids: ['b_1', 'b_2'], axis: 'x' },
   resolve: (state, { ids, axis }) => {
     const chosen = new Map<FrameId, Frame>(),
       lines = new Set<string>()
     for (const key of ids) {
-      const id = objectId.safeParse(key),
-        line = edgeId.safeParse(key),
-        item = id.success ? state.frames.get(id.data) : undefined
+      const id = readAs(objectId, key),
+        line = readAs(edgeId, key),
+        item = Result.isSuccess(id) ? state.frames.get(id.success) : undefined
       if (item !== undefined) chosen.set(item.id, item)
-      else if (line.success && state.edges.has(line.data)) lines.add(key)
+      else if (Result.isSuccess(line) && state.edges.has(line.success)) lines.add(key)
       else return refuse('deleted', `There is no ${key.slice(0, 80)} on the board. Choose frames and lines that are`)
     }
     const roots: Placed[] = []
@@ -153,8 +158,8 @@ export const flipFrames = defineEdit<BoardReader, Board>()({
             )
     if (isRefusal(edges)) return edges
     if (moves.length + looks.length + edges.changes.length === 0) return nothingToFlip(roots, lines.size, axis)
-    const change = groupParts.safeParse({ moves, looks, edges: edges.changes })
-    return change.success ? change.data : refuse('invalid', 'Flip these closer to the middle of the board')
+    const change = readAs(groupParts, { moves, looks, edges: edges.changes })
+    return Result.isSuccess(change) ? change.success : refuse('invalid', 'Flip these closer to the middle of the board')
   },
 })
 function nothingToFlip(roots: readonly Placed[], lines: number, axis: Axis) {

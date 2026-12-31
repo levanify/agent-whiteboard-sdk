@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { linkTasks as link } from '../../model/calendar.ts'
@@ -14,10 +14,10 @@ export const linkTasks = defineEdit<BoardReader, Board>()({
   says: 'Let one task wait for another. It moves to a later day if it starts too early',
   stored: replaceCalendar,
   input: record({
-    id: z.string(),
-    from: z.string().describe('The task that has to end first'),
-    to: z.string().describe('The task that waits'),
-    lag: z.int().nonnegative().optional().describe('Free days between them'),
+    id: Schema.String,
+    from: Schema.String.annotate({ description: 'The task that has to end first' }),
+    to: Schema.String.annotate({ description: 'The task that waits' }),
+    lag: Schema.optional(Schema.Natural.annotate({ description: 'Free days between them' })),
   }),
   example: { id: 'b_1', from: 'r_1', to: 'r_2' },
   resolve: (state, { id, from, to, lag = 0 }) =>

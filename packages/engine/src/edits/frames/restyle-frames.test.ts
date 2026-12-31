@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { Schema } from 'effect'
 import { beforeAll, expect, test } from 'vitest'
 import { type FontBook, loadFonts } from '../../drawing/fonts/font-book.ts'
 import { type BoardEdit, board, boards, describeBoard, LocalCopy, vector } from '../../index.ts'
@@ -190,5 +191,5 @@ test('a board from before these properties opens as it was and can use them', ()
     before: old.frames[0]?.style,
     after: { ...old.frames[0]?.style, fill: '#ffffff' },
   }
-  expect(board.listed('styleFrame')?.stored.safeParse(step).success).toBe(true)
+  expect(Schema.is(board.listed('styleFrame')?.stored ?? Schema.Never)(step)).toBe(true)
 })

@@ -1,16 +1,21 @@
+import { Result, Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import { exactly } from './exactly.ts'
 import { problemWith } from './input-problem.ts'
+import { oneBy } from './one-by.ts'
+import { readAs } from './read-as.ts'
 
-const Edit = z.strictObject({
-  rows: z.union([z.string(), z.array(z.string())]),
-  cell: z.string(),
-  look: z.strictObject({ size: z.number() }).optional(),
-  to: z.union([z.string(), z.strictObject({ kind: z.literal('formula'), formula: z.string() })]).optional(),
+const Edit = exactly({
+  rows: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
+  cell: Schema.String,
+  look: Schema.optional(exactly({ size: Schema.Finite })),
+  to: Schema.optional(
+    Schema.Union([Schema.String, exactly({ kind: Schema.Literal('formula'), formula: Schema.String })]),
+  ),
 })
-const said = (input: unknown): string | undefined => {
-  const read = Edit.safeParse(input)
-  return read.success ? undefined : problemWith(read.error)
+const said = (input: unknown, schema: Schema.Codec<unknown, unknown> = Edit): string | undefined => {
+  const read = readAs(schema, input)
+  return Result.isSuccess(read) ? undefined : problemWith(read.failure)
 }
 describe('what an agent reads when its edit has a wrong form', () => {
   it('T20 names what is missing and what is not known, without any code', () => {
@@ -26,22 +31,20 @@ describe('what an agent reads when its edit has a wrong form', () => {
     expect(said({ rows: 'A', cell: 'A1', to: { kind: 'formula', formula: 5 } })).toBe('to.formula has to be string')
   })
   it('T20 says which words are possible where only some are', () => {
-    const One = z.strictObject({
-      relation: z.discriminatedUnion('kind', [
-        z.strictObject({ kind: z.literal('message') }),
-        z.strictObject({ kind: z.enum(['link', 'inheritance']) }),
+    const One = exactly({
+      relation: oneBy('kind', [
+        exactly({ kind: Schema.Literal('message') }),
+        exactly({ kind: Schema.Literals(['link', 'inheritance']) }),
       ]),
-      plot: z.union([z.literal('table'), z.enum(['bar', 'line'])]),
-      theme: z.union([z.enum(['ocean', 'forest']), z.strictObject({ text: z.string() })]).nullable(),
+      plot: Schema.Union([Schema.Literal('table'), Schema.Literals(['bar', 'line'])]),
+      theme: Schema.NullOr(Schema.Union([Schema.Literals(['ocean', 'forest']), exactly({ text: Schema.String })])),
     })
-    const { error } = One.safeParse({ relation: { kind: 'has' }, plot: 'cake', theme: 'neon' })
-    expect(error && problemWith(error)).toBe(
+    expect(said({ relation: { kind: 'has' }, plot: 'cake', theme: 'neon' }, One)).toBe(
       'relation.kind has to be one of message, link, inheritance. plot has to be one of table, bar, line. theme has to be one of ocean, forest or object',
     )
   })
   it('T20 counts one more problem as one', () => {
-    const Five = z.strictObject(Object.fromEntries([...'abcde'].map((name) => [name, z.string()])))
-    const { error } = Five.safeParse({})
-    expect(error && problemWith(error)).toMatch(/, and 1 more problem$/)
+    const Five = exactly(Object.fromEntries([...'abcde'].map((name) => [name, Schema.String])))
+    expect(said({}, Five)).toMatch(/, and 1 more problem$/)
   })
 })

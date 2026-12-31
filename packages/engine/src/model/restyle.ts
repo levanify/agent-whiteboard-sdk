@@ -1,6 +1,7 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { type NonEmpty, record } from '../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { ifReads, mustBe } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { ancestry, type Board, type BoardReader, called, type Frame, frame, heldBy } from './frame.ts'
 import type { Preset } from './shape.ts'
@@ -83,22 +84,20 @@ export const asKind = (item: Frame, to: Preset | 'taskCard', theme?: Theme) =>
     Object.entries({ ...item.style, ...converted(item, to, theme) }).filter(([, value]) => value !== null),
   )
 export const restyleParts = record({
-  kind: z.literal('restyle'),
-  frames: z
-    .array(record({ id: objectId, before: styleParts, after: styleParts }))
-    .min(1)
-    .max(1000)
-    .readonly(),
+  kind: Schema.Literal('restyle'),
+  frames: Schema.Array(record({ id: objectId, before: styleParts, after: styleParts }))
+    .check(Schema.isMinLength(1), Schema.isMaxLength(1000))
+    .annotate({ readOnly: true }),
 })
-type RestyleParts = z.output<typeof restyleParts>
-type Parts = z.output<typeof styleParts>
+type RestyleParts = typeof restyleParts.Type
+type Parts = typeof styleParts.Type
 export const partNames = (parts: Parts) =>
   (Object.keys(parts) as (keyof Parts)[]).filter((name) => parts[name] !== undefined)
 
 /** The style with these parts in place of its own. Null if nothing of it is left. */
 function withParts(item: Frame, parts: Parts): Style | null | undefined {
   const set = Object.entries({ ...item.style, ...parts }).filter(([, value]) => value !== null && value !== undefined)
-  return set.length === 0 ? null : style.safeParse(Object.fromEntries(set)).data
+  return set.length === 0 ? null : ifReads(style, Object.fromEntries(set))
 }
 export function checkRestyle(state: BoardReader, edit: RestyleParts) {
   if (new Set(edit.frames.map(({ id }) => id)).size !== edit.frames.length)
@@ -147,7 +146,7 @@ export function applyRestyle(state: Board, edit: RestyleParts): RestyleParts {
     if (item === undefined) throw new Error('Missing checked frame')
     const { style: _style, ...rest } = item,
       next = withParts(item, after)
-    state.put(frame.parse(next === null ? rest : { ...rest, style: next }))
+    state.put(mustBe(frame, next === null ? rest : { ...rest, style: next }))
   }
   return { ...edit, frames: edit.frames.map(({ id, before, after }) => ({ id, before: after, after: before })) }
 }

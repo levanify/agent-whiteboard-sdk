@@ -1,4 +1,4 @@
-import type { SentJob } from '../data/looks.ts'
+import type { SentJob } from '../rules/looks.ts'
 
 /** For tests: in the place of the process that draws. The frame to cut says what it does wrong. */
 process.on('message', ({ number, job }: SentJob) => {

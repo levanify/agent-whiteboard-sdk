@@ -1,7 +1,7 @@
 import { type BoardReader, boxOf, checkBoard, type Frame, framesOf, scene } from '@agent-whiteboard/engine'
 import { Effect } from 'effect'
-import type { Jobs } from '../data/looks.ts'
 import { refused } from '../data/refusals.ts'
+import type { Jobs } from '../rules/looks.ts'
 import { Fonts } from './fonts.ts'
 
 const findingsAtOnce = 100

@@ -1,9 +1,10 @@
 import { type BoardReader, lackingSays, outlined, vector } from '@agent-whiteboard/engine'
 import { Effect } from 'effect'
-import type { Jobs } from '../data/looks.ts'
 import { orRefuse } from '../data/refusals.ts'
+import type { Jobs } from '../rules/looks.ts'
 import { areaOf, near } from './area.ts'
 import { drawnAt, encoded, imageOf } from './canvas.ts'
+import { made } from './fault.ts'
 import { Fonts } from './fonts.ts'
 import { withSmallerPictures } from './smaller-pictures.ts'
 
@@ -36,7 +37,7 @@ export const pictureOf = Effect.fnUntraced(
       drawn = yield* orRefuse(vector(small.reader, area, fonts))
     for (;;) {
       const dots = { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) },
-        { svg, missing } = yield* Effect.promise(() => outlined(drawn.bytes, fonts, dots)),
+        { svg, missing } = yield* made(() => outlined(drawn.bytes, fonts, dots)),
         png = yield* encoded(yield* drawnAt(yield* imageOf(svg), dots, '#ffffff'))
       if (png.length <= mostBytes || Math.max(dots.width, dots.height) < 400)
         return { png: new Uint8Array(png), about: { region: area, ...dots, scale, ...lacking(missing, small.empty) } }

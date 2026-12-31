@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { loadFonts, mustBe } from '@agent-whiteboard/engine'
 import { Context, Effect, Layer, Schema } from 'effect'
 import { fontAt } from '../rules/font-at.ts'
+import { type Fault, made } from './fault.ts'
 
 const number = Schema.declare((one): one is (...given: readonly number[]) => number => typeof one === 'function')
 const harfbuzz = Schema.Struct({
@@ -41,20 +42,20 @@ function cutDown(hb: Harfbuzz, font: Uint8Array, letters: ReadonlySet<number>): 
 export class Fonts extends Context.Service<
   Fonts,
   {
-    readonly all: Effect.Effect<Awaited<ReturnType<typeof loadFonts>>>
+    readonly all: Effect.Effect<Awaited<ReturnType<typeof loadFonts>>, Fault>
     /** A font with only what these letters need, so that a file with a few words stays small. */
-    readonly cutDown: (file: string, letters: ReadonlySet<number>) => Effect.Effect<Uint8Array>
+    readonly cutDown: (file: string, letters: ReadonlySet<number>) => Effect.Effect<Uint8Array, Fault>
   }
 >()('whiteboard/Fonts') {
   static readonly layer = Layer.effect(
     Fonts,
     Effect.gen(function* () {
-      const all = yield* Effect.cached(Effect.promise(() => loadFonts((file) => readFile(fontAt(file))))),
+      const all = yield* Effect.cached(made(() => loadFonts((file) => readFile(fontAt(file))))),
         cutter = yield* Effect.cached(
           Effect.gen(function* () {
             const file = fileURLToPath(import.meta.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm')),
-              bytes = yield* Effect.promise(() => readFile(file)),
-              { instance } = yield* Effect.promise(() => WebAssembly.instantiate(bytes)),
+              bytes = yield* made(() => readFile(file)),
+              { instance } = yield* made(() => WebAssembly.instantiate(bytes)),
               hb = mustBe(harfbuzz, instance.exports)
             hb._initialize()
             return hb
@@ -64,7 +65,7 @@ export class Fonts extends Context.Service<
         all,
         cutDown: Effect.fnUntraced(function* (file, letters) {
           const hb = yield* cutter,
-            font = yield* Effect.promise(() => readFile(fontAt(file)))
+            font = yield* made(() => readFile(fontAt(file)))
           return cutDown(hb, font, letters) ?? (yield* Effect.die(new Error('The font could not be cut down')))
         }),
       })

@@ -3,6 +3,7 @@ import type { People } from '@agent-access/client'
 import { afterEach, expect, test } from 'vitest'
 import { crew } from './crew.ts'
 import { lastingDatabase, opened } from './opened.testing.ts'
+import { listenTo } from './stopped.testing.ts'
 
 const origin = 'http://localhost:4400',
   staff = crew(origin),
@@ -80,6 +81,10 @@ test('neither half a request nor an open line holds up the end, which comes once
       new Request(`${origin}/v1/boards`, { method: 'POST', headers, body, duplex: 'half' } as RequestInit),
     ),
     line = await app.request(`/api/boards/${board}/live`, { headers: { Cookie: ann.cookie, Origin: origin } })
+  // It says how things are once it has had its turn of the board. Until then the end finds nobody there.
+  const heard = listenTo(line.clone())
+  for (let one = await heard.next(); one?.event.kind !== 'board'; one = await heard.next())
+    if (one === undefined) throw new Error('It ended')
   await Promise.all([close(), close()])
   await close()
   expect((await never).status).toBe(503)

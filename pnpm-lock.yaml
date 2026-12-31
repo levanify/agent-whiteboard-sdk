@@ -41,6 +41,9 @@ importers:
       '@agent-kit/database':
         specifier: file:../vendor/agent-kit-database-0.2.0.tgz
         version: file:vendor/agent-kit-database-0.2.0.tgz(effect@4.2.3)
+      '@agent-kit/product':
+        specifier: file:../vendor/agent-kit-product-0.2.0.tgz
+        version: file:vendor/agent-kit-product-0.2.0.tgz(@effect/platform-node@4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)
       '@agent-whiteboard/engine':
         specifier: workspace:*
         version: link:../packages/engine
@@ -50,6 +53,9 @@ importers:
       '@agent-whiteboard/server':
         specifier: workspace:*
         version: link:../packages/server
+      '@effect/platform-node':
+        specifier: 4.2.3
+        version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
       '@hono/node-server':
         specifier: ^2.1.13
         version: 2.1.13(hono@5.0.5)

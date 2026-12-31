@@ -2,8 +2,8 @@ import { type Change, isRefusal, mostPrivateNotes, type RawEdit } from '@agent-w
 import { Effect } from 'effect'
 import { afterEach, expect, test, vi } from 'vitest'
 import { crew } from './crew.ts'
-import type { OldBoards } from './old-core.ts'
 import { lastingDatabase, opened, openedBoards } from './opened.testing.ts'
+import type { PromisedBoards } from './promised.testing.ts'
 import type { Actor } from './rules/people.ts'
 
 /** What happens at the same moment, and while something is on its way to the database. */
@@ -19,11 +19,11 @@ async function start() {
   return all
 }
 const box = (id: string, x = 0): RawEdit => ({ edit: 'addFrame', id, x, y: 0, width: 80, height: 60, label: id })
-const add = (boards: OldBoards, actor: Actor, board: string, name: string, x = 0) =>
+const add = (boards: PromisedBoards, actor: Actor, board: string, name: string, x = 0) =>
   boards.edit(actor, board, { changeId: `add-${name}`, says: 'Add', edits: [box(`b_${name}`, x)], baseRevision: 0 })
 const inOrder = (count: number) => Array.from({ length: count }, (_, at) => at + 1)
 const revisions = (changes: readonly unknown[]) => changes.map((one) => (one as Change).revision).sort((a, b) => a - b)
-const stateOf = async (boards: OldBoards, id: string) => {
+const stateOf = async (boards: PromisedBoards, id: string) => {
   const { reader, revision, snapshot } = await boards.read(id)
   return { revision, frames: reader.frames.size, contents: Buffer.from(snapshot()).toString() }
 }

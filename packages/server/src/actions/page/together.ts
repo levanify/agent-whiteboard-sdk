@@ -9,10 +9,10 @@ import {
   VoteAsked,
 } from '@agent-whiteboard/engine'
 import { Effect, type Schema, Stream } from 'effect'
-import { Rooms, type Who } from '../../moving.ts'
 import type { Actor } from '../../rules/people.ts'
 import { Meetings } from '../../services/meetings.ts'
 import { PrivateNotes } from '../../services/private-notes.ts'
+import { Rooms, type Who } from '../../services/rooms.ts'
 import { type From, type PageAct, sending } from './ask.ts'
 
 const short = <S extends Schema.ConstraintDecoder<unknown>, R>(sends: S, run: PageAct<S, R>['run']) =>

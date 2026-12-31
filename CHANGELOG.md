@@ -6,6 +6,8 @@
   the meantime". It happened when the change before it was already saved but the answer never reached the browser, and
   you then opened the board once more without a connection. All of it is saved now, also what an open page or version
   0.8.0 still holds in the browser. What somebody else changed in the meantime is refused as before.
+- Fixed: while two servers work on one database, as during an update, a window could miss a change when somebody opened
+  the board at that moment.
 - A setting that is wrong is named when the server starts. An empty `HOST`, `PORT`, `ORIGIN` or `DATABASE` counts as not
   set. An empty `HOST` used to open the server to the whole network, and now it is `127.0.0.1`.
 - **Breaking, for those who embed the server:** `app` from `createWhiteboard` has only `fetch` and `request`, and is no

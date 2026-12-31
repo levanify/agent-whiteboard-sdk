@@ -9,7 +9,7 @@ import { Effect, Layer, ManagedRuntime } from 'effect'
 import type { crew } from './crew.ts'
 import { createWhiteboard, type Settings } from './index.ts'
 import { toErrors } from './logs.ts'
-import { oldCore } from './old-core.ts'
+import { withPromises } from './promised.testing.ts'
 import { type Actor, personOf } from './rules/people.ts'
 import { mostWeight } from './rules/weight.ts'
 import { aroundLayer } from './services/around.ts'
@@ -73,7 +73,7 @@ export async function programOn(
         Layer.provide(Layer.succeed(MostWeight, most)),
       ),
     )
-  const program = await oldCore(runtime)
+  const program = await withPromises(runtime)
   return {
     ...program,
     close: async () => {

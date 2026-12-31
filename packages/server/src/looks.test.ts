@@ -3,7 +3,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { expect, test } from 'vitest'
 import { box, Copy, closing, origin, pngSize, withKeys } from './bench.testing.ts'
 import { type Said, said } from './crew.ts'
-import { Looks } from './looks.ts'
+import { Looks } from './looks.testing.ts'
 
 test('an agent draws a process, looks at it, checks it and puts right what is wrong', { timeout: 60_000 }, async () => {
   const { app, bob, board, keyOf } = await withKeys('editor')

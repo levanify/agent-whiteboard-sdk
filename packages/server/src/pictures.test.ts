@@ -1,7 +1,7 @@
 import { type BoardEdit, boards, board as boardType } from '@agent-whiteboard/engine'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { afterAll, expect, test } from 'vitest'
-import { Looks } from './looks.ts'
+import { Looks } from './looks.testing.ts'
 
 const looks = new Looks()
 afterAll(looks.close)

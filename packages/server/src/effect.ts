@@ -4,16 +4,15 @@ import { layerFrom } from '@agent-access/client/effect'
 import type { Bucket } from '@agent-kit/database'
 import { Database, Files } from '@agent-kit/database/effect'
 import { loadFormulas } from '@agent-whiteboard/engine'
-import { Cause, Effect, Layer, ManagedRuntime, Schedule } from 'effect'
+import { Cause, Effect, Layer, Schedule } from 'effect'
 import { Site } from './actions/site.ts'
 import { whiteboardApp } from './edge/app.ts'
-import { Rooms } from './live.ts'
-import { Looks } from './looks.ts'
-import { fromOld } from './moving.ts'
-import { type Core, oldCore } from './old-core.ts'
 import { aroundLayer } from './services/around.ts'
+import { BoardFiles } from './services/board-files.ts'
 import { Boards } from './services/boards.ts'
 import { coreLayer } from './services/core.ts'
+import { Looks } from './services/looks.ts'
+import { CheckEvery, Rooms } from './services/rooms.ts'
 import { openStore, type Place } from './store.ts'
 
 export { whiteboardApp }
@@ -47,23 +46,6 @@ export const sweeping = Layer.effectDiscard(
     )
   }),
 )
-/** The one place for the parts that are still classes: open lines, and the process that draws. */
-const stillOld = (checkEvery: number | undefined) =>
-  Layer.unwrap(
-    Effect.gen(function* () {
-      const context = yield* Effect.context<Core>(),
-        old = yield* Effect.promise(() => oldCore(ManagedRuntime.make(Layer.succeedContext(context))))
-      const rooms = yield* Effect.acquireRelease(
-        Effect.sync(() => new Rooms(old.boards, old.meetings, old.crowd, checkEvery)),
-        (made) => Effect.sync(() => made.close()),
-      )
-      const looks = yield* Effect.acquireRelease(
-        Effect.sync(() => new Looks()),
-        (made) => Effect.sync(() => made.close()),
-      )
-      return fromOld({ ...old, rooms, looks })
-    }),
-  )
 /** All that was asked for is saved before anything it needs ends. */
 const settling = Layer.effectDiscard(Effect.flatMap(Boards, ({ settled }) => Effect.addFinalizer(() => settled)))
 
@@ -81,7 +63,9 @@ export const whiteboardLayer = ({ origin, people, checkEvery, bucket, ...place }
       (db) => Database.layerFrom(db),
     ),
   )
-  return Layer.merge(stillOld(checkEvery), sweeping).pipe(
+  const lines =
+    checkEvery === undefined ? Rooms.layer : Rooms.layer.pipe(Layer.provide(Layer.succeed(CheckEvery, checkEvery)))
+  return Layer.mergeAll(lines, BoardFiles.layer.pipe(Layer.provideMerge(Looks.layer)), sweeping).pipe(
     Layer.provideMerge(settling),
     Layer.provideMerge(aroundLayer),
     Layer.provideMerge(coreLayer(Files.layer(bucket))),

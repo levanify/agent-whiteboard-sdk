@@ -1,13 +1,10 @@
-/**
- * Only until the edges have moved: the service that draws, with promises, for them and for tests. Nothing new is
- * written against this.
- */
+/** For tests: the service that draws, with promises. */
 import type { Refusal } from '@agent-whiteboard/engine'
 import { Context, Duration, Effect, Exit, Layer, Scope } from 'effect'
 import type { Cut, FileAsked, FileMade, Findings, Jobs, OfficeRead, Picture } from './data/looks.ts'
 import { type Fails, orRefuse } from './data/refusals.ts'
 import { toErrors } from './logs.ts'
-import { asPromised } from './old-core.ts'
+import { asPromised } from './promised.testing.ts'
 import { Looks as LooksService, Patience } from './services/looks.ts'
 
 export type { Area } from '@agent-whiteboard/engine'

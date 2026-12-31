@@ -52,7 +52,7 @@ one, as CI does each night.
 | Agent Access does not hear of reads that only a panel can make | `packages/server/src/only-panel.test.ts` |
 | A released tool keeps its name and its input | `packages/server/src/kit.test.ts`, with `kit-contract.json` |
 | A step of the database that was released never changes, and one file writes each table | `packages/server/src/architecture.test.ts` |
-| Boards and databases of earlier versions open | `packages/server/src/architecture.test.ts` |
+| Boards and databases of earlier versions open, and their changes go forward and back | `packages/engine/src/pairs/earlier-saves.test.ts`, `packages/server/src/earlier-rows.test.ts` and `architecture.test.ts` |
 | All data goes through `@agent-kit/database`. SQLite is only read, to take over the file of an earlier version | `noRestrictedImports` |
 | Changes at the same moment are saved in order, and memory never says what the database does not | `packages/server/src/saving.test.ts` |
 | An organization cannot see or change anything of another | `packages/server/src/access.test.ts` |

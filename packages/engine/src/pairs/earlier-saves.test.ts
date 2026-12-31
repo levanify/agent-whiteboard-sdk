@@ -8,7 +8,8 @@ import { person } from './walk.ts'
 
 /**
  * What the released versions 0.1.1 and 0.2.0 saved. What is saved has the same shapes since 0.2.0. A line has what
- * it is, the version, the number of its board, the digest of what comes out, of what is there after that is taken back, and the saved text.
+ * it is, the version, the number of its board, the digest of what comes out, the digest of what is there after that is
+ * taken back, and the saved text.
  */
 const lines = readFileSync(new URL('../../fixtures/earlier-boards.txt', import.meta.url), 'utf8')
   .trim()

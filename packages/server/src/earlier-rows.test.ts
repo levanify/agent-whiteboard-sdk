@@ -8,15 +8,16 @@ import { openStore } from './store.ts'
 const rows = readFileSync(new URL('../fixtures/rows-0.8.0.txt', import.meta.url), 'utf8')
   .trim()
   .split('\n')
-const bytesOr = (value: unknown): unknown =>
-  typeof value === 'object' && value !== null && 'base64' in value ? Buffer.from(String(value.base64), 'base64') : value
+type Kept = string | number | boolean | null | { readonly base64: string }
+const bytesOr = (value: Kept) =>
+  typeof value === 'object' && value !== null ? Buffer.from(value.base64, 'base64') : value
 
 test('all that version 0.8.0 kept is read, taken back and asked again as it was', { timeout: 60_000 }, async () => {
   const { url, remove } = await lastingDatabase(),
     db = await openStore({ database: url })
   for (const row of rows) {
     const [table = ''] = row.split(' ', 1),
-      fields = Object.entries<unknown>(JSON.parse(row.slice(table.length))),
+      fields = Object.entries<Kept>(JSON.parse(row.slice(table.length))),
       places = fields.map((_, at) => `$${at + 1}`)
     await db.run(
       `INSERT INTO ${table} (${fields.map(([name]) => name).join()}) VALUES (${places.join()})`,

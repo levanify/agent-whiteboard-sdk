@@ -1,8 +1,19 @@
-import { cardinality, counts, diagram, mermaidFault, mermaidKinds, mermaidLeftOut } from '@agent-whiteboard/engine'
-import { type ReactNode, useState } from 'react'
+import { cardinality, counts, mermaidKinds } from '@agent-whiteboard/engine'
+import type { ReactNode } from 'react'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { phrase } from '../language/phrase.ts'
 import { type Aim, byPointer, readied } from './aiming.ts'
 import type { Box } from './chosen.ts'
+import {
+  begin,
+  canAddLink,
+  canAddPerson,
+  canRemovePerson,
+  keyOf,
+  type Link,
+  type Message,
+  update,
+} from './diagram-model.ts'
 import type { Controls } from './frame-properties.tsx'
 import type { inFreeRoom } from './free-room.ts'
 
@@ -16,16 +27,13 @@ interface Input extends Controls {
   readonly close: () => void
 }
 
-function link() {
-  return { from: 'p1', to: 'p2', start: 'one', end: 'zeroOrMany', label: '', kind: 'association' }
-}
 interface Row {
-  readonly row: ReturnType<typeof link>
+  readonly row: Link
   readonly index: number
   readonly people: readonly string[]
   readonly mode: string
   /** Without a link it goes away. */
-  readonly change: (row: ReturnType<typeof link> | undefined) => void
+  readonly change: (row: Link | undefined) => void
 }
 function Ends({
   says,
@@ -49,7 +57,7 @@ function Ends({
 }
 function LinkRow({ row, index, people, mode, change }: Row): ReactNode {
   const all = people.map((name, i) => (
-    <option key={i} value={'p' + String(i + 1)}>
+    <option key={i} value={keyOf(i)}>
       {String(i + 1) + ' · ' + name}
     </option>
   ))
@@ -110,15 +118,10 @@ function LinkRow({ row, index, people, mode, change }: Row): ReactNode {
 export function AddDiagram({ center, frames, look, can, send, aim, close }: Input): ReactNode {
   const mermaid = can('importDiagram'),
     typed = can('insertDiagram')
-  const [mode, setMode] = useState(mermaid ? 'mermaid' : 'class')
-  const [source, write] = useState('')
-  const [people, change] = useState(['', ''])
-  const [links, update] = useState([link()])
-  const [error, report] = useState('')
-  /** What of a Mermaid text that is on the board now could not be drawn. */
-  const [leftOut, tell] = useState<string>()
-  const submit = (isPointed: boolean) => {
-    const put = (step: Parameters<typeof readied>[2], says: string, missing?: string) => {
+  const [model, change] = useModel(() => begin(mermaid ? 'mermaid' : 'class'), update)
+  const { mode, source, people, links, error, leftOut } = model
+  const dispatch = (message: Message) => {
+    for (const { step, says, missing, isPointed } of change(message)) {
       const ready = readied(phrase('Diagram'), says, step, { center, frames, send, look })
       // The board says why it does not take one.
       if (ready === undefined) return void send([step], says)
@@ -126,31 +129,8 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
       if (isPointed && missing === undefined) aim(ready)
       else if (!ready.middle()) return
       if (missing === undefined) close()
-      else tell(missing)
+      else dispatch({ _tag: 'Arrived', leftOut: missing })
     }
-    report('')
-    if (mode === 'mermaid') {
-      const fault = mermaidFault(source)
-      if (fault !== undefined) return report(fault)
-      return put({ edit: 'importDiagram', x: 0, y: 0, source }, 'Import diagram', mermaidLeftOut(source))
-    }
-    const participants = people.map((label, index) => ({ label, key: 'p' + String(index + 1) }))
-    const relations = links.map(({ from, to, label, start, end, kind }) => {
-      const ports = { from, to, label }
-      return mode === 'er'
-        ? { ...ports, kind: 'er', start, end }
-        : { ...ports, kind: mode === 'sequence' ? 'message' : kind }
-    })
-    if (
-      relations.some(
-        (r) =>
-          r.from === r.to || !participants.some((p) => p.key === r.from) || !participants.some((p) => p.key === r.to),
-      )
-    )
-      return report(phrase('Each link needs two different participants.'))
-    const validated = diagram.safeParse({ participants, relations, kind: mode, x: 0, y: 0 })
-    if (!validated.success) return report(phrase('Check participant names, and links.'))
-    put({ edit: 'insertDiagram', ...validated.data }, 'Insert diagram')
   }
   if (leftOut !== undefined)
     return (
@@ -169,7 +149,7 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
       className="ao-board-diagrams"
       onSubmit={(event) => {
         event.preventDefault()
-        submit(false)
+        dispatch({ _tag: 'Submitted', isPointed: false })
       }}
     >
       <div className="ao-board-diagram-row">
@@ -179,10 +159,7 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
             aria-label={phrase('Diagram type')}
             className="ao-input"
             value={mode}
-            onChange={(e) => {
-              setMode(e.currentTarget.value)
-              report('')
-            }}
+            onChange={(e) => dispatch({ _tag: 'ModePicked', mode: e.currentTarget.value })}
           >
             {mermaid ? <option value="mermaid">Mermaid</option> : null}
             {typed ? (
@@ -205,7 +182,7 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
               required
               maxLength={131072}
               value={source}
-              onChange={(e) => write(e.currentTarget.value)}
+              onChange={(e) => dispatch({ _tag: 'SourceWritten', source: e.currentTarget.value })}
               placeholder="flowchart LR; A[Draft] --> B{Ready}"
             />
           </label>
@@ -222,26 +199,23 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
                   required
                   maxLength={32767}
                   value={name}
-                  onChange={(e) => change(people.with(index, e.currentTarget.value))}
+                  onChange={(e) => dispatch({ _tag: 'PersonWritten', index, name: e.currentTarget.value })}
                 />
               </label>
             ))}
             <button
               className="ao-press"
               type="button"
-              disabled={people.length >= 1000}
-              onClick={() => change([...people, ''])}
+              disabled={!canAddPerson(model)}
+              onClick={() => dispatch({ _tag: 'PersonAdded' })}
             >
               {phrase('Add participant')}
             </button>
             <button
               className="ao-press"
               type="button"
-              disabled={
-                people.length <= 1 ||
-                links.some((row) => row.from === 'p' + String(people.length) || row.to === 'p' + String(people.length))
-              }
-              onClick={() => change(people.slice(0, -1))}
+              disabled={!canRemovePerson(model)}
+              onClick={() => dispatch({ _tag: 'PersonRemoved' })}
             >
               {phrase('Remove last participant')}
             </button>
@@ -253,15 +227,15 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
               index={index}
               people={people}
               mode={mode}
-              change={(next) => update(next === undefined ? links.toSpliced(index, 1) : links.with(index, next))}
+              change={(link) => dispatch({ _tag: 'LinkChanged', index, link })}
             />
           ))}
           <div>
             <button
               type="button"
               className="ao-press"
-              disabled={people.length < 2 || links.length >= 1000}
-              onClick={() => update([...links, link()])}
+              disabled={!canAddLink(model)}
+              onClick={() => dispatch({ _tag: 'LinkAdded' })}
             >
               {phrase('Add link')}
             </button>
@@ -281,7 +255,7 @@ export function AddDiagram({ center, frames, look, can, send, aim, close }: Inpu
           onClick={(event) => {
             if (!byPointer(event)) return
             event.preventDefault()
-            if (event.currentTarget.form?.reportValidity() === true) submit(true)
+            if (event.currentTarget.form?.reportValidity() === true) dispatch({ _tag: 'Submitted', isPointed: true })
           }}
         >
           {phrase('Insert diagram')}

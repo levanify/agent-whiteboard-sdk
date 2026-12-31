@@ -11,6 +11,12 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.12
         version: 2.6.12
+      '@effect/tsgo':
+        specifier: 0.81.1
+        version: 0.81.1
+      '@effect/vitest':
+        specifier: 4.2.3
+        version: 4.2.3(effect@4.2.3)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -47,6 +53,9 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.13
         version: 2.1.13(hono@5.0.5)
+      effect:
+        specifier: 4.2.3
+        version: 4.2.3
       hono:
         specifier: 5.0.5
         version: 5.0.5
@@ -84,6 +93,9 @@ importers:
 
   packages/engine:
     dependencies:
+      effect:
+        specifier: 4.2.3
+        version: 4.2.3
       harfbuzzjs:
         specifier: 1.6.4
         version: 1.6.4
@@ -106,6 +118,12 @@ importers:
       '@agent-whiteboard/engine':
         specifier: workspace:*
         version: link:../engine
+      '@effect/atom-react':
+        specifier: 4.2.3
+        version: 4.2.3(effect@4.2.3)(react@19.3.1)(scheduler@0.28.0)
+      effect:
+        specifier: 4.2.3
+        version: 4.2.3
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -136,6 +154,9 @@ importers:
       '@napi-rs/canvas':
         specifier: 1.2.1
         version: 1.2.1
+      effect:
+        specifier: 4.2.3
+        version: 4.2.3
       harfbuzzjs:
         specifier: 1.6.4
         version: 1.6.4
@@ -301,6 +322,58 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@effect/atom-react@4.2.3':
+    resolution: {integrity: sha512-7P0q2egEX5eZsGC89dHIXpHt72e6OHPYVUOVyKYxSj65mn+ISTo2mJkIbIIVMbpuzaSLHZUvdCzP+IrZr0Pg+A==}
+    peerDependencies:
+      effect: ^4.2.3
+      react: '>=19.0.0 <20.0.0'
+      scheduler: '>=0.25.0 <0.29.0'
+
+  '@effect/tsgo-darwin-arm64@0.81.1':
+    resolution: {integrity: sha512-3//AmvDIvOy7wTF3/j2b7X+yTKbynkiZ/FT0CJ+YMtqRFbKtTzg0/y+yEeoy7xiho57+3j/U6ILJUCmf7wd/gw==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@effect/tsgo-darwin-x64@0.81.1':
+    resolution: {integrity: sha512-gaUgw+QcK51ZgeWiOPLzC+sgLgPA7JK1nX6GKEE60nSJnAsgcxv8DZT/CIj+dyRY6djPHsJLwdAxv18IFEHBDg==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@effect/tsgo-linux-arm64@0.81.1':
+    resolution: {integrity: sha512-mpJSmfJpQfm/NUCSdEtAbQLi0+lxeMQNDzvt+U9UY99LXHBR++ABmTh80/RiSgnSlXLiGq4I9znbmAMiS+OpIQ==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@effect/tsgo-linux-arm@0.81.1':
+    resolution: {integrity: sha512-S8ZUd5RnsghA9RJRTr8Po5+Vk9lea5oCnlCDLMiOCBt8QqOhbQU0tL67oOxT9q/DQQdi66cq93Sa3H1S5iza7Q==}
+    cpu: [arm]
+    os: [linux]
+
+  '@effect/tsgo-linux-x64@0.81.1':
+    resolution: {integrity: sha512-q0ofrSRf4rV/fux5/lR6gCboCFXyrfjb8nRmfMdHgzNCONNcobQRxaP0qnK4kdrgWloEl629Emvdit5PJ8InMg==}
+    cpu: [x64]
+    os: [linux]
+
+  '@effect/tsgo-win32-arm64@0.81.1':
+    resolution: {integrity: sha512-jmka19dbc+yZacg4CobxPdGpMCDM2HnQc8frNzj2d61iwgxmBhdOafWz0May802oczJNxPrd/rTLd+R4EuXlJw==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@effect/tsgo-win32-x64@0.81.1':
+    resolution: {integrity: sha512-Ttgzox9elR5fPttgegrxMvXCnjlEWWAL2L0dapfaLwFfVSwNHlC6/Ma5fVyFbXrjKsAl94O3JJRMgv9GMm7qhg==}
+    cpu: [x64]
+    os: [win32]
+
+  '@effect/tsgo@0.81.1':
+    resolution: {integrity: sha512-liAZwhn4FL0bZhk1okjYGDxD37Wl1iZwdH+z/7F1PMwqOTW+CkRP1My5/5sDs5OwNLYJa2oSPemOQJSxVIgH4Q==}
+    hasBin: true
+
+  '@effect/vitest@4.2.3':
+    resolution: {integrity: sha512-+CUFXhWGzpPxSqjBW+crPtbHO8DhjcjJJQY98I7wySjGnd/utzj02K2NkyD6aEmjitvtPejDdv0FYTXkFLZ5pw==}
+    peerDependencies:
+      effect: ^4.2.3
+      vitest: '>=5.0.0 <6.0.0'
 
   '@electric-sql/pglite@0.6.4':
     resolution: {integrity: sha512-iRuBmkwJ0/vjJ9YQDJC1kk5s1eZI+hiNE9bvLXF7FaO0nvLyYc31l4sek+oDmBkBYz8rJp/XK6gg3SnTdNs0vQ==}
@@ -921,6 +994,9 @@ packages:
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
+
+  effect@4.2.3:
+    resolution: {integrity: sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA==}
 
   electron-to-chromium@1.5.513:
     resolution: {integrity: sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==}
@@ -1584,6 +1660,48 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.12':
     optional: true
 
+  '@effect/atom-react@4.2.3(effect@4.2.3)(react@19.3.1)(scheduler@0.28.0)':
+    dependencies:
+      effect: 4.2.3
+      react: 19.3.1
+      scheduler: 0.28.0
+
+  '@effect/tsgo-darwin-arm64@0.81.1':
+    optional: true
+
+  '@effect/tsgo-darwin-x64@0.81.1':
+    optional: true
+
+  '@effect/tsgo-linux-arm64@0.81.1':
+    optional: true
+
+  '@effect/tsgo-linux-arm@0.81.1':
+    optional: true
+
+  '@effect/tsgo-linux-x64@0.81.1':
+    optional: true
+
+  '@effect/tsgo-win32-arm64@0.81.1':
+    optional: true
+
+  '@effect/tsgo-win32-x64@0.81.1':
+    optional: true
+
+  '@effect/tsgo@0.81.1':
+    optionalDependencies:
+      '@effect/tsgo-darwin-arm64': 0.81.1
+      '@effect/tsgo-darwin-x64': 0.81.1
+      '@effect/tsgo-linux-arm': 0.81.1
+      '@effect/tsgo-linux-arm64': 0.81.1
+      '@effect/tsgo-linux-x64': 0.81.1
+      '@effect/tsgo-win32-arm64': 0.81.1
+      '@effect/tsgo-win32-x64': 0.81.1
+
+  '@effect/vitest@4.2.3(effect@4.2.3)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))':
+    dependencies:
+      effect: 4.2.3
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
   '@electric-sql/pglite@0.6.4': {}
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -1963,6 +2081,8 @@ snapshots:
   csstype@3.2.4: {}
 
   detect-libc@2.1.2: {}
+
+  effect@4.2.3: {}
 
   electron-to-chromium@1.5.513: {}
 

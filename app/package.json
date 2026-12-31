@@ -17,6 +17,7 @@
     "@agent-whiteboard/react": "workspace:*",
     "@agent-whiteboard/server": "workspace:*",
     "@hono/node-server": "^2.1.13",
+    "effect": "4.2.3",
     "hono": "5.0.5",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",

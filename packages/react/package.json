@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@agent-whiteboard/engine": "workspace:*",
+    "@effect/atom-react": "4.2.3",
+    "effect": "4.2.3",
     "react": "19.3.1",
     "zod": "4.6.7"
   }

@@ -1,4 +1,4 @@
-import { byDefault, ifReads, mustBe, roles } from '@agent-whiteboard/engine'
+import { among, byDefault, ifReads, mustBe, roles } from '@agent-whiteboard/engine'
 import { phrase, reasonOf } from '@agent-whiteboard/react'
 import { Schema } from 'effect'
 
@@ -35,7 +35,7 @@ export async function ask<T extends Schema.Codec<unknown, unknown>>(
   if (!response.ok) throw new ServerError(response.status, whyNot(answer))
   return mustBe(shape, answer)
 }
-export const nothing = Schema.Struct({})
+export const nothing = among({})
 export const role = Schema.Literals(roles)
 export const person = Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String })
 export type Person = typeof person.Type

@@ -7,14 +7,14 @@ import {
   refuse,
   type StoredEdit,
 } from '@agent-whiteboard/engine'
-import type { SchemaAST } from 'effect'
+import { Effect, Exit, Option, type SchemaAST, Scope, Stream } from 'effect'
 import { afterEach, expect, test } from 'vitest'
 import { agentFor, crew, said } from './crew.ts'
-import { Line } from './line.ts'
 import { Looks } from './looks.ts'
 import { opened, openedBoards } from './opened.testing.ts'
 import type { Actor } from './rules/people.ts'
 import { signedByAnother } from './rules/signed.ts'
+import { makeLine } from './services/line.ts'
 
 const origin = 'http://localhost:4400'
 const closing: (() => unknown)[] = []
@@ -344,9 +344,21 @@ test('no file, copy or earlier version makes a board larger than a board can be,
   expect(await frames()).toMatchObject([{ label: 'Short' }])
 })
 
+/** Reads a line event by event, and gives nothing if none comes. */
+async function readLine(changeAfter: (after: number) => Change | undefined) {
+  const { put, events } = makeLine(0, (after) => Effect.sync(() => changeAfter(after))),
+    scope = Scope.makeUnsafe(),
+    pull = await Effect.runPromise(Scope.provide(Stream.toPull(events), scope))
+  closing.push(() => Effect.runPromise(Scope.close(scope, Exit.void)))
+  const next = async (patience: number): Promise<LiveEvent | undefined> => {
+    const came = await Effect.runPromiseExit(Effect.timeoutOption(pull, patience + 1))
+    return Exit.isSuccess(came) ? Option.getOrUndefined(came.value)?.[0] : undefined
+  }
+  return { put, next }
+}
 test('a window that reads slowly or starts far behind keeps no changes waiting in memory', async () => {
   let asked = 0
-  const line = new Line(0, async (after) => {
+  const line = await readLine((after) => {
     asked++
     return after < 500 ? changeNo(after + 1) : undefined
   })

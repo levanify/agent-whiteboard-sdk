@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
 import { Change, mustBe } from '@agent-whiteboard/engine'
 import { Schema, Struct } from 'effect'
+import { saved } from './saved.ts'
 
 const recorded = Change.fields.recorded
+const anything = Schema.Record(Schema.String, Schema.Unknown)
 /** What plays a change again, and what takes it back. */
 export const forward = Schema.Struct(Struct.pick(recorded.fields, ['edits', 'results'])),
   backward = Schema.Struct(Struct.pick(recorded.fields, ['undo', 'resultsBefore']))
@@ -58,10 +60,14 @@ export interface Whole {
   readonly backward: string
 }
 export function changeIn(row: Whole): Change {
-  const { recorded, ...about } = JSON.parse(row.about)
+  const about = saved(anything, row.about)
   return mustBe(Change, {
     ...about,
-    recorded: { ...recorded, ...JSON.parse(row.forward), ...JSON.parse(row.backward) },
+    recorded: {
+      ...mustBe(anything, about['recorded']),
+      ...saved(anything, row.forward),
+      ...saved(anything, row.backward),
+    },
   })
 }
 

@@ -1,6 +1,7 @@
 import { Database } from '@agent-kit/database/effect'
 import { Context, Effect, Layer } from 'effect'
 import type { Fails } from '../data/refusals.ts'
+import { namesIn } from '../rules/meetings.ts'
 import type { Actor } from '../rules/people.ts'
 import { Boards } from './boards.ts'
 
@@ -32,7 +33,7 @@ export class SeenComments extends Context.Service<
                 row = yield* db.one<{ ids: string }>('SELECT ids FROM seen_comments WHERE person = $1 AND board = $2', [
                   ...[person, board],
                 ]),
-                before: readonly string[] = row === undefined ? [] : JSON.parse(row.ids),
+                before = row === undefined ? [] : namesIn(row.ids),
                 known = new Set([...before, ...ids]),
                 seen = held.file.reader.margin.comments
                   .flatMap((comment) => [comment, ...comment.replies])

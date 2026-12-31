@@ -45,7 +45,7 @@ export interface Turn {
   readonly may: Role
   readonly about: About
   /** What to do once all is saved. It must not wait for anything. */
-  readonly after: (then: () => void) => Effect.Effect<void>
+  readonly after: (then: () => Effect.Effect<void> | void) => Effect.Effect<void>
 }
 /** With the board in memory, which stays as it is until all is saved. */
 export interface OpenTurn extends Turn {
@@ -165,7 +165,7 @@ export class Boards extends Context.Service<
       const tell = (board: string, happened: Happened): void => {
         for (const listener of listeners) listener(board, happened)
       }
-      const after = (then: () => void) => db.afterCommit(Effect.sync(then))
+      const after: Turn['after'] = (then) => db.afterCommit(Effect.suspend(() => then() ?? Effect.void))
 
       const roleIn: Boards['Service']['roleIn'] = (about, actor, board, needs = 'viewer') => {
         const has = about === undefined ? null : roleFrom(about.shares, actor.identity, { sharePublicly: false })

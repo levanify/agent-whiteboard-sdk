@@ -10,7 +10,9 @@ export type Updates<Model, Command, Messages> = {
   readonly [Name in keyof Messages]: (model: Model, message: MessageOf<Messages, Name>) => Step<Model, Command>
 }
 /** One pure function for all messages, from one for each of them. */
-export const updating =
-  <Model, Command, Messages>(updates: Updates<Model, Command, Messages>) =>
-  <Name extends keyof Messages>(model: Model, message: MessageOf<Messages, Name>): Step<Model, Command> =>
+export function updating<Model, Command, Messages>(
+  updates: Updates<Model, Command, Messages>,
+): (model: Model, message: MessageOf<Messages>) => Step<Model, Command> {
+  return <Name extends keyof Messages>(model: Model, message: MessageOf<Messages, Name>) =>
     updates[message._tag](model, message)
+}

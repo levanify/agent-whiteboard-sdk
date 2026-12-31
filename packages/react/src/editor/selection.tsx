@@ -1,15 +1,17 @@
 import { boxAsTurned, isRefusal, type Viewport } from '@agent-whiteboard/engine'
 import { type PointerEvent, type ReactNode, useState } from 'react'
+import { useModel } from '../controls/hooks/use-model.ts'
+import { updating } from '../controls/model.ts'
 import { perLanguage, phrase } from '../language/phrase.ts'
 import type { Corner } from './changes.ts'
 import type { Box, Point } from './chosen.ts'
+import { type EndCommand, type Ending, type EndMessages, kept, left } from './ending-updates.ts'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
 import { writingKey } from './keys.ts'
 import { inkOn, schemeOn } from './on-canvas.ts'
 import { connecting, type Side, sideNames } from './steps.ts'
 import { movedTo } from './world.tsx'
 import { writingLook } from './writing-look.ts'
-import { askToReplace, endOf, mayNotKeep } from './written-over.ts'
 
 /** The sides come first, so that the corners lie over their ends. */
 const corners: readonly Corner[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']
@@ -164,23 +166,19 @@ interface Write {
   readonly isGone: boolean
   readonly mayWrite: boolean
 }
+/** The same end as for a text with looks. */
+const endOfLabel = updating<Ending, EndCommand, EndMessages>({ Kept: kept, Left: left })
 /** Writing on the frame itself. Enter and Escape keep it, Shift+Enter starts a line. */
 export function LabelField({ frame, isOnPaper, viewport, done, issue, isGone, mayWrite }: Write): ReactNode {
   const now = isGone ? undefined : frame.label
   const [label, setLabel] = useState<string>(frame.label),
-    /** The words that this person knows of. Others can write here too. */
-    [opened, setOpened] = useState(now),
-    /** They were told that their words could not go on the board just so. From then on Escape lets them go. */
-    [told, setTold] = useState<'role' | 'others'>()
-  const keep = (field: HTMLElement) => {
-    const end = endOf({ opened, now, mine: label })
-    // Whoever goes on elsewhere after they were told lets the words go.
-    if (end === 'nothing' || (isGone && label.trim() === '') || (!mayWrite && told === 'role')) return done(undefined)
-    if (mayWrite && end === 'write') return done(label)
-    setTold(mayWrite ? 'others' : 'role')
-    setOpened(now)
-    issue(mayWrite ? askToReplace(now) : mayNotKeep())
-    requestAnimationFrame(() => field.focus({ preventScroll: true }))
+    [, change] = useModel((): Ending => ({ opened: now, told: undefined }), endOfLabel)
+  const end = (field: HTMLElement, how: 'Kept' | 'Left') => {
+    const message = { _tag: how, now, mine: label, label: now, isEmpty: label.trim() === '', mayWrite }
+    for (const command of change(message))
+      if (command._tag === 'Done') done(command.keeps ? label : undefined)
+      else if (command._tag === 'Issue') issue(command.says)
+      else requestAnimationFrame(() => field.focus({ preventScroll: true }))
   }
   const at = viewport.project({ space: 'world', x: frame.x, y: frame.y })
   if (isRefusal(at)) return null
@@ -209,15 +207,13 @@ export function LabelField({ frame, isOnPaper, viewport, done, issue, isGone, ma
       onChange={(event) => setLabel(event.currentTarget.value)}
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
-      onBlur={(event) => keep(event.currentTarget)}
+      onBlur={(event) => end(event.currentTarget, 'Kept')}
       onKeyDown={(event) => {
         event.stopPropagation()
         if (event.nativeEvent.isComposing) return
         if (writingKey(event) !== 'keep') return
         event.preventDefault()
-        if (event.key !== 'Escape' || told === undefined) return keep(event.currentTarget)
-        issue(undefined)
-        done(undefined)
+        end(event.currentTarget, event.key === 'Escape' ? 'Left' : 'Kept')
       }}
     />
   )

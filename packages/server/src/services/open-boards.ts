@@ -147,9 +147,10 @@ export class OpenBoards extends Context.Service<
         at: (board, revision) => Effect.map(read(board, revision), ({ file }) => file),
         catchUp: Effect.fnUntraced(function* (board, held, revision) {
           if (held.revision === revision) return
+          if (revision < held.revision)
+            return yield* Effect.die(new Error(`Board ${board} is behind its copy in memory`))
           yield* log.play(board, held.revision, revision, (step) => {
-            if (!('forward' in step)) throw new Error(`Board ${board} is behind its copy in memory`)
-            held.file.replay(step.forward)
+            if ('forward' in step) held.file.replay(step.forward)
             held.revision = step.at
           })
           held.weight = weightOf(held.file.reader)

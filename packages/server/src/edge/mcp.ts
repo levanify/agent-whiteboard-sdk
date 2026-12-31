@@ -25,6 +25,8 @@ const metaOf = Schema.decodeUnknownOption(Schema.Struct({ _meta: Schema.Json }))
 interface Wrong {
   readonly message: string
   readonly data?: object
+  /** What it asks for is not there, so nothing happens if the product answers it as it is. */
+  readonly isUnknown?: boolean
 }
 const unfit = (what: string, unread: Unread): Wrong => {
   const problems = problemsOf(unread).map(({ path, message }) => ({
@@ -41,12 +43,16 @@ const wrongIn = ({ method, params }: typeof message.Type): Wrong | undefined =>
     ? Result.match(readAs(called, params), {
         onFailure: (unread) => unfit('Invalid tools/call request', unread),
         onSuccess: ({ name }) =>
-          whiteboard.tools.some(({ tool }) => tool.name === name) ? undefined : { message: `Tool ${name} not found` },
+          whiteboard.tools.some(({ tool }) => tool.name === name)
+            ? undefined
+            : { message: `Tool ${name} not found`, isUnknown: true },
       })
     : Result.match(readAs(resource, params), {
         onFailure: (unread) => unfit('Invalid params for resources/read', unread),
         onSuccess: ({ uri }) =>
-          uri === panel.resource.uri ? undefined : { message: `Resource not found: ${uri}`, data: { uri } },
+          uri === panel.resource.uri
+            ? undefined
+            : { message: `Resource not found: ${uri}`, data: { uri }, isUnknown: true },
       })
 
 const { handler, ...route } = mcpRoute(whiteboard, { path: '/mcp', by: () => Entrance })
@@ -57,12 +63,13 @@ export const mcp: Route<Effect.Services<ReturnType<typeof handler>> | Sent> = {
       asked = read(text),
       wrong = Result.isSuccess(asked) ? wrongIn(asked.success) : undefined
     if (wrong === undefined || Result.isFailure(asked)) return yield* handler({ ...ask, text: Effect.succeed(text) })
-    // Without what it asks for it is refused too, unless something about the request is wrong already.
-    const { params } = asked.success,
-      without = JSON.stringify({ ...asked.success, params: Option.getOrElse(metaOf(params), () => ({})) }),
+    // Without what it asks for it is refused too. Something about the request can be wrong before that.
+    const { isUnknown = false, ...said } = wrong,
+      params = Option.getOrElse(metaOf(asked.success.params), () => ({})),
+      without = isUnknown ? text : JSON.stringify({ ...asked.success, params }),
       refused = yield* handler({ ...ask, text: Effect.succeed(without) })
     return refused.status === 200
-      ? Response.json({ jsonrpc: '2.0', id: asked.success.id, error: { code: -32602, ...wrong } })
+      ? Response.json({ jsonrpc: '2.0', id: asked.success.id, error: { code: -32602, ...said } })
       : refused
   }),
 }

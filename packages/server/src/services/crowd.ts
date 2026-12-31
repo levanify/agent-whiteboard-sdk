@@ -1,9 +1,10 @@
 import type { Identity, Principal, Share } from '@agent-access/client'
 import { type AccessFailure, People } from '@agent-access/client/effect'
 import { Database, type DatabaseError } from '@agent-kit/database/effect'
-import { type Member, mustBe } from '@agent-whiteboard/engine'
+import type { Member } from '@agent-whiteboard/engine'
 import { Context, Effect, Layer } from 'effect'
 import { everybody, type OneOfThem, Writer, writerIn } from '../rules/members.ts'
+import { saved } from '../rules/saved.ts'
 import { clock } from './time.ts'
 
 /** As long as an identity is remembered, so that everything about one person changes within a minute. */
@@ -75,7 +76,7 @@ export class Crowd extends Context.Service<
            ORDER BY number DESC LIMIT 1`,
           [board, person],
         )
-        return row === undefined ? null : mustBe(Writer, JSON.parse(row.writer))
+        return row === undefined ? null : saved(Writer, row.writer)
       })
       const askForAll = Effect.fnUntraced(function* (board: string, given: readonly Share[], now: number) {
         const old = given.map(({ principal }) => principal).filter((one) => now - (behind.get(one)?.at ?? 0) >= fresh)

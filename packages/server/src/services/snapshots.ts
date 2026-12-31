@@ -7,11 +7,14 @@ import {
   type FileTooLarge,
   type StorageUnavailable,
 } from '@agent-kit/database/effect'
-import { Context, Effect, Layer } from 'effect'
+import { Cause, Context, Effect, Layer } from 'effect'
 import { cut } from '../rules/parts.ts'
 
 const compress = promisify(zstdCompress),
   decompress = promisify(zstdDecompress)
+/** We packed it ourselves, so what cannot be packed or unpacked is a bug. */
+const packing = (work: () => Promise<Buffer>) =>
+  Effect.orDie(Effect.tryPromise({ try: work, catch: (error) => new Cause.UnknownError(error) }))
 
 export interface Snapshot {
   /** The revision that the board is at. */
@@ -44,7 +47,7 @@ export class Snapshots extends Context.Service<
         files = yield* Files
       return Snapshots.of({
         upload: Effect.fn('Snapshots.upload')(function* (bytes) {
-          const packed = yield* Effect.promise(() => compress(bytes)),
+          const packed = yield* packing(() => compress(bytes)),
             parts = yield* Effect.forEach(cut(packed), (part) => files.upload(part), { concurrency: 1 })
           const save = Effect.fnUntraced(function* (board: string, revision: number) {
             for (const [at, part] of parts.entries()) yield* part.save(`${board}/${revision}/${at}`)
@@ -79,7 +82,7 @@ export class Snapshots extends Context.Service<
             }
             // Otherwise a newer one took its place while this one was read.
             if (parts.length === at.parts) {
-              const bytes = yield* Effect.promise(() => decompress(Buffer.concat(parts)))
+              const bytes = yield* packing(() => decompress(Buffer.concat(parts)))
               return { latest: at.latest, revision: at.revision, bytes: new Uint8Array(bytes) }
             }
           }

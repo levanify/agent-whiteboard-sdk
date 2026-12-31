@@ -11,7 +11,7 @@ import {
 } from '@agent-whiteboard/engine'
 import { Clock, Effect, Schema } from 'effect'
 import { orRefuse } from '../data/refusals.ts'
-import { madeBy } from '../made.ts'
+import { madeBy } from '../rules/made.ts'
 import { Boards } from '../services/boards.ts'
 import { Changes } from '../services/changes.ts'
 import { NewId } from '../services/ids.ts'

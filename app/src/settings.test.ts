@@ -1,4 +1,4 @@
-import { Effect } from 'effect'
+import { Effect, Redacted } from 'effect'
 import { expect, test } from 'vitest'
 import { readSettings } from './settings.ts'
 
@@ -41,4 +41,18 @@ test('a wrong setting is named, each of them at once, and what it says is not re
 test('the address of the database, which can hold a password, is not shown by accident', async () => {
   const { database } = await read({ DATABASE_URL: 'postgres://ann:secret@db/boards' })
   expect(`${database.url}${JSON.stringify(database)}`).not.toContain('secret')
+})
+
+test('a blank beside a number does no harm, and in a folder, an address or a key it stays', async () => {
+  expect(await read({ PORT: ' 80 ', DATABASE_POOL: '5 ' })).toMatchObject({ port: 80, database: { pool: 5 } })
+  const kept = await read({ DATABASE: '/data ', ORIGIN: 'https://boards.example ', SQLITE_FILE: '/old.db ' })
+  expect(kept).toMatchObject({ local: '/data ', origin: 'https://boards.example ' })
+  expect(kept.database).toMatchObject({ url: '/data ', file: '/old.db ' })
+  const { database } = await read({ DATABASE_URL: '/boards ' })
+  expect(Redacted.isRedacted(database.url) ? Redacted.value(database.url) : database.url).toBe('/boards ')
+  expect(await read({ OWNER_KEY: '  ' })).toMatchObject({ isShared: true })
+})
+
+test('a bucket without its keys is a wrong setting', async () => {
+  await expect(read({ S3_BUCKET: 'boards' })).rejects.toMatchObject({ names: ['S3_BUCKET'] })
 })

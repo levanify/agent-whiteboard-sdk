@@ -5,7 +5,7 @@ import { Schema } from 'effect'
 import { afterEach, expect, test } from 'vitest'
 import { crew } from './crew.ts'
 import { opened } from './opened.testing.ts'
-import { fontAt } from './picture.ts'
+import { fontAt } from './rules/font-at.ts'
 
 const origin = 'http://localhost:4400'
 const closing: (() => unknown)[] = []

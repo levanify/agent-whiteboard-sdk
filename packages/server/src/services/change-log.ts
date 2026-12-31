@@ -1,5 +1,5 @@
 import { Database, type DatabaseError } from '@agent-kit/database/effect'
-import { type Change, mustBe } from '@agent-whiteboard/engine'
+import type { Change } from '@agent-whiteboard/engine'
 import { Context, Effect, Layer, Schema } from 'effect'
 import {
   backward,
@@ -13,10 +13,13 @@ import {
   said,
   type Whole,
 } from '../rules/changes.ts'
+import { saved, savedInEach } from '../rules/saved.ts'
 
 const whole = 'c.about, c.forward, c.backward'
 /** So many changes are read at once, and fewer if they are large. One can have 40 MB of pictures. */
 const atOnce = { rows: 200, bytes: 8_000_000 }
+const pasts = Schema.Array(past),
+  saids = Schema.Array(said)
 const asking = Schema.Struct({ asked: Schema.optional(Schema.String) })
 
 /** What plays one change again, or what takes it back. `at` is the revision that this leads to. */
@@ -101,7 +104,7 @@ export class ChangeLog extends Context.Service<
             [board, person, changeId],
           )
           if (row === undefined) return undefined
-          const { asked } = mustBe(asking, JSON.parse(row.about))
+          const { asked } = saved(asking, row.about)
           return { change: changeIn(row), agent: row.connection, asked }
         }),
         since: Effect.fnUntraced(function* (board, revision) {
@@ -109,7 +112,10 @@ export class ChangeLog extends Context.Service<
             'SELECT about FROM changes WHERE board = $1 AND revision > $2 ORDER BY revision',
             [board, revision],
           )
-          return rows.map(({ about }) => mustBe(past, JSON.parse(about)))
+          return savedInEach(
+            pasts,
+            rows.map(({ about }) => about),
+          )
         }),
         history: Effect.fnUntraced(function* (
           board,
@@ -121,7 +127,10 @@ export class ChangeLog extends Context.Service<
              ORDER BY revision DESC LIMIT $5`,
             [board, before, author?.by ?? null, author?.byName ?? null, limit],
           )
-          return rows.map(({ about }) => mustBe(said, JSON.parse(about)))
+          return savedInEach(
+            saids,
+            rows.map(({ about }) => about),
+          )
         }),
         play: Effect.fnUntraced(function* (board, from, to, step) {
           const isForward = to >= from,
@@ -140,10 +149,9 @@ export class ChangeLog extends Context.Service<
             )
             if (rows.length === 0)
               return yield* Effect.die(new Error(`Board ${board} has no changes between revisions ${at} and ${to}`))
-            for (const { revision, step: saved } of rows) {
+            for (const { revision, step: text } of rows) {
               at = isForward ? revision : revision - 1
-              const read: unknown = JSON.parse(saved)
-              step(isForward ? { at, forward: mustBe(forward, read) } : { at, backward: mustBe(backward, read) })
+              step(isForward ? { at, forward: saved(forward, text) } : { at, backward: saved(backward, text) })
             }
           }
         }),

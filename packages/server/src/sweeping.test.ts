@@ -10,7 +10,9 @@ afterEach(() => void vi.restoreAllMocks())
 test('the bucket is cleared up every hour, also after it could not be reached', async () => {
   const logged = vi.spyOn(console, 'error').mockReturnValue()
   let tried = 0
-  const sweep = Effect.suspend(() => (++tried === 2 ? Effect.die(new Error('No answer from storage')) : Effect.succeed(0))),
+  const sweep = Effect.suspend(() =>
+      ++tried === 2 ? Effect.die(new Error('No answer from storage')) : Effect.succeed(0),
+    ),
     never = Effect.die('Only a sweep was asked for'),
     files = Files.of({ sweep, upload: () => never, read: () => never, remove: () => never })
   await Effect.gen(function* () {

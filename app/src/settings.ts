@@ -27,7 +27,11 @@ const readFields = settings({
 export const readSettings = Effect.fn('readSettings')(function* (
   env: Readonly<Record<string, string | undefined>> = process.env,
 ) {
-  const { port, host, shown, local, database, isShared } = yield* readFields(env),
+  const { port, host, shown, local, database, isShared } = yield* readFields({
+      ...env,
+      // A blank beside a number does no harm. In an address or the name of a folder it means something.
+      ...{ PORT: env['PORT']?.trim(), DATABASE_POOL: env['DATABASE_POOL']?.trim() },
+    }),
     place = resolve(local)
   // The package for databases takes any whole number.
   if (database.pool !== undefined && database.pool < 1)
@@ -39,7 +43,11 @@ export const readSettings = Effect.fn('readSettings')(function* (
     ...{ port, host, isShared, local: place },
     origin: Option.getOrElse(shown, () => `http://localhost:${port}`),
     database: { ...database, url: database.url === '' ? place : database.url },
-    bucket: yield* Effect.sync(() => bucketFrom(env)),
+    bucket: yield* Effect.try({
+      try: () => bucketFrom(env),
+      catch: (error) =>
+        new SettingsWrong({ names: ['S3_BUCKET'], message: error instanceof Error ? error.message : 'S3_BUCKET' }),
+    }),
     /** For who the people are: `readPeople` takes its settings itself. */
     env,
   }

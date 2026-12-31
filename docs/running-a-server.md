@@ -32,8 +32,9 @@ Everything is in one Postgres database. It is built in, or on a server of yours:
 | `DATABASE` | Without `DATABASE_URL`: the folder of the database that is built in. `.local/whiteboard.db`, or `/data/whiteboard.db` in Docker |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | A bucket for the contents of boards. Without one, they are in the database too |
 
-The database that is built in is for one server and one team. It needs about 200 MB of memory more
-than a server elsewhere, and over 1 GB for a moment when a board has a hundred megabytes of pictures.
+The database that is built in is for one server and one team. Without boards open, it needs about
+120 MB of memory more than a server elsewhere. It needs about 600 MB for a moment when it is made at the first start,
+and over 1 GB when a board has a hundred megabytes of pictures.
 
 Each change is saved before anybody is told of it, as a small row. The whole board is saved about
 every 50 changes, in the background and one board at a time. With a bucket, that is what goes there. Pictures

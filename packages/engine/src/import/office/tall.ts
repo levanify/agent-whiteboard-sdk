@@ -1,5 +1,5 @@
 import type { FontBook } from '../../drawing/fonts/font-book.ts'
-import { mustBe } from '../../kernel/define/read-as.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { labelLayout } from '../../layout/label.ts'
 import type { Frame } from '../../model/frame.ts'
 import { type Style, style } from '../../model/style.ts'

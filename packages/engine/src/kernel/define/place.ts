@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 import { type Permanent, Place, record } from './ids.ts'
-import { mustBe } from './read-as.ts'
+import { mustBe } from './must-be.ts'
 
 export type { Place }
 export const placeOf = (...ids: readonly [string & Permanent, ...(string & Permanent)[]]): Place =>

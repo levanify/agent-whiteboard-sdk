@@ -3,7 +3,7 @@ import { type FrameGroup, placed } from '../edits/frames/insert-frames.ts'
 import { isRefusal } from '../kernel/define/refusal.ts'
 import { type Box, drawnExtent } from '../layout/presentation.ts'
 import { routes } from '../layout/routes.ts'
-import { vector } from '../layout/vector.ts'
+import { vectorOn } from '../layout/vector.ts'
 import { Board, scene } from '../model/frame.ts'
 
 /** The group alone on a board, with the point that insertFrames places at 0, 0. */
@@ -28,7 +28,7 @@ export function groupPicture(group: FrameGroup, fonts: FontBook, today: string) 
   if (isRefusal(all)) return all
   const { board, box } = all,
     gap = Math.max(box.width, box.height) / 40
-  return vector(
+  return vectorOn(
     board,
     { x: box.x - gap, y: box.y - gap, width: box.width + 2 * gap, height: box.height + 2 * gap },
     fonts,

@@ -14,7 +14,7 @@ import {
   themes,
   vector,
 } from '../../index.ts'
-import { mustBe } from '../../kernel/define/read-as.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { paletteOf } from '../../layout/palette.ts'
 import { contrastOf } from '../../model/contrast.ts'
 import { scene } from '../../model/frame.ts'

@@ -1,5 +1,6 @@
 import { Result } from 'effect'
-import { mustBe, readAs } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { cardHeight } from '../layout/card.ts'
 import { card as cardPart } from './card.ts'

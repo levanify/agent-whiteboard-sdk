@@ -56,7 +56,7 @@ const mostWeight = 11 * 1024 * 1024
  * Slides, a sheet or a document as things of a board. What it cannot carry over it says. It never asks another
  * computer for anything that the file points to, and it runs nothing that is in the file.
  */
-export const readOffice = (
+export const readOfficeBy = (
   bytes: Uint8Array,
   wish: OfficeWish,
   { fonts, picture, next, now }: OfficeHelp & { readonly now: () => number },

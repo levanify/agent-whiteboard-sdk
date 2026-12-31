@@ -1,4 +1,4 @@
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import type { Connector, Patch } from './connector.ts'
 import type { GraphChange } from './flow.ts'
 import { formulaLook } from './formula.ts'

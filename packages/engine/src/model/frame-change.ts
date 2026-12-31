@@ -1,8 +1,9 @@
 import { Result, Schema } from 'effect'
 import { lastingText, listOf, type NonEmpty, record } from '../kernel/define/ids.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { oneBy } from '../kernel/define/one-by.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
-import { ifReads, mustBe, readAs } from '../kernel/define/read-as.ts'
+import { ifReads, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { mostValues, redescribe, revalue, valueOn, valuesAfter } from './about.ts'
 import { applyArrangement, arrangement, arrangementTouches, checkArrangement } from './arrangement.ts'
@@ -604,12 +605,11 @@ export function applyFrame(state: Board, edit: Change): Change {
   }
   if (edit.kind === 'note') {
     const { style: _style, noteOwner: _owner, ...rest } = item
-    const { width, height, style: face, owner } = edit.after
+    const { style: face, owner, ...size } = edit.after
     state.put(
       mustBe(frame, {
         ...rest,
-        width,
-        height,
+        ...size,
         ...(face === null ? {} : { style: face }),
         ...(owner === null ? {} : { noteOwner: owner }),
       }),

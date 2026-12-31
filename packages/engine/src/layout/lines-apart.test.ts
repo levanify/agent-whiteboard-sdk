@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { connector, type Point } from '../model/connector.ts'
 import type { FrameId } from '../model/frame.ts'
 import type { Placed } from './obstacles.ts'

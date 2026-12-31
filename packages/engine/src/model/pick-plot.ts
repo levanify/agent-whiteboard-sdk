@@ -1,7 +1,8 @@
 import { Result, Schema } from 'effect'
 import { exactly } from '../kernel/define/exactly.ts'
 import { isUpTo } from '../kernel/define/formats.ts'
-import { mustBe, readAs } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { shownTable } from './formula/results.ts'
 import {

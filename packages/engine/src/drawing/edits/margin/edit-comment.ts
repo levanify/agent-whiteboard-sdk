@@ -1,7 +1,7 @@
 import { defineEdit } from '../../../kernel/define/edit.ts'
 import { exactly } from '../../../kernel/define/exactly.ts'
 import { CommentId, record, UserText } from '../../../kernel/define/ids.ts'
-import { mustBe } from '../../../kernel/define/read-as.ts'
+import { mustBe } from '../../../kernel/define/must-be.ts'
 import { isRefusal, refuse } from '../../../kernel/define/refusal.ts'
 import { CommentSaid, commentSaid, commentThere, Words } from '../../changing/margin-asks.ts'
 import { commentPlace } from '../../changing/margin-changes.ts'

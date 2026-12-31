@@ -5,7 +5,7 @@ import type { Comment, HasMargin, WritesMargin } from '../../drawing/model/margi
 import { defineEdit, defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { exactly } from '../../kernel/define/exactly.ts'
 import { CommentId, PersonId, record, UserText } from '../../kernel/define/ids.ts'
-import { mustBe } from '../../kernel/define/read-as.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { reactions } from '../../kernel/messages/presence.ts'
 import { emoji, reactionsOn } from '../../model/reaction.ts'

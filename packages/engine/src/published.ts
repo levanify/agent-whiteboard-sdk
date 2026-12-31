@@ -1,20 +1,25 @@
 import type { FontBook } from './drawing/fonts/font-book.ts'
 import type { FrameGroup } from './edits/frames/insert-frames.ts'
 import type { Sheet } from './export/part.ts'
-import { type Exported, pdf as pdfOn } from './export/pdf.ts'
-import { pptx as pptxOn } from './export/pptx.ts'
-import * as office from './import/office.ts'
+import { type Exported, pdfOn } from './export/pdf.ts'
+import { pptxOn } from './export/pptx.ts'
+import {
+  officeContents as contentsBy,
+  type OfficeContents,
+  type OfficeHelp,
+  type OfficeImport,
+  type OfficeWish,
+  readOfficeBy,
+} from './import/office.ts'
 import type { Refusal } from './kernel/define/refusal.ts'
 import { type Content, contentMarks as marksOn } from './layout/content.ts'
 import type { Mark } from './layout/mark.ts'
-import { vector as vectorOn } from './layout/vector.ts'
+import { vectorOn } from './layout/vector.ts'
+import { dayAt } from './model/calendar.ts'
 import { groupPicture as groupPictureOn } from './templates/group-picture.ts'
 
 /** The day it is where this runs. */
-function todayHere(): string {
-  const now = new Date()
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-}
+const todayHere = (): string => dayAt(Date.now())
 
 /** What a frame shows in place of its label, or nothing for an ordinary frame. */
 export const contentMarks = (frame: Content, today = todayHere()): readonly Mark[] | undefined => marksOn(frame, today)
@@ -35,8 +40,7 @@ export const pptx = (slides: readonly Sheet[], title: string, fonts: FontBook): 
   pptxOn(slides, title, { fonts, today: todayHere() })
 
 /** What there is to choose from in a Word, Excel or PowerPoint file. */
-export const officeContents = (bytes: Uint8Array): Promise<office.OfficeContents | Refusal> =>
-  office.officeContents(bytes, Date.now)
+export const officeContents = (bytes: Uint8Array): Promise<OfficeContents | Refusal> => contentsBy(bytes, Date.now)
 
 /**
  * Slides, a sheet or a document as things of a board. What it cannot carry over it says. It never asks another
@@ -44,6 +48,6 @@ export const officeContents = (bytes: Uint8Array): Promise<office.OfficeContents
  */
 export const readOffice = (
   bytes: Uint8Array,
-  wish: office.OfficeWish,
-  { fonts, picture, next }: office.OfficeHelp,
-): Promise<office.OfficeImport | Refusal> => office.readOffice(bytes, wish, { fonts, picture, next, now: Date.now })
+  wish: OfficeWish,
+  { fonts, picture, next }: OfficeHelp,
+): Promise<OfficeImport | Refusal> => readOfficeBy(bytes, wish, { fonts, picture, next, now: Date.now })

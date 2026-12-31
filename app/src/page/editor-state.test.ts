@@ -214,6 +214,17 @@ test('the menu is for what is under the pointer, and leaves a larger choice as i
   expect([editor.handle().chosen(), count(editor, '.ao-board-menu')]).toEqual([[], before + 1])
   editor.close()
 })
+test('a comment from the menu gets a pin where the menu was opened, and one from the keys gets none', async () => {
+  const editor = await shownEditor()
+  const pin = () => editor.under.all('.ao-board-pin').filter((one) => one.getAttribute('data-draft') === 'yes').length
+  editor.fire('contextmenu', editor.canvas(), { clientX: 300, clientY: 200 })
+  const here = editor.under.all('button').find((one) => textOf(one).startsWith('Comment here'))
+  editor.fire('click', here ?? expect.fail('The menu has no comment'))
+  expect([tab(editor), pin()]).toEqual(['Comments', 1])
+  editor.press('c')
+  expect(pin()).toBe(0)
+  editor.close()
+})
 test('a double click on the board adds a note there, and one on a frame writes on it', async () => {
   const editor = await shownEditor()
   editor.fire('pointerdown', editor.canvas(), { clientX: 5, clientY: 5 })

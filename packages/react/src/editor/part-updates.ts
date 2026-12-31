@@ -18,8 +18,8 @@ export interface PartMessages {
   /** The key for the outline opens it, and closes it again. */
   readonly OutlineAsked: object
   readonly ThemesAsked: { readonly was: Chosen }
-  /** Somebody wants to comment, from the menu at the place `at`. */
-  readonly CommentAsked: { readonly at: Remark | undefined }
+  /** Somebody wants to comment, with the menu at the place `at`. The menu is closed by then. */
+  readonly CommentAsked: { readonly at: Remark | undefined; readonly byMenu: boolean }
   /** Somebody opened a discussion that is on the board. */
   readonly CommentsShown: object
   /** The comment is on the board, so the next one goes elsewhere. */
@@ -61,8 +61,8 @@ export const partUpdates: Updates<Model, Command, PartMessages> = {
     const [next, commands] = choosing(model, nothing, was)
     return [{ ...next, panel: true, tab: 'properties' }, [...commands, { _tag: 'Focus', on: '.ao-themes button' }]]
   },
-  CommentAsked: (model, { at }) => [
-    { ...model, panel: true, tab: 'comments', remark: model.menu === undefined ? undefined : (at ?? model.remark) },
+  CommentAsked: (model, { at, byMenu }) => [
+    { ...model, panel: true, tab: 'comments', remark: byMenu ? (at ?? model.remark) : undefined },
     [{ _tag: 'Focus', on: '.ao-panel .ao-writing textarea' }],
   ],
   CommentsShown: (model) => [{ ...model, panel: true, tab: 'comments' }, []],

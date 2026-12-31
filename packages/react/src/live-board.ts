@@ -20,8 +20,19 @@ import {
   type StoredEdit,
   type Waiting,
 } from '@agent-whiteboard/engine'
-import type { Schema } from 'effect'
-import { isChange, type Me, mentionedIn, opened, refused, saved, seenIds, signedIn } from './answers.ts'
+import {
+  get,
+  isChange,
+  type Me,
+  mentionedIn,
+  noConnection,
+  notThere,
+  opened,
+  refused,
+  saved,
+  seenIds,
+  signedIn,
+} from './answers.ts'
 import { addToCopy, forgetCopies, keepCopy, readCopy } from './board-copies.ts'
 import { type Keep, keptInBrowser } from './browser-rows.ts'
 import { wordsWritten } from './cells-lost.ts'
@@ -39,20 +50,6 @@ const pause = (milliseconds: number) => new Promise<void>((done) => setTimeout(d
 
 const notesIn = (left: Start['left']) =>
   left.flatMap((one) => (one.kind === 'note' ? [{ ...one, note: one.note ?? undefined }] : []))
-class NoConnection extends Error {}
-class NotThere extends Error {}
-async function get<T extends Schema.Codec<unknown, unknown>>(address: string, shape: T): Promise<T['Type']> {
-  const response = await fetch(address).catch(() => undefined)
-  // What stands before a server that is down answers for it.
-  if (response === undefined || (response.status > 501 && response.status < 505))
-    throw new NoConnection(phrase('There is no connection to the server, and this browser has no copy of this board'))
-  const body: unknown = await response.json().catch(() => undefined)
-  if (response.ok) return mustBe(shape, body)
-  const refusal = ifReads(refused, body),
-    message = refusal === undefined ? phrase('The board could not be opened') : reasonOf(refusal)
-  throw response.status === 404 || response.status === 403 ? new NotThere(message) : new Error(message)
-}
-
 function fileOf({ snapshot, revision }: typeof opened.Type): LocalCopy<BoardReader, Board> {
   try {
     return new LocalCopy(boardType, new TextEncoder().encode(snapshot), revision)
@@ -186,9 +183,10 @@ export class LiveBoard implements FileHost<BoardReader> {
     const [me, board, copy] = await Promise.all([get(`${server}/api/me`, signedIn), get(address, opened)]).then(
       ([{ person }, board]) => [person, board, undefined] as const,
       async (error: unknown) => {
-        const copy = error instanceof NoConnection ? await readCopy(keep, address) : undefined
+        const cause = error instanceof Error ? error.cause : undefined
+        const copy = cause === noConnection ? await readCopy(keep, address) : undefined
         if (copy !== undefined) return [copy.person, copy, copy] as const
-        if (error instanceof NotThere) await forgetCopies(keep, (one) => one.address === address)
+        if (cause === notThere) await forgetCopies(keep, (one) => one.address === address)
         throw new Error([error instanceof Error ? error.message : String(error), ...news].join('. '))
       },
     )

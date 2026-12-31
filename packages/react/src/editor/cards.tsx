@@ -1,4 +1,4 @@
-import { type BoardReader, isRefusal, kanbanGrid, kanbanOf, type Viewport } from '@agent-whiteboard/engine'
+import { type BoardReader, type Frame, isRefusal, kanbanGrid, kanbanOf, type Viewport } from '@agent-whiteboard/engine'
 import type { ReactNode } from 'react'
 import { phrase } from '../language/phrase.ts'
 import { CellField } from './cell-field.tsx'
@@ -17,7 +17,8 @@ interface Chosen extends Controls {
 export function CardEditor({ frame, reader, can, send }: Chosen): ReactNode {
   const { id, card } = frame
   if (card === undefined || !can('setCard')) return null
-  const parent = reader.frames.get(frame.parent as never),
+  const frames: ReadonlyMap<string, Frame> = reader.frames,
+    parent = frames.get(frame.parent ?? ''),
     kanban = parent?.kanban === 'column' ? kanbanOf(reader, parent.id) : undefined
   const set = (part: Omit<Extract<Command, { edit: 'setCard' }>, 'edit' | 'id'>) =>
     send([{ edit: 'setCard', id, ...part }], 'Change card')

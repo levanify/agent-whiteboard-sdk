@@ -75,6 +75,7 @@ jobs:
     name: Container image
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env: { COMPOSE_PROJECT_NAME: whiteboard }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,5 +84,16 @@ jobs:
       - run: docker compose up --build --detach --wait
       - run: curl --fail --silent http://localhost:4400/healthz
       - run: curl --fail --silent http://localhost:4400/ | grep -q "Agent Whiteboard"
+      # The same image on a Postgres server, filled from the SQLite file of an earlier version.
+      - run: |
+          docker compose stop
+          docker compose run --rm --no-deps --volume "$PWD/packages/server/fixtures:/old:ro" --entrypoint cp server /old/boards-0.6.0.db /data/old.db
+          docker run --detach --name postgres --env POSTGRES_PASSWORD=test --network whiteboard_default --health-cmd "pg_isready -U postgres -h 127.0.0.1" --health-interval 1s postgres:18
+          until [ "$(docker inspect --format '{{.State.Health.Status}}' postgres)" = healthy ]; do sleep 1; done
+          { echo "DATABASE_URL=postgres://postgres:test@postgres/postgres"; echo "SQLITE_FILE=/data/old.db"; } >> .env
+          docker compose up --detach --wait
+          curl --fail --silent http://localhost:4400/healthz
+          docker compose logs | grep "Moved .* rows from /data/old.db"
+          docker exec postgres psql -U postgres -tAc "SELECT title FROM boards" | grep "From 0.6"
       - if: failure()
         run: docker compose logs

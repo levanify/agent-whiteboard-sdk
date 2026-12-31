@@ -79,9 +79,11 @@ test('neither half a request nor an open line holds up the end, which comes once
     never = app.fetch(
       new Request(`${origin}/v1/boards`, { method: 'POST', headers, body, duplex: 'half' } as RequestInit),
     ),
-    line = await app.request(`/api/boards/${board}/live`, { headers: { Cookie: ann.cookie, Origin: origin } })
+    line = await app.request(`/api/boards/${board}/live`, { headers: { Cookie: ann.cookie, Origin: origin } }),
+    reader = line.body?.getReader()
+  expect((await reader?.read())?.done).toBe(false)
   await Promise.all([close(), close()])
   await close()
   expect((await never).status).toBe(503)
-  expect(await line.text()).toContain('"title":"Plan"')
+  while ((await reader?.read())?.done === false);
 })

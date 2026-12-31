@@ -59,15 +59,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.2.3
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
-      '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@5.0.5)
       effect:
         specifier: 4.2.3
         version: 4.2.3
-      hono:
-        specifier: 5.0.5
-        version: 5.0.5
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
@@ -81,6 +75,9 @@ importers:
       '@babel/core':
         specifier: 8.1.8
         version: 8.1.8
+      '@hono/node-server':
+        specifier: ^2.1.13
+        version: 2.1.13(hono@5.0.5)
       '@rolldown/plugin-babel':
         specifier: 0.3.2
         version: 0.3.2(@babel/core@8.1.8)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
@@ -90,6 +87,9 @@ importers:
       babel-plugin-react-compiler:
         specifier: 1.0.0
         version: 1.0.0
+      hono:
+        specifier: 5.0.5
+        version: 5.0.5
       playwright:
         specifier: 1.66.1
         version: 1.66.1
@@ -148,12 +148,6 @@ importers:
       '@effect/platform-node':
         specifier: 4.2.3
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
-      '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@5.0.5)
-      '@modelcontextprotocol/server':
-        specifier: 2.6.0
-        version: 2.6.0
       '@napi-rs/canvas':
         specifier: 1.2.1
         version: 1.2.1
@@ -163,12 +157,6 @@ importers:
       harfbuzzjs:
         specifier: 1.6.4
         version: 1.6.4
-      hono:
-        specifier: 5.0.5
-        version: 5.0.5
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       '@modelcontextprotocol/client':
         specifier: 2.6.0
@@ -590,10 +578,6 @@ packages:
 
   '@modelcontextprotocol/core@2.6.0':
     resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
-    engines: {node: '>=20'}
-
-  '@modelcontextprotocol/server@2.6.0':
-    resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
     engines: {node: '>=20'}
 
   '@napi-rs/canvas-android-arm64@1.2.1':
@@ -1928,12 +1912,6 @@ snapshots:
 
   '@modelcontextprotocol/core@2.6.0':
     dependencies:
-      zod: 4.6.7
-
-  '@modelcontextprotocol/server@2.6.0':
-    dependencies:
-      '@modelcontextprotocol/core': 2.6.0
-      '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
   '@napi-rs/canvas-android-arm64@1.2.1':

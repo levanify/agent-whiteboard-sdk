@@ -34,7 +34,7 @@ export function stoppable() {
       ...db,
       transaction: (work, options) =>
         Effect.gen(function* () {
-          if (yield* IsUpload) return yield* db.transaction(work, options)
+          if ((yield* IsUpload) || (yield* db.isInside)) return yield* db.transaction(work, options)
           yield* reached('before')
           const inside = Effect.tap(work, () => reached('commit')),
             done = yield* db.transaction(Effect.provideService(inside, Writes, { count: 0 }), options)

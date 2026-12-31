@@ -1,9 +1,10 @@
 import { boardFileEnd } from '@agent-whiteboard/engine'
 import { ChooseFiles, phrase, pictureKinds } from '@agent-whiteboard/react'
 import { type ReactNode, useState, useSyncExternalStore } from 'react'
+import { wishFrom } from './import-wish.ts'
 import type { Choice, ImportWork, Wish } from './import-work.ts'
 import { LeftOut } from './left-out.tsx'
-import { mostPages, pageNumbers } from './page-numbers.ts'
+import { mostPages } from './page-numbers.ts'
 import { Dialog, Form, Wrong } from './parts.tsx'
 
 const kinds = `.pdf,.pptx,.xlsx,.docx,.excalidraw,.json,.csv,.tsv,.txt,${boardFileEnd},${pictureKinds}`
@@ -74,20 +75,10 @@ interface Asking {
 }
 function Choose({ choice, isBusy, bring }: Asking): ReactNode {
   const [wrong, setWrong] = useState<string>()
-  const wishFrom = (fields: FormData): Wish | string => {
-    if (choice.kind === 'xlsx') return { sheet: String(fields.get('sheet')), range: String(fields.get('range')) }
-    if (choice.kind === 'pptx') {
-      const slides = fields.getAll('slide').map(Number)
-      return slides.length === 0 ? phrase('Choose at least one slide') : { slides }
-    }
-    const pages = pageNumbers(String(fields.get('pages')), choice.count)
-    if (pages === undefined) return phrase('Write pages from 1 to {count}, such as 1-3, 5', { count: choice.count })
-    return { pages }
-  }
   return (
     <Form
       onSend={(fields) => {
-        const wish = wishFrom(fields)
+        const wish = wishFrom(choice, fields)
         setWrong(typeof wish === 'string' ? wish : undefined)
         if (typeof wish !== 'string') bring(wish)
       }}

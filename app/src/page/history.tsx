@@ -1,13 +1,13 @@
 import type { FontBook } from '@agent-whiteboard/engine'
-import { BoardEditor, Press, phrase } from '@agent-whiteboard/react'
+import { BoardEditor, Press, phrase, useModel } from '@agent-whiteboard/react'
 import { type ReactNode, useState } from 'react'
+import { begin, everyone, type Message, queryOf, update } from './history-model.ts'
 import { openDialog, useAction, Wrong, when } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
-import { ask, type Changed, changed, history, type Moment, made, nothing, versions } from './server.ts'
+import { ask, type Changed, changed, history, made, nothing, versions } from './server.ts'
 import { Timeline } from './timeline.tsx'
 import { Versions, type Wanted } from './versions.ts'
 
-const everyone = ''
 /** The board as it was at any moment, who changed it, and what is different between two moments. */
 export function History({
   board,
@@ -32,11 +32,8 @@ export function History({
   const path = `/api/boards/${board}`
   const [past] = useState(() => new Versions(path, title, latest)),
     [about] = useState(() => new Resource(() => ask('GET', `${path}/versions`, versions)))
-  const [author, setAuthor] = useState(everyone),
-    [wanted, setWanted] = useState<Wanted>({ at: latest })
   const [pages, setPages] = useState(() => new Resource(() => ask('GET', `${path}/history`, history)))
-  const [older, setOlder] = useState<readonly Moment[]>([]),
-    [isEnd, setEnd] = useState(false)
+  const [{ author, wanted, older, isEnd, turn }, change] = useModel(() => begin(latest), update)
   const { value: seen, error } = useResource(past.seen),
     { value: known } = useResource(about),
     { value: first, error: noList } = useResource(pages)
@@ -60,26 +57,14 @@ export function History({
             : when(at))
     )
   }
-  const show = (next: Wanted) => {
-    setWanted(next)
-    void past.show(next)
+  const query = (who: string, before?: number): string =>
+    `${path}/history?${queryOf(who === everyone ? undefined : known?.authors[Number(who)], before)}`
+  const dispatch = (message: Message) => {
+    for (const command of change(message))
+      if (command._tag === 'Show') void past.show(command.wanted)
+      else setPages(new Resource(() => ask('GET', query(command.author), history)))
   }
-  const query = (who: string, before?: number): string => {
-    const asked = new URLSearchParams()
-    const one = known?.authors[Number(who)]
-    if (who !== everyone && one !== undefined) {
-      asked.set('by', one.by)
-      asked.set('byName', one.byName)
-    }
-    if (before !== undefined) asked.set('before', String(before))
-    return `${path}/history?${asked}`
-  }
-  const filter = (who: string) => {
-    setAuthor(who)
-    setOlder([])
-    setEnd(false)
-    setPages(new Resource(() => ask('GET', query(who), history)))
-  }
+  const show = (next: Wanted) => dispatch({ _tag: 'Wished', wanted: next })
   const keepName = (name: string) => {
     if (name === (names.get(wanted.at) ?? '')) return
     void action.run(async () => {
@@ -231,7 +216,11 @@ export function History({
           ) : null}
           <label className="ao-panel-part ao-field">
             {phrase('Changes by')}
-            <select className="ao-input" value={author} onChange={(event) => filter(event.currentTarget.value)}>
+            <select
+              className="ao-input"
+              value={author}
+              onChange={(event) => dispatch({ _tag: 'AuthorPicked', author: event.currentTarget.value })}
+            >
               <option value={everyone}>{phrase('Everyone')}</option>
               {known?.authors.map(({ byName, isAgent, changes }, index) => (
                 <option key={index} value={index}>
@@ -251,7 +240,7 @@ export function History({
               names={names}
               at={wanted.at}
               other={wanted.with}
-              choose={(at) => show({ at, with: wanted.with === at ? undefined : wanted.with })}
+              choose={(at) => dispatch({ _tag: 'MomentChosen', at })}
             />
             {last === undefined || last.revision === 1 || isEnd ? (
               <Press
@@ -266,8 +255,7 @@ export function History({
                 onPress={() =>
                   void action.run(async () => {
                     const more = await ask('GET', query(author, last.revision), history)
-                    setOlder([...older, ...more.changes])
-                    setEnd(more.changes.length === 0)
+                    dispatch({ _tag: 'OlderCame', turn, moments: more.changes })
                   })
                 }
               />

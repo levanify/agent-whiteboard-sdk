@@ -1,6 +1,7 @@
 import type { Frame } from '@agent-whiteboard/engine'
-import { Press, perLanguage, phrase } from '@agent-whiteboard/react'
-import { type ReactNode, useState } from 'react'
+import { Press, perLanguage, phrase, useModel } from '@agent-whiteboard/react'
+import type { ReactNode } from 'react'
+import { begin, type Exported, type Format, idsOf, update } from './export-model.ts'
 import { save, type Taken, takeFile, takePicture } from './files.ts'
 import { LeftOut } from './left-out.tsx'
 import { Dialog, useAction, Wrong } from './parts.tsx'
@@ -16,11 +17,8 @@ const formats = perLanguage(
       csv: phrase('Table as CSV'),
       texts: phrase('All texts as CSV'),
       board: phrase('Board file'),
-    }) as const,
+    }) satisfies Record<Format, string>,
 )
-type Format = keyof typeof formats
-const isFormat = (said: string): said is Format => said in formats
-const formatOf = (said: string): Format => (isFormat(said) ? said : 'png')
 const kindOf = ({ artwork, matrix }: Frame): string =>
   artwork?.kind === 'ink'
     ? phrase('Drawing')
@@ -51,23 +49,18 @@ export function ExportDialog({
   readonly chosen: readonly string[]
   readonly close: () => void
 }): ReactNode {
-  const [format, setFormat] = useState<Format>('png')
-  const [what, setWhat] = useState<'all' | 'selected' | 'some'>(chosen.length > 0 ? 'selected' : 'all')
-  const [some, setSome] = useState<readonly string[]>([])
-  const [scale, setScale] = useState(2)
-  const [isClear, setClear] = useState(false)
-  const [pages, setPages] = useState<'one' | 'frames'>('one')
-  const [done, setDone] = useState<{ readonly says: string; readonly leftOut: readonly string[] }>()
+  const [model, change] = useModel(() => begin(chosen), update)
+  const { format, what, some, scale, isClear, pages, done } = model
   const action = useAction()
-  const ids = what === 'all' ? undefined : what === 'selected' ? chosen : some,
+  const ids = idsOf(model, chosen),
     isReady = !action.busy && ids?.length !== 0
   const take = (): Promise<Taken> =>
     format === 'png' || format === 'jpeg'
       ? takePicture(board, ids, format, scale, isClear)
       : takeFile(board, { format, ids, pages, clear: isClear })
-  const run = (work: () => Promise<{ readonly says: string; readonly leftOut: readonly string[] }>) => {
-    setDone(undefined)
-    void action.run(async () => setDone(await work()))
+  const run = (work: () => Promise<Exported>) => {
+    change({ _tag: 'Began' })
+    void action.run(async () => change({ _tag: 'Ended', done: await work() }))
   }
   return (
     <Dialog title={phrase('Export')} close={close}>
@@ -77,9 +70,7 @@ export function ExportDialog({
           <select
             className="ao-input"
             value={what}
-            onChange={({ currentTarget: { value } }) =>
-              setWhat(value === 'some' || value === 'selected' ? value : 'all')
-            }
+            onChange={({ currentTarget: { value } }) => change({ _tag: 'WhatPicked', said: value })}
           >
             <option value="all">{phrase('The whole board')}</option>
             {chosen.length > 0 ? <option value="selected">{phrase('What is selected')}</option> : null}
@@ -96,7 +87,7 @@ export function ExportDialog({
                   type="checkbox"
                   checked={some.includes(frame.id)}
                   onChange={({ currentTarget: { checked } }) =>
-                    setSome(checked ? [...some, frame.id] : some.filter((id) => id !== frame.id))
+                    change({ _tag: 'FrameTurned', id: frame.id, isOn: checked })
                   }
                 />
                 <span>{nameOf(frame, place)}</span>
@@ -109,7 +100,7 @@ export function ExportDialog({
           <select
             className="ao-input"
             value={format}
-            onChange={({ currentTarget: { value } }) => setFormat(formatOf(value))}
+            onChange={({ currentTarget: { value } }) => change({ _tag: 'FormatPicked', said: value })}
           >
             {Object.entries(formats).map(([format, name]) => (
               <option key={format} value={format}>
@@ -124,7 +115,7 @@ export function ExportDialog({
             <select
               className="ao-input"
               value={scale}
-              onChange={({ currentTarget: { value } }) => setScale(Number(value))}
+              onChange={({ currentTarget: { value } }) => change({ _tag: 'ScalePicked', scale: Number(value) })}
             >
               {[1, 2, 3, 4].map((times) => (
                 <option key={times} value={times}>
@@ -136,7 +127,11 @@ export function ExportDialog({
         ) : null}
         {format === 'png' || format === 'svg' ? (
           <label className="aw-row">
-            <input type="checkbox" checked={isClear} onChange={({ currentTarget: { checked } }) => setClear(checked)} />
+            <input
+              type="checkbox"
+              checked={isClear}
+              onChange={({ currentTarget: { checked } }) => change({ _tag: 'ClearTurned', isClear: checked })}
+            />
             {phrase('Transparent background')}
           </label>
         ) : null}
@@ -146,7 +141,7 @@ export function ExportDialog({
             <select
               className="ao-input"
               value={pages}
-              onChange={({ currentTarget: { value } }) => setPages(value === 'frames' ? 'frames' : 'one')}
+              onChange={({ currentTarget: { value } }) => change({ _tag: 'PagesPicked', said: value })}
             >
               <option value="one">{phrase('All on one')}</option>
               <option value="frames">{phrase('One for each outer frame')}</option>

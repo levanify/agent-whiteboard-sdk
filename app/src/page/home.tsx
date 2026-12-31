@@ -1,16 +1,17 @@
 import { atLeast } from '@agent-whiteboard/engine'
-import { IconPress, lateInWords, Press, perLanguage, phrase } from '@agent-whiteboard/react'
-import { type ReactNode, useState, useSyncExternalStore } from 'react'
+import { IconPress, lateInWords, Press, perLanguage, phrase, useModel } from '@agent-whiteboard/react'
+import { type ReactNode, useSyncExternalStore } from 'react'
 import { AgentKeys } from './agent-keys.tsx'
 import { BoardCard } from './board-card.tsx'
-import { Folders, type Shelf } from './folders.tsx'
+import { Folders } from './folders.tsx'
+import { begin, isLooking, type Message, type Order, shownOf, update } from './home-model.ts'
 import { LanguageChoice } from './language.tsx'
 import { LateNews } from './late-changes.ts'
 import { fileOn, myBoards } from './my-boards.ts'
 import { OpenBoardFile } from './open-board-file.tsx'
 import { Form, useAction, Wrong } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
-import { ask, type Boards, found, type Listed, type Me, made, nothing, type Person } from './server.ts'
+import { ask, type Boards, found, type Me, made, nothing, type Person } from './server.ts'
 import { SignOut } from './sign-out.tsx'
 import { ThemeChoice } from './theme.tsx'
 import { Trash } from './trash.tsx'
@@ -38,15 +39,12 @@ function lookFor(text: string): void {
 const orders = perLanguage(
   () =>
     ({
-      updated: { says: phrase('Last changed'), before: (a: Listed, b: Listed) => b.updated.localeCompare(a.updated) },
-      created: { says: phrase('Newest'), before: (a: Listed, b: Listed) => b.created.localeCompare(a.created) },
-      title: {
-        says: phrase('Name'),
-        before: (a: Listed, b: Listed) => a.title.localeCompare(b.title, undefined, { numeric: true }),
-      },
-    }) as const,
+      updated: phrase('Last changed'),
+      created: phrase('Newest'),
+      title: phrase('Name'),
+    }) satisfies Record<Order, string>,
 )
-type Order = keyof typeof orders
+const isOrder = (said: string): said is Order => said in orders
 
 export const openBoard = (id: string): void => {
   location.hash = id
@@ -61,35 +59,30 @@ export function Home({
   const { value, error } = useResource(boards)
   const search = useResource(onBoards).value
   const late = useSyncExternalStore(lateChanges.subscribe, lateChanges.read)
-  const [text, setText] = useState(''),
-    [shelf, setShelf] = useState<Shelf>('all'),
-    [order, setOrder] = useState<Order>('updated'),
-    [isKeys, showKeys] = useState(false),
-    [organization, setOrganization] = useState(organizations[0]?.id),
-    [thrown, setThrown] = useState<Listed>()
+  const [model, change] = useModel(() => begin(organizations[0]?.id), update)
+  const { text, shelf, order, showsKeys, organization, thrown } = model
   const action = useAction()
-  const change = (method: string, path: string, body?: unknown) =>
+  const send = (method: string, path: string, body?: unknown) =>
     action.run(async () => {
       await ask(method, path, nothing, body)
       await boards.refresh()
     })
+  const dispatch = (message: Message) => {
+    for (const command of change(message))
+      if (command._tag === 'LookFor') lookFor(command.text)
+      else if (command._tag === 'Throw') void send('DELETE', `/api/boards/${command.id}`)
+      else void send('POST', `/api/boards/${command.id}/bring-back`)
+  }
   const openNew = async (id: string) => {
     await fileOn(shelf, id)
     openBoard(id)
   }
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean)
-  const isLooking = words.length > 0,
+  const looks = isLooking(model),
     isFound = search?.text === text.trim(),
     hits = new Map(isFound ? search.hits.map((hit) => [hit.id, hit.found]) : [])
   const all = value?.boards ?? []
-  const shown = all
-    .filter((board) =>
-      isLooking
-        ? hits.has(board.id) || words.every((word) => board.title.toLowerCase().includes(word))
-        : shelf === 'all' || (shelf === 'starred' ? board.starred : board.folder === shelf),
-    )
-    .toSorted(orders[order].before)
-  const none = isLooking
+  const shown = shownOf(all, model, hits)
+  const none = looks
     ? isFound
       ? phrase('No board has these words')
       : phrase('Looking on the boards')
@@ -109,7 +102,7 @@ export function Home({
         <span className="ao-spread" />
         <LanguageChoice />
         <ThemeChoice />
-        <Press icon="robot" says={phrase('Agents')} onPress={() => showKeys(true)} />
+        <Press icon="robot" says={phrase('Agents')} onPress={() => dispatch({ _tag: 'KeysTurned', shows: true })} />
         <span className="ao-quiet">{me.name}</span>
         <SignOut me={me} titleOf={titleOf} />
       </header>
@@ -131,12 +124,9 @@ export function Home({
             <Press
               says={phrase('Bring back')}
               whole={phrase('Bring back {title}', { title: thrown.title })}
-              onPress={() => {
-                setThrown(undefined)
-                void change('POST', `/api/boards/${thrown.id}/bring-back`)
-              }}
+              onPress={() => dispatch({ _tag: 'BroughtBack' })}
             />
-            <IconPress icon="close" says={phrase('Dismiss')} onPress={() => setThrown(undefined)} />
+            <IconPress icon="close" says={phrase('Dismiss')} onPress={() => dispatch({ _tag: 'ThrownDismissed' })} />
           </p>
         )}
       </div>
@@ -161,7 +151,7 @@ export function Home({
               className="ao-input"
               aria-label={phrase('Organization of the new board')}
               value={organization}
-              onChange={(event) => setOrganization(event.currentTarget.value)}
+              onChange={(event) => dispatch({ _tag: 'OrganizationPicked', organization: event.currentTarget.value })}
             >
               {organizations.map(({ id, name }) => (
                 <option key={id} value={id}>
@@ -184,10 +174,7 @@ export function Home({
           placeholder={phrase('Search names and what is written on the boards')}
           maxLength={200}
           value={text}
-          onChange={(event) => {
-            setText(event.currentTarget.value)
-            lookFor(event.currentTarget.value.trim())
-          }}
+          onChange={(event) => dispatch({ _tag: 'Searched', text: event.currentTarget.value })}
         />
         <select
           className="ao-input"
@@ -195,24 +182,29 @@ export function Home({
           value={order}
           onChange={(event) => {
             const next = event.currentTarget.value
-            if (next in orders) setOrder(next as Order)
+            if (isOrder(next)) dispatch({ _tag: 'OrderPicked', order: next })
           }}
         >
-          {Object.entries(orders).map(([key, { says }]) => (
+          {Object.entries(orders).map(([key, says]) => (
             <option key={key} value={key}>
               {says}
             </option>
           ))}
         </select>
       </div>
-      {isLooking || value === undefined ? null : (
-        <Folders folders={value.folders} shelf={shelf} choose={setShelf} change={change} />
+      {looks || value === undefined ? null : (
+        <Folders
+          folders={value.folders}
+          shelf={shelf}
+          choose={(shelf) => dispatch({ _tag: 'ShelfChosen', shelf })}
+          change={send}
+        />
       )}
       <Wrong error={action.error ?? error} />
       <p className="ao-unseen" role="status">
         {value === undefined
           ? ''
-          : isLooking && !isFound
+          : looks && !isFound
             ? none
             : phrase('{count} board|{count} boards', { count: shown.length })}
       </p>
@@ -225,19 +217,16 @@ export function Home({
               folders={value.folders}
               found={hits.get(board.id)}
               canRename={atLeast(board.role, 'editor')}
-              change={change}
-              throwAway={() => {
-                setThrown(board)
-                void change('DELETE', `/api/boards/${board.id}`)
-              }}
+              change={send}
+              throwAway={() => dispatch({ _tag: 'ThrownAway', board })}
             />
           ))}
         </ul>
       ) : (
         <p className="ao-empty">{none}</p>
       )}
-      {value === undefined || value.deleted.length === 0 ? null : <Trash boards={value.deleted} change={change} />}
-      {isKeys ? <AgentKeys close={() => showKeys(false)} /> : null}
+      {value === undefined || value.deleted.length === 0 ? null : <Trash boards={value.deleted} change={send} />}
+      {showsKeys ? <AgentKeys close={() => dispatch({ _tag: 'KeysTurned', shows: false })} /> : null}
     </main>
   )
 }

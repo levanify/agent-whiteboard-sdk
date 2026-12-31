@@ -1,9 +1,9 @@
 import { board as boardType, isRefusal, mostPrivateNotes } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
-import { type Boards, mostFrames } from './boards.ts'
 import { agentFor, crew } from './crew.ts'
-import { Meetings } from './meetings.ts'
+import type { OldBoards } from './old-core.ts'
 import { openedBoards } from './opened.testing.ts'
+import { mostFrames } from './services/changes.ts'
 
 const closing: (() => unknown)[] = []
 afterEach(async () => {
@@ -12,8 +12,7 @@ afterEach(async () => {
 /** A board and a round on it, without a page in between. */
 async function round(mostWeight?: number) {
   const staff = crew('http://localhost:4400'),
-    { db, boards, ann, id, close } = await openedBoards(staff, { name: 'Ann Lee', most: mostWeight }),
-    meetings = new Meetings(db, boards),
+    { db, boards, meetings, ann, id, close } = await openedBoards(staff, { name: 'Ann Lee', most: mostWeight }),
     heard: string[] = []
   closing.push(close)
   boards.listen((_board, event) => heard.push(event.kind))
@@ -30,7 +29,7 @@ async function round(mostWeight?: number) {
   const drafts = async () => (await db.all('SELECT 1 FROM drafts')).length
   return { db, boards, meetings, ann, id, name, fill, drafts, heard }
 }
-const framesOn = async (boards: Boards, id: string) => (await boards.read(id)).reader.frames.size
+const framesOn = async (boards: OldBoards, id: string) => (await boards.read(id)).reader.frames.size
 
 test('as many private notes as a board can have are revealed as one change', async () => {
   const { boards, meetings, ann, id, name, fill, drafts } = await round()
@@ -82,7 +81,7 @@ test('if saving fails half way, the notes stay private and the board stays as it
     await sql.run("CREATE FUNCTION no() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'disk'; END $$")
     await sql.run('CREATE TRIGGER no BEFORE DELETE ON rounds FOR EACH ROW EXECUTE FUNCTION no()')
   })
-  await expect(meetings.notes.reveal(ann, id, name)).rejects.toThrow('disk')
+  await expect(meetings.notes.reveal(ann, id, name)).rejects.toThrow('refused it [P0001] in: DELETE FROM rounds')
   expect([
     await framesOn(boards, id),
     (await boards.read(id)).revision,

@@ -11,15 +11,17 @@ import {
   readTable,
   refuse,
 } from '@agent-whiteboard/engine'
-import { type Boards, mostFrames, type Place } from './boards.ts'
 import type { Looks } from './looks.ts'
 import { madeBy } from './made.ts'
+import type { OldBoards } from './old-core.ts'
 import { type Actor, mayOnlyRead } from './rules/people.ts'
 import { newId } from './rules/tokens.ts'
+import type { Place } from './services/boards.ts'
+import { mostFrames } from './services/changes.ts'
 
 /** Makes a new board from the text of a board file. Nobody but this person can open it. */
 export async function openBoardFile(
-  boards: Boards,
+  boards: OldBoards,
   actor: Actor,
   text: string,
   { title, ...place }: Place & { readonly title?: string | undefined } = {},
@@ -54,7 +56,7 @@ const saysOf = {
 
 /** Puts a drawing, a table or an Office file on a board as one change. */
 export async function importInto(
-  { boards, looks }: { readonly boards: Boards; readonly looks: Looks },
+  { boards, looks }: { readonly boards: OldBoards; readonly looks: Looks },
   actor: Actor,
   board: string,
   asked: Source,

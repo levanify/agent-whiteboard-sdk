@@ -1,38 +1,55 @@
 import { once } from 'node:events'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import type { Bucket, Database } from '@agent-kit/database'
+import type { Bucket } from '@agent-kit/database'
+import type { Database, Files } from '@agent-kit/database/effect'
 import { LiveEvent, mustBe } from '@agent-whiteboard/engine'
+import { Context, Effect } from 'effect'
 
 /** For tests that stop a program in the middle: at a chosen moment of a transaction, or while its storage is slow. */
 export class Stopped extends Error {}
 /** Before the transaction, before its nth write, when all is written, or when it is saved and nobody knows yet. */
 export type Moment = 'before' | number | 'commit' | 'answer'
 
+/** How many writes the transaction has that this work is in. */
+const Writes = Context.Reference<{ count: number } | undefined>('test/Writes', { defaultValue: () => undefined })
+
+const IsUpload = Context.Reference<boolean>('test/IsUpload', { defaultValue: () => false })
+
 /** A database that is gone once, at the moment that was asked for. */
-export function stoppable(db: Database) {
+export function stoppable() {
   let moment: Moment | undefined
-  const reached = (here: Moment): void => {
-    if (moment !== here) return
-    moment = undefined
-    throw new Stopped(`It stopped: ${here}`)
-  }
-  const transaction: Database['transaction'] = async (work, options) => {
-    reached('before')
-    const done = await db.transaction(async (sql) => {
-      let writes = 0
-      const run: typeof sql.run = async (text, values) => {
-        reached(writes++)
-        return sql.run(text, values)
-      }
-      const made = await work({ ...sql, run })
-      reached('commit')
-      return made
-    }, options)
-    reached('answer')
-    return done
-  }
+  const reached = (here: Moment): Effect.Effect<void> =>
+    Effect.suspend(() => {
+      if (moment !== here) return Effect.void
+      moment = undefined
+      return Effect.die(new Stopped(`It stopped: ${here}`))
+    })
   return {
-    db: { ...db, transaction },
+    /** The storage notes what it was given before anybody refers to it. That is not what stops here. */
+    files: (files: Files['Service']): Files['Service'] => ({
+      ...files,
+      upload: (bytes) => Effect.provideService(files.upload(bytes), IsUpload, true),
+    }),
+    db: (db: Database['Service']): Database['Service'] => ({
+      ...db,
+      transaction: (work, options) =>
+        Effect.gen(function* () {
+          if (yield* IsUpload) return yield* db.transaction(work, options)
+          yield* reached('before')
+          const inside = Effect.tap(work, () => reached('commit')),
+            done = yield* db.transaction(Effect.provideService(inside, Writes, { count: 0 }), options)
+          yield* reached('answer')
+          return done
+        }),
+      run: (text, values) =>
+        Effect.gen(function* () {
+          const writes = yield* Writes
+          if (writes !== undefined) yield* reached(writes.count++)
+          return yield* db.run(text, values)
+        }),
+      // Whoever gets no answer does not know that it was saved.
+      afterCommit: (work) => db.afterCommit(Effect.suspend(() => (moment === 'answer' ? Effect.void : work))),
+    }),
     stopAt: (next: Moment) => {
       moment = next
     },

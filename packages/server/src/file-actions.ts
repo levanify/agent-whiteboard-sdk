@@ -266,7 +266,7 @@ export const fileActions = [
       if (before !== undefined) return isRefusal(before) ? before : { revision: before.revision, change: before.id }
       const cut = await looks.cut(actor.person.id, { board: boards.atItsTurn(actor, board).board, frame })
       if (isRefusal(cut)) return cut
-      const kept = uploads.add(actor.person.id, cut.bytes)
+      const kept = await uploads.add(actor.person.id, cut.bytes)
       if (isRefusal(kept)) return kept
       const change = await boards.edit(actor, board, {
         ...sent,

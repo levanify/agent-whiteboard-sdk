@@ -16,12 +16,11 @@ import {
   type SentReaction,
   scene,
 } from '@agent-whiteboard/engine'
-import type { About, Boards } from './boards.ts'
-import type { Crowd } from './crowd.ts'
 import type { Area } from './looks.ts'
-import type { Meetings } from './meetings.ts'
+import type { OldBoards, OldCrowd, OldMeetings } from './old-core.ts'
 import type { Actor } from './rules/people.ts'
 import { newId } from './rules/tokens.ts'
+import type { About } from './services/boards.ts'
 
 interface Guest {
   readonly board: string
@@ -69,9 +68,9 @@ const leastShown = { width: 800, height: 500 }
 
 /** Who has which board open, and what each of them is told. Nothing of it is stored. */
 export class Rooms {
-  readonly #boards: Boards
-  readonly #meetings: Meetings
-  readonly #crowd: Crowd
+  readonly #boards: OldBoards
+  readonly #meetings: OldMeetings
+  readonly #crowd: OldCrowd
   readonly #checking: ReturnType<typeof setInterval>
   #isChecking = false
   /** The boards that somebody has open, so that what is sent all the time needs no look at the database. */
@@ -85,7 +84,7 @@ export class Rooms {
   readonly #spent = new Map<string, { left: number; at: number }>()
   readonly #moved = new Map<string, { people: boolean; readonly places: Map<string, Here> }>()
   #sending: ReturnType<typeof setTimeout> | undefined
-  constructor(boards: Boards, meetings: Meetings, crowd: Crowd, checkEvery = usualCheck) {
+  constructor(boards: OldBoards, meetings: OldMeetings, crowd: OldCrowd, checkEvery = usualCheck) {
     this.#boards = boards
     this.#meetings = meetings
     this.#crowd = crowd

@@ -2,7 +2,6 @@ import { openFiles } from '@agent-kit/database'
 import { board as boardType, type Change, isRefusal, type RawEdit, type Refusal } from '@agent-whiteboard/engine'
 import { afterEach, expect, test, vi } from 'vitest'
 import { crew } from './crew.ts'
-import { Meetings } from './meetings.ts'
 import { openedBoards } from './opened.testing.ts'
 import { atEachMoment, gate, type Moment, Stopped, startBucket, stoppable } from './stopped.testing.ts'
 
@@ -19,13 +18,9 @@ type Opened = Awaited<ReturnType<typeof openedBoards>>
 async function start() {
   const all = await openedBoards(staff)
   closing.push(all.close)
-  const programOn = (db = all.db, files = all.files) => {
-    const boards = all.boardsOn(db, files)
-    return { boards, meetings: new Meetings(db, boards) }
-  }
-  return { ...all, programOn }
+  return { ...all, programOn: all.another }
 }
-type Program = ReturnType<Awaited<ReturnType<typeof start>>['programOn']>
+type Program = Awaited<ReturnType<Awaited<ReturnType<typeof start>>['programOn']>>
 
 const box = (id: string, x = 0): RawEdit => ({ edit: 'addFrame', id, x, y: 0, width: 80, height: 60, label: id })
 const inOrder = (count: number) => Array.from({ length: count }, (_, at) => at + 1)
@@ -83,7 +78,7 @@ test.each(Object.keys(works))('%s is there once or not at all, wherever the prog
   const all = await start(),
     { db, ann, programOn } = all
   const stops = async (moment: Moment): Promise<boolean> => {
-    const outside = programOn(),
+    const outside = await programOn(),
       id = String(await outside.boards.create(ann, 'Plan'))
     await outside.boards.edit(ann, id, { changeId: 'one', says: 'Add', edits: [box('b_one')], baseRevision: 0 })
     const send = await works[name]?.(all, outside, id)
@@ -92,8 +87,8 @@ test.each(Object.keys(works))('%s is there once or not at all, wherever the prog
       drafts = () => db.all('SELECT id, words FROM drafts WHERE board = $1 ORDER BY id', [id]),
       written = await drafts()
 
-    const { db: fragile, stopAt, hasStopped } = stoppable(db),
-      first = programOn(fragile),
+    const { db: fragile, stopAt, hasStopped } = stoppable(),
+      first = await programOn({ db: fragile }),
       told: string[] = []
     first.boards.listen((_board, { kind }) => told.push(kind))
     await stateOf(first, id)
@@ -105,7 +100,7 @@ test.each(Object.keys(works))('%s is there once or not at all, wherever the prog
     expect(told).toEqual([])
 
     const isThere = moment === 'answer',
-      now = await stateOf(programOn(), id)
+      now = await stateOf(await programOn(), id)
     expect(await changesOf(all, id)).toBe(before.revision + (isThere ? 1 : 0))
     if (!isThere) {
       expect(now, String(moment)).toEqual(before)
@@ -114,12 +109,12 @@ test.each(Object.keys(works))('%s is there once or not at all, wherever the prog
     expect(await stateOf(first, id), String(moment)).toEqual(now)
 
     // Whoever got no answer asks again, and does not know whom.
-    const second = programOn(),
+    const second = await programOn(),
       [one, two] = await Promise.all([send(second), send(first)])
     if (one !== undefined && 'changeId' in one) expect(two).toEqual(one)
     expect(await changesOf(all, id)).toBe(before.revision + 1)
     expect(await drafts()).toEqual([])
-    const after = await stateOf(programOn(), id)
+    const after = await stateOf(await programOn(), id)
     expect(after.contents).not.toBe(before.contents)
     // Each reads what the other has saved when it is next asked for something.
     const [last] = await first.boards.history(id, { limit: 1 }),
@@ -127,7 +122,7 @@ test.each(Object.keys(works))('%s is there once or not at all, wherever the prog
     const [undone, twice] = await Promise.all([first.boards.undo(ann, id, undo), second.boards.undo(ann, id, undo)])
     expect(saved(undone).revision).toBe(before.revision + 2)
     expect(twice).toEqual(undone)
-    for (const program of [first, second, programOn()])
+    for (const program of [first, second, await programOn()])
       expect(await stateOf(program, id)).toEqual({ revision: before.revision + 2, contents: before.contents })
     return true
   }
@@ -189,7 +184,7 @@ test.each(Object.keys(besides))('%s counts once or not at all, wherever the prog
       [id],
     )
   const prepared = async () => {
-    const program = programOn(),
+    const program = await programOn(),
       id = String(await program.boards.create(ann, 'Plan'))
     await program.boards.edit(ann, id, { changeId: 'one', says: 'Add', edits: [box('b_one')], baseRevision: 0 })
     const beside = await besides[name]?.(all, program, id)
@@ -197,14 +192,14 @@ test.each(Object.keys(besides))('%s counts once or not at all, wherever the prog
     return { ...beside, id }
   }
   const wanted = await prepared()
-  expect(await wanted.send(programOn())).toBeUndefined()
+  expect(await wanted.send(await programOn())).toBeUndefined()
   const right = JSON.stringify(await kept(wanted.id)).replaceAll(wanted.id.slice(2), 'BOARD')
 
   const stops = async (moment: Moment): Promise<boolean> => {
     const { id, send, again } = await prepared(),
       before = await kept(id),
-      { db: fragile, stopAt, hasStopped } = stoppable(db),
-      first = programOn(fragile),
+      { db: fragile, stopAt, hasStopped } = stoppable(),
+      first = await programOn({ db: fragile }),
       told: string[] = []
     first.boards.listen((_board, { kind }) => told.push(kind))
     first.meetings.listen(() => told.push('meeting'))
@@ -214,7 +209,7 @@ test.each(Object.keys(besides))('%s counts once or not at all, wherever the prog
     expect(answer).toBeInstanceOf(Stopped)
     expect(told).toEqual([])
     const isThere = moment === 'answer',
-      second = await send(programOn())
+      second = await send(await programOn())
     if (isThere && again !== undefined) expect(second).toMatchObject({ refused: again })
     else expect(second).toBeUndefined()
     expect(before).not.toEqual(await kept(id))
@@ -241,7 +236,7 @@ async function withBucket() {
   closing.push(bucket.close, () => logged.mockRestore())
   const { db, ann, programOn } = all,
     files = openFiles(db, bucket.settings),
-    id = String(await programOn(db, files).boards.create(ann, 'Plan'))
+    id = String(await (await programOn({ bucket: bucket.settings })).boards.create(ann, 'Plan'))
   const add = async ({ boards }: Program, from: number, to: number) => {
     for (const at of inOrder(to).slice(from - 1))
       saved(await boards.edit(ann, id, { changeId: `${at}`, says: 'Add', edits: [box(`b_${at}`)], baseRevision: 0 }))
@@ -251,7 +246,7 @@ async function withBucket() {
   /** Every revision can be opened, whatever became of the snapshots. */
   const opensAt = async (...revisions: readonly number[]) => {
     for (const revision of revisions) {
-      const old = await programOn(db, files).boards.at(id, revision)
+      const old = await (await programOn({ bucket: bucket.settings })).boards.at(id, revision)
       expect(isRefusal(old) ? old : old.reader.frames.size).toBe(revision)
     }
   }
@@ -259,18 +254,18 @@ async function withBucket() {
 }
 
 test('a program that stops while a snapshot is on its way leaves a whole board, and the next one makes it', async () => {
-  const { all, bucket, logged, files, id, add, savedAt, opensAt } = await withBucket(),
-    { db, programOn } = all,
+  const { all, bucket, logged, id, add, savedAt, opensAt } = await withBucket(),
+    { programOn } = all,
     { wait, open } = gate()
   bucket.onUpload = () => wait
-  const first = programOn(db, files)
+  const first = await programOn({ bucket: bucket.settings })
   await add(first, 1, 50)
   await vi.waitFor(() => expect(bucket.asked).toBe(2))
   expect(await savedAt()).toBe(0)
   await opensAt(0, 25, 50)
 
   bucket.onUpload = async () => undefined
-  const second = programOn(db, files)
+  const second = await programOn({ bucket: bucket.settings })
   await add(second, 51, 51)
   await second.boards.settled()
   expect(await savedAt()).toBe(51)
@@ -289,14 +284,14 @@ test('a program that stops while a snapshot is on its way leaves a whole board, 
   expect(await savedAt()).toBe(51)
   expect(await storage(all, bucket)).toEqual(after)
   await opensAt(0, 25, 50, 51, 53)
-  expect(await stateOf(programOn(db, files), id)).toEqual(await stateOf(second, id))
+  expect(await stateOf(await programOn({ bucket: bucket.settings }), id)).toEqual(await stateOf(second, id))
 })
 
 test('a snapshot that is uploaded and not saved, wherever that stops, leaves no board without one', async () => {
   const { all, bucket, files, id, add, savedAt, opensAt } = await withBucket(),
     { db, programOn } = all,
-    { db: fragile, stopAt, hasStopped } = stoppable(db),
-    program = programOn(fragile, files)
+    { stopAt, hasStopped, ...fragile } = stoppable(),
+    program = await programOn({ ...fragile, bucket: bucket.settings })
   await add(program, 1, 49)
   let revision = 49
   const stops = async (moment: Moment): Promise<boolean> => {
@@ -322,13 +317,13 @@ test('a snapshot that is uploaded and not saved, wherever that stops, leaves no 
   await files.sweep()
   expect(bucket.objects.size).toBe(1)
   expect(await storage(all, bucket)).toMatchObject({ unused: 0, there: 1 })
-  expect(await stateOf(programOn(db, files), id)).toEqual(await stateOf(program, id))
+  expect(await stateOf(await programOn({ bucket: bucket.settings }), id)).toEqual(await stateOf(program, id))
 })
 
 test('undo gives the board back letter by letter, for every edit there is, and also after it was stored', async () => {
   const all = await start(),
     { ann, id, programOn } = all,
-    first = programOn(),
+    first = await programOn(),
     { boards } = first
   const prepare: RawEdit[] = [
     ...['b_1', 'b_2', 'b_3'].map((name, at) => box(name, at * 300)),
@@ -356,5 +351,5 @@ test('undo gives the board back letter by letter, for every edit there is, and a
   }
   expect(done.length).toBeGreaterThan(20)
   expect(await changesOf(all, id)).toBe(1 + done.length * 2)
-  expect(await stateOf(programOn(), id)).toEqual(await stateOf(first, id))
+  expect(await stateOf(await programOn(), id)).toEqual(await stateOf(first, id))
 })

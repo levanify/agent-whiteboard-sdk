@@ -3,7 +3,6 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { crew } from './crew.ts'
 import { Line } from './line.ts'
 import { Rooms } from './live.ts'
-import { Meetings } from './meetings.ts'
 import { openedBoards } from './opened.testing.ts'
 import type { Actor } from './rules/people.ts'
 import { listenTo } from './stopped.testing.ts'
@@ -157,18 +156,17 @@ afterEach(async () => {
 })
 test('two servers on one database: windows of each hear all changes, and what is sent to both happens once', async () => {
   const all = await openedBoards(crew(origin)),
-    { db, crowd, boardsOn, ann, id } = all,
+    { db, another, ann, id } = all,
     logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   closing.push(all.close, () => logged.mockRestore())
-  const server = () => {
-    const boards = boardsOn(),
-      meetings = new Meetings(db, boards),
+  const server = async () => {
+    const { boards, meetings, crowd } = await another(),
       rooms = new Rooms(boards, meetings, crowd, 20)
     closing.push(rooms.close, boards.settled)
     return { boards, meetings, rooms }
   }
-  type Server = ReturnType<typeof server>
-  const servers = [server(), server()] as const,
+  type Server = Awaited<ReturnType<typeof server>>
+  const servers = [await server(), await server()] as const,
     [old, next] = servers
   const windowOn = async ({ boards, rooms }: Server, who: Actor) => {
     const line = new Line(0, (after) => boards.changeAfter(id, after)),
@@ -216,7 +214,7 @@ test('two servers on one database: windows of each hear all changes, and what is
   expect(last).toMatchObject({ revision: 121 })
   await add(next, 'last', 0)
   const [here, there, stored] = await Promise.all(
-    [old.boards, next.boards, boardsOn()].map(async (boards) => {
+    [old.boards, next.boards, (await another()).boards].map(async (boards) => {
       const { revision, snapshot } = await boards.read(id)
       return { revision, contents: Buffer.from(snapshot()).toString() }
     }),

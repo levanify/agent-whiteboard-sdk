@@ -1,20 +1,17 @@
 import type { People } from '@agent-access/client'
+import { layerFrom } from '@agent-access/client/effect'
 import { type Bucket, openFiles } from '@agent-kit/database'
+import { Database, Files } from '@agent-kit/database/effect'
 import { loadFormulas } from '@agent-whiteboard/engine'
-import { Boards } from './boards.ts'
-import { Crowd } from './crowd.ts'
+import { Layer, ManagedRuntime } from 'effect'
 import { createApp } from './http.ts'
 import { Rooms } from './live.ts'
+import { toErrors } from './logs.ts'
 import { Looks } from './looks.ts'
-import { Meetings } from './meetings.ts'
-import { Previews } from './previews.ts'
-import { SeenComments } from './seen-comments.ts'
-import { Shelf } from './shelf.ts'
-import { Snapshots } from './snapshots.ts'
+import { oldCore } from './old-core.ts'
+import { aroundLayer } from './services/around.ts'
+import { coreLayer } from './services/core.ts'
 import { openStore, type Place } from './store.ts'
-import { SavedTemplates } from './templates.ts'
-import { UploadShelf } from './uploads.ts'
-import { Versions } from './versions.ts'
 
 /** An edit that writes a formula is refused if the formula is wrong, so this has to be here before the first one. */
 await loadFormulas()
@@ -40,17 +37,15 @@ export const peopleOf = (origin: string) =>
 export async function createWhiteboard({ origin, people, checkEvery, bucket, ...place }: Settings) {
   const db = await openStore(place),
     files = openFiles(db, bucket),
-    uploads = new UploadShelf(),
-    crowd = new Crowd(db, people),
-    boards = new Boards(db, new Snapshots(db, files), uploads.get, crowd),
-    meetings = new Meetings(db, boards),
-    rooms = new Rooms(boards, meetings, crowd, checkEvery),
-    looks = new Looks(),
-    templates = new SavedTemplates(db, boards),
-    shelf = new Shelf(db, boards),
-    seenComments = new SeenComments(boards),
-    previews = new Previews(db, boards),
-    versions = new Versions(db, boards)
+    runtime = ManagedRuntime.make(
+      aroundLayer.pipe(
+        Layer.provideMerge(coreLayer(Files.layer(bucket))),
+        Layer.provideMerge(Layer.mergeAll(Database.layerFrom(db), layerFrom(people), toErrors)),
+      ),
+    ),
+    old = await oldCore(runtime),
+    rooms = new Rooms(old.boards, old.meetings, old.crowd, checkEvery),
+    looks = new Looks()
   // What was uploaded to the bucket, and then not saved or not needed any more.
   const sweeping = setInterval(() => {
     files.sweep().catch((error: unknown) => console.error('Clearing up the bucket failed:', error))
@@ -58,15 +53,15 @@ export async function createWhiteboard({ origin, people, checkEvery, bucket, ...
   sweeping.unref()
   return {
     app: createApp({
-      ...{ people, crowd, boards, rooms, meetings, uploads, looks, templates, shelf, seenComments, previews, versions },
-      origin: new URL(origin).origin,
+      ...{ ...old, people, rooms, looks, origin: new URL(origin).origin },
     }),
     /** Resolves when all is saved, and Agent Access knows what agents did until now. */
     close: async (): Promise<void> => {
       clearInterval(sweeping)
       rooms.close()
       looks.close()
-      await boards.settled()
+      // Waits until all that was begun is saved.
+      await runtime.dispose()
       await db.close()
       await people.recorded()
     },

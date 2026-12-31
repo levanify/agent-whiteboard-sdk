@@ -24,39 +24,21 @@ import { bodyLimit } from 'hono/body-limit'
 import { secureHeaders } from 'hono/secure-headers'
 import { streamSSE } from 'hono/streaming'
 import { apiFor, describeApi } from './api.ts'
-import type { Boards } from './boards.ts'
-import type { Crowd } from './crowd.ts'
 import { addFileRoutes } from './file-routes.ts'
 import { Line } from './line.ts'
 import type { Rooms } from './live.ts'
 import type { Looks } from './looks.ts'
 import { handleMcp } from './mcp.ts'
-import type { Meetings } from './meetings.ts'
-import { notThere } from './open-boards.ts'
+import type { OldParts } from './old-core.ts'
 import { fontAt } from './picture.ts'
-import type { Previews } from './previews.ts'
 import { statusOf } from './refusals.ts'
 import { type Actor, agentIn, agentOf, personOf } from './rules/people.ts'
-import type { SeenComments } from './seen-comments.ts'
-import type { Shelf } from './shelf.ts'
-import type { SavedTemplates } from './templates.ts'
 import { hereFor, togetherFor } from './together.ts'
-import type { UploadShelf } from './uploads.ts'
-import type { Versions } from './versions.ts'
 
-export interface Parts {
+export interface Parts extends OldParts {
   readonly people: People
-  readonly crowd: Crowd
-  readonly boards: Boards
   readonly rooms: Rooms
-  readonly meetings: Meetings
-  readonly uploads: UploadShelf
   readonly looks: Looks
-  readonly templates: SavedTemplates
-  readonly shelf: Shelf
-  readonly seenComments: SeenComments
-  readonly previews: Previews
-  readonly versions: Versions
   /** The address people open, such as https://whiteboard.example.com. */
   readonly origin: string
 }
@@ -79,6 +61,7 @@ const newBoard = Schema.Struct({ title, organization }),
   nameOfFolder = Schema.Struct({ name }),
   nameOfVersion = Schema.Struct({ name: trimmed.check(isUpTo(120)) }),
   restored = Schema.Struct({ revision, changeId: Schema.String.check(Schema.isMinCodePoints(8), isUpTo(100)) })
+const notThere = () => refuse('not_there', 'There is no such board, or you have no access to it')
 /** Whoever is asked for by a request that only an agent sends. */
 const isForAgents = (path: string) => path === '/mcp' || path.startsWith('/v1/')
 

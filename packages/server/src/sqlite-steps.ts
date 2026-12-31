@@ -1,7 +1,7 @@
 import { zstdCompressSync } from 'node:zlib'
 import type { SqliteSource } from '@agent-kit/database'
-import { inParts } from './changes.ts'
-import { cut } from './snapshots.ts'
+import { inParts } from './rules/changes.ts'
+import { cut } from './rules/parts.ts'
 
 /** Databases from before version 0.3 had accounts of their own, and nobody in them is anybody here. */
 export const first = 7

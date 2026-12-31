@@ -5,15 +5,15 @@ import {
   lackingSays,
   onlyFrames,
   outlined,
-  pdf,
-  pptx,
+  pdfOn,
+  pptxOn,
   type Refusal,
   refuse,
   saveBoardFile,
   sheetsOf,
   tableCsv,
   textsCsv,
-  vector,
+  vectorOn,
 } from '@agent-whiteboard/engine'
 import { Effect } from 'effect'
 import { orRefuse, refused } from '../data/refusals.ts'
@@ -22,6 +22,7 @@ import { drawnAt, encoded, imageOf } from './canvas.ts'
 import { made } from './fault.ts'
 import { Fonts } from './fonts.ts'
 import { withFonts } from './svg-fonts.ts'
+import { today } from './today.ts'
 
 const longestSide = 8_000
 /** A program that opens tables takes it for UTF-8 only with this mark at its start. */
@@ -92,12 +93,14 @@ export const fileOf = Effect.fnUntraced(function* (reader: BoardReader, job: Job
     { sheets, leftOut } = yield* orRefuse(wanted),
     [first] = sheets
   if (first === undefined) return yield* refused('invalid', 'Choose something to export')
-  const fonts = yield* (yield* Fonts).all
+  const pen = { fonts: yield* (yield* Fonts).all, today: yield* today }
   if (!isOne) {
-    const file = yield* orRefuse(yield* made(() => (format === 'pdf' ? pdf : pptx)(sheets, title, fonts)))
+    const file = yield* orRefuse(yield* made(() => (format === 'pdf' ? pdfOn : pptxOn)(sheets, title, pen)))
     return { bytes: file.bytes, leftOut: [...leftOut, ...file.leftOut] }
   }
-  const picture = yield* orRefuse(vector(first.state, first.area, fonts, clear === true && format === 'svg'))
+  const picture = yield* orRefuse(
+    vectorOn(first.state, first.area, pen.fonts, pen.today, clear === true && format === 'svg'),
+  )
   if (format === 'svg') return { bytes: yield* withFonts(picture.bytes), leftOut: [...leftOut, ...picture.warnings] }
   const { bytes, smaller } = yield* jpegOf(picture.bytes, first.area)
   return { bytes, leftOut: [...leftOut, ...picture.warnings, ...smaller] }

@@ -48,7 +48,7 @@ export class OfficePackage {
     this.clock = clock
     this.#zip = zip
   }
-  static async open(bytes: Uint8Array): Promise<OfficePackage> {
+  static async open(bytes: Uint8Array, now: () => number): Promise<OfficePackage> {
     if (bytes.length > largestFile) throw new Unreadable('too_large', 'Choose a file of at most 100 MB')
     if (bytes[0] === 0xd0 && bytes[1] === 0xcf)
       throw new Unreadable(
@@ -61,7 +61,7 @@ export class OfficePackage {
         'This is not a Word, Excel or PowerPoint file. The text of a table goes in as CSV',
       )
     const zip = new Zip(bytes),
-      reading = new OfficePackage('docx', '', zip, new Clock()),
+      reading = new OfficePackage('docx', '', zip, new Clock(now)),
       types = await reading.xml('[Content_Types].xml')
     const [, main] = [...(await reading.relations(''))].find(([, { type }]) => type === 'officeDocument') ?? [],
       said = childrenOf(types, 'ct:Override').find(

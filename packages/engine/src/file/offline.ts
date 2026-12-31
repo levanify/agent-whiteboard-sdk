@@ -6,7 +6,7 @@ import type { RawEdit } from '../kernel/define/edit.ts'
 import { exactly, loosely } from '../kernel/define/exactly.ts'
 import { ArtifactId, PersonId, RequestId, Revision } from '../kernel/define/ids.ts'
 import { clash } from '../kernel/define/place.ts'
-import { readAs } from '../kernel/define/read-as.ts'
+import { ifReads, jsonIn, readAs } from '../kernel/define/read-as.ts'
 import { frozen, isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { atLeast, roles } from '../kernel/define/role.ts'
 import type { ArtifactType } from '../kernel/define/type.ts'
@@ -46,13 +46,7 @@ type Engine = ArtifactType<string, BoardReader, Board>
 function parseCheckpoint(bytes: Uint8Array) {
   const text = strictUtf8(bytes)
   if (text === undefined) return invalid()
-  try {
-    const parsed = readAs(checkpoint, JSON.parse(text))
-    return Result.isSuccess(parsed) ? parsed.success : invalid()
-  } catch (error) {
-    if (error instanceof SyntaxError) return invalid()
-    throw error
-  }
+  return ifReads(checkpoint, jsonIn(text)) ?? invalid()
 }
 
 function signature(type: Engine, batch: typeof commands.Type) {

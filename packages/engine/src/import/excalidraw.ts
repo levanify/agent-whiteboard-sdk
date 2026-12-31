@@ -3,7 +3,7 @@ import { pictureSize } from '../drawing/pictures/picture-size.ts'
 import { strokeFace } from '../edits/frames/draw-stroke.ts'
 import { freshIds } from '../edits/frames/insert-frames.ts'
 import { named } from '../kernel/define/exactly.ts'
-import { ifReads, mustBe, readAs } from '../kernel/define/read-as.ts'
+import { ifReads, jsonIn, mustBe, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { orElse } from '../kernel/define/rewriting.ts'
 import { type Connector, connected, framesOf } from '../model/connector.ts'
@@ -22,7 +22,7 @@ const mostElements = 10_000,
   /** Letters of all pictures together, each as often as it shows. It is what the server takes in one change. */
   mostPictures = 12 * 1024 * 1024
 
-const end = orElse(Schema.optional(Schema.NullOr(Schema.Struct({ elementId: Schema.String }))), null)
+const end = Schema.optional(orElse(Schema.NullOr(Schema.Struct({ elementId: Schema.String })), null))
 const cropping = Schema.Struct({
   x: Schema.Finite,
   y: Schema.Finite,
@@ -49,18 +49,18 @@ const element = Schema.Struct({
   fillStyle: orElse(Schema.String, 'solid'),
   roundness: Schema.optional(Schema.Unknown),
   groupIds: orElse(Schema.Array(Schema.String), []),
-  frameId: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
+  frameId: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
   isDeleted: orElse(Schema.Boolean, false),
   locked: orElse(Schema.Boolean, false),
-  link: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
-  name: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
+  link: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  name: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
   text: orElse(Schema.String, ''),
-  originalText: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
+  originalText: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
   fontSize: orElse(Schema.Finite.check(Schema.isGreaterThan(0)), 20),
   fontFamily: orElse(Schema.Finite, 2),
   textAlign: orElse(Schema.String, ''),
   verticalAlign: orElse(Schema.String, ''),
-  containerId: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
+  containerId: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
   points: orElse(
     Schema.Array(Schema.TupleWithRest(Schema.Tuple([Schema.Finite, Schema.Finite]), [Schema.Unknown])),
     [],
@@ -68,11 +68,11 @@ const element = Schema.Struct({
   pressures: orElse(Schema.Array(Schema.Finite), []),
   startBinding: end,
   endBinding: end,
-  startArrowhead: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
-  endArrowhead: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
+  startArrowhead: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  endArrowhead: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
   elbowed: orElse(Schema.Boolean, false),
-  fileId: orElse(Schema.optional(Schema.NullOr(Schema.String)), null),
-  crop: orElse(Schema.optional(Schema.NullOr(cropping)), null),
+  fileId: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  crop: Schema.optional(orElse(Schema.NullOr(cropping), null)),
   scale: orElse(Schema.Tuple([Schema.Finite, Schema.Finite]), [1, 1]),
 })
 type Element = typeof element.Type
@@ -99,13 +99,8 @@ function pictureIn(address: string) {
 
 /** Reads the file format that Excalidraw documents. It says what is not carried over instead of leaving it out in silence. */
 export function readExcalidraw(source: string, next: () => string): Imported | Refusal {
-  let value: unknown
-  try {
-    value = JSON.parse(source)
-  } catch (error) {
-    if (error instanceof SyntaxError) return refuse('invalid', 'This is not an Excalidraw file')
-    throw error
-  }
+  const value = jsonIn(source)
+  if (value === undefined) return refuse('invalid', 'This is not an Excalidraw file')
   const read = readAs(drawing, value)
   if (Result.isFailure(read)) return refuse('invalid', 'This is not an Excalidraw file')
   if (read.success.elements.length > mostElements)

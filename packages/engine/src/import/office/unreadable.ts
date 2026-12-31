@@ -20,9 +20,14 @@ export async function readingFile<T>(work: () => Promise<T>): Promise<T | Refusa
 const mostSeconds = 15
 /** Reading stops after some time, whatever is in the file. */
 export class Clock {
-  readonly #until = Date.now() + mostSeconds * 1000
+  readonly #now: () => number
+  readonly #until: number
+  constructor(now: () => number) {
+    this.#now = now
+    this.#until = now() + mostSeconds * 1000
+  }
   readonly check = (): void => {
-    if (Date.now() > this.#until)
+    if (this.#now() > this.#until)
       throw new Unreadable('too_large', `This file takes longer than ${mostSeconds} seconds to read. Choose less of it`)
   }
 }

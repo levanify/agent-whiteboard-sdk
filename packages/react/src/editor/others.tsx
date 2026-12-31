@@ -17,14 +17,16 @@ import {
 import { type CSSProperties, type ReactNode, useState, useSyncExternalStore } from 'react'
 import { Lifetime } from '../controls/hooks/lifetime.ts'
 import { pointIn } from '../controls/hooks/place.ts'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { IconPress, Press } from '../controls/press.tsx'
 import { walkBar } from '../controls/walk-bar.ts'
 import { phrase } from '../language/phrase.ts'
 import { asksToLook, type Emoji, type Peer, type Reaction, type Together } from '../together.ts'
 import { placedAt } from './drawn-line.tsx'
 import type { WorldFrame } from './frame-properties.tsx'
+import { begin, type Message, update } from './meeting-model.ts'
 import { TimerControls, TimerLeft } from './timer.tsx'
-import { VoteBar, VoteMarks, type VoteSetup, VoteStart } from './vote.tsx'
+import { VoteBar, VoteMarks, VoteStart } from './vote.tsx'
 
 declare module 'react' {
   interface CSSProperties {
@@ -51,8 +53,7 @@ export function Others(props: Input): ReactNode {
     together.subscribe,
     together.view,
   )
-  const [open, setOpen] = useState<'react' | 'timer'>()
-  const [setup, setSetup] = useState<VoteSetup>()
+  const [{ open, setup }, change] = useModel(begin, update)
   const [attach] = useState(() => (layer: HTMLDivElement | null) => follows(layer, together, move))
   const { camera, region } = viewport
   const runs = atLeast(role, meetingNeeds.run),
@@ -66,6 +67,11 @@ export function Others(props: Input): ReactNode {
       frame.y + frame.height > region.top,
   )
   const ask = (work: Promise<string | undefined>) => void work.then(issue)
+  const dispatch = (message: Message) => {
+    for (const command of change(message))
+      if (command._tag === 'StartTimer') ask(together.startTimer(command.seconds))
+      else ask(together.startVote(command.frames, command.each))
+  }
   const react = (emoji: Emoji) => {
     const aside = ((Math.random() - 0.5) * camera.width) / 4 / camera.zoom
     ask(together.react(emoji, { x: camera.center.x + aside, y: camera.center.y }))
@@ -98,7 +104,7 @@ export function Others(props: Input): ReactNode {
           together={together}
           vote={meeting.vote}
           setup={setup}
-          change={setSetup}
+          dispatch={dispatch}
           frames={visible}
           viewport={viewport}
           votes={votes}
@@ -140,7 +146,7 @@ export function Others(props: Input): ReactNode {
             <VoteBar vote={meeting.vote} frames={frames} together={together} runs={runs} votes={votes} ask={ask} />
           )
         ) : (
-          <VoteStart setup={setup} change={setSetup} visible={visible} together={together} ask={ask} />
+          <VoteStart setup={setup} dispatch={dispatch} visible={visible} />
         )}
       </div>
       <div
@@ -150,7 +156,7 @@ export function Others(props: Input): ReactNode {
         onKeyDown={(event) => {
           if (event.key !== 'Escape' || open === undefined) return walkBar(event)
           event.stopPropagation()
-          setOpen(undefined)
+          dispatch({ _tag: 'ListClosed' })
         }}
       >
         <IconPress icon="laser" says={phrase('Laser pointer')} on={laser} onPress={together.toggleLaser} />
@@ -158,7 +164,7 @@ export function Others(props: Input): ReactNode {
           icon="smile"
           says={phrase('React')}
           on={open === 'react'}
-          onPress={() => setOpen(open === 'react' ? undefined : 'react')}
+          onPress={() => dispatch({ _tag: 'ListTurned', list: 'react' })}
         />
         {runs ? (
           <>
@@ -166,16 +172,14 @@ export function Others(props: Input): ReactNode {
               icon="clock"
               says={phrase('Timer')}
               on={open === 'timer'}
-              onPress={() => setOpen(open === 'timer' ? undefined : 'timer')}
+              onPress={() => dispatch({ _tag: 'ListTurned', list: 'timer' })}
             />
             <IconPress
               icon="vote"
               says={phrase('Vote')}
               on={setup !== undefined}
               off={meeting.vote?.state === 'open'}
-              onPress={() =>
-                setSetup(setup === undefined ? { each: 3, frames: chosen.filter((id) => frames.has(id)) } : undefined)
-              }
+              onPress={() => dispatch({ _tag: 'SetupTurned', frames: chosen.filter((id) => frames.has(id)) })}
             />
             <IconPress
               icon="lock"
@@ -208,12 +212,7 @@ export function Others(props: Input): ReactNode {
           </span>
         ) : null}
         {open === 'timer' && runs ? (
-          <TimerControls
-            start={(seconds) => {
-              ask(together.startTimer(seconds))
-              setOpen(undefined)
-            }}
-          />
+          <TimerControls start={(seconds) => dispatch({ _tag: 'TimerSet', seconds })} />
         ) : null}
       </div>
     </div>

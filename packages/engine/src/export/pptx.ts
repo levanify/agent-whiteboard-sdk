@@ -1,4 +1,3 @@
-import type { FontBook } from '../drawing/fonts/font-book.ts'
 import type { DrawnHead } from '../drawing/layout/arrow-heads.ts'
 import { shapePath } from '../drawing/layout/shape-path.ts'
 import { cosine, sine } from '../drawing/layout/turning.ts'
@@ -39,7 +38,7 @@ import { fromBase64 } from '../xml/base64.ts'
 import { type Attributes, type Element, element, elementsOf, mapElements, withAttributes } from '../xml/element.ts'
 import { bytesOfText } from '../xml/encoding.ts'
 import { escapeText, writeXml } from '../xml/write.ts'
-import type { Area, Sheet } from './part.ts'
+import type { Area, Pen, Sheet } from './part.ts'
 import { type PathStep, pathSteps } from './path-steps.ts'
 import type { Exported } from './pdf.ts'
 import {
@@ -80,7 +79,7 @@ const ink = '#192738',
 const pathNames = { M: 'a:moveTo', L: 'a:lnTo', C: 'a:cubicBezTo', Q: 'a:quadBezTo', Z: 'a:close' } as const
 
 /** Slides with shapes, text, tables, pictures and connectors that people can go on editing in PowerPoint. */
-export async function pptx(slides: readonly Sheet[], title: string, fonts: FontBook): Promise<Exported | Refusal> {
+export async function pptx(slides: readonly Sheet[], title: string, pen: Pen): Promise<Exported | Refusal> {
   if (slides.length === 0) return refuse('invalid', 'Choose something to export')
   const media = new Map<string, string>(),
     leftOut = new Set<string>(),
@@ -116,7 +115,7 @@ export async function pptx(slides: readonly Sheet[], title: string, fonts: FontB
     links([{ id: 'rId1', kind: 'slideMaster', to: '../slideMasters/slideMaster1.xml' }]),
   )
   for (const [index, slide] of slides.entries()) {
-    const drawn = new Slide(slide.area, larger, fonts, media, leftOut),
+    const drawn = new Slide(slide.area, larger, pen, media, leftOut),
       problem = drawn.fill(slide.state)
     if (problem !== undefined) return problem
     const tree = element('p:spTree', {}, [
@@ -230,7 +229,7 @@ function headSize(width: number, shown: number): 'sm' | 'med' | 'lg' {
 class Slide {
   readonly shapes: Element[] = []
   readonly links: Link[] = []
-  readonly #fonts: FontBook
+  readonly #pen: Pen
   readonly #media: Map<string, string>
   readonly #leftOut: Set<string>
   readonly #scale: number
@@ -242,11 +241,11 @@ class Slide {
   /** How solid the frame is that is being drawn, and the link on it. */
   #solidity = 1
   #link: string | undefined
-  constructor(area: Area, larger: number, fonts: FontBook, media: Map<string, string>, leftOut: Set<string>) {
+  constructor(area: Area, larger: number, pen: Pen, media: Map<string, string>, leftOut: Set<string>) {
     const { x, y, width, height } = area,
       wide = (slideWidth * larger) / perUnit,
       high = (slideHeight * larger) / perUnit
-    this.#fonts = fonts
+    this.#pen = pen
     this.#media = media
     this.#leftOut = leftOut
     this.#scale = fits(area) * larger
@@ -314,7 +313,7 @@ class Slide {
       return
     }
     const isSequence = frame.entity === 'sequence',
-      marks = matrix !== undefined && matrix.plot === undefined ? [] : contentMarks(frame)
+      marks = matrix !== undefined && matrix.plot === undefined ? [] : contentMarks(frame, this.#pen.today)
     const isTitled = titleHeight(frame) > 0,
       face = this.#face(frame),
       kind: ShapeKind = shapeKinds[look.preset],
@@ -442,7 +441,7 @@ class Slide {
    * another font, so their lines are written down, with \v between the lines of one paragraph.
    */
   #parts(frame: Placed): readonly (readonly Part[])[] {
-    const { layout } = labelLayout(frame, this.#fonts),
+    const { layout } = labelLayout(frame, this.#pen.fonts),
       paragraphs = labelParts(frame)
     if (layout.notExact.length === 0) return paragraphs
     const all = [...new Set(layout.lines.map(({ laid }) => laid))]
@@ -461,11 +460,11 @@ class Slide {
   #label(frame: Placed): { readonly words: Words; readonly area: Box } {
     const { label, entity } = frame,
       { width, height } = frame.lane === undefined ? frame : laneHead(frame),
-      { look, frame: box, family, align, vertical, isListed } = labelPlace(frame, this.#fonts)
+      { look, frame: box, family, align, vertical, isListed } = labelPlace(frame, this.#pen.fonts)
     const { text } = shapeIn(look, width, entity === 'sequence' ? Math.min(40, height) : height, borderOf(look)?.width)
     // The items of a list start below each other on a board, wherever the list as a whole is.
     const starts =
-      !isListed || align === 'left' ? [] : labelMarks(frame, this.#fonts).marks.map(({ at }) => Number(at.x ?? 0))
+      !isListed || align === 'left' ? [] : labelMarks(frame, this.#pen.fonts).marks.map(({ at }) => Number(at.x ?? 0))
     const left = Math.max(box.x, starts.length === 0 ? 0 : Math.min(...starts))
     const area = { x: left, y: box.y, width: box.x + box.width - left, height: box.height }
     const words = {
@@ -488,8 +487,8 @@ class Slide {
   }
   /** What is drawn over a frame, each part as a shape of its own. */
   #extras(frame: Placed): void {
-    const extras = frameExtras(frame, this.#fonts),
-      language = languageMark(frame, this.#fonts)
+    const extras = frameExtras(frame, this.#pen.fonts),
+      language = languageMark(frame, this.#pen.fonts)
     if (extras.length > 0) this.#leftOut.add('Tags and reactions are shapes of their own in PowerPoint')
     const { x, y, width, height, style } = frame,
       marks = language === undefined ? extras : [...extras, language]
@@ -813,7 +812,7 @@ class Slide {
   #text(at: Point, words: Words, fill?: string, degrees = 0): Element {
     const lines = words.text.split('\n'),
       font = { family: words.font ?? 'Arial', bold: words.bold === true, italic: false },
-      width = Math.max(...lines.map((line) => this.#fonts.width(line, font))) * words.size + 2
+      width = Math.max(...lines.map((line) => this.#pen.fonts.width(line, font))) * words.size + 2
     const left = words.align === 'left' ? at.x : words.align === 'right' ? at.x - width : at.x - width / 2
     const upright = { x: left, y: at.y - words.size * 0.93, width, height: words.size * 1.15 * lines.length },
       box = turnedWith({ ...at, width: 0, height: 0, degrees }, upright)

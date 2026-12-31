@@ -3,7 +3,7 @@ import { defineEdit } from '../../kernel/define/edit.ts'
 import { exactly } from '../../kernel/define/exactly.ts'
 import { readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
-import { contentMarks } from '../../layout/content.ts'
+import { hasContent } from '../../layout/content.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { rewrite } from '../../model/frame-change.ts'
 import { hasLook, wordsOf } from '../../model/run.ts'
@@ -40,7 +40,7 @@ export const writeFrame = defineEdit<BoardReader, Board>()({
     const id = readAs(objectId, key),
       item = Result.isSuccess(id) ? state.frames.get(id.success) : undefined
     if (item === undefined) return refuse('deleted', 'Choose an existing frame')
-    if (item.artwork !== undefined || contentMarks(item) !== undefined)
+    if (item.artwork !== undefined || hasContent(item))
       return refuse('invalid', 'Only a label can have several looks. Use renameFrame here')
     const change = readAs(rewrite, {
       kind: 'text',

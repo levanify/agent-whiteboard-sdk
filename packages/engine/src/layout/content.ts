@@ -13,7 +13,7 @@ import { tableMarks } from './table.ts'
 export type { Mark } from './mark.ts'
 export { blockSize, cellLines, cellRoom, faultColour, resultText } from './table.ts'
 
-type Content = Pick<
+export type Content = Pick<
   Frame,
   'label' | 'matrix' | 'calendar' | 'chart' | 'card' | 'kanban' | 'formula' | 'style' | 'tags'
 > & {
@@ -30,14 +30,10 @@ export function chartIn(frame: Content): Drawn | undefined {
     ? undefined
     : drawChart(frame, frame.chart === undefined ? frame.matrix : frame.source, plot)
 }
-/** The day it is where this runs. */
-function todayHere(): string {
-  const now = new Date()
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
-}
-
-/** What a frame shows in place of its label, or nothing for an ordinary frame. */
-export function contentMarks(frame: Content, today = todayHere()): readonly Mark[] | undefined {
+/** Whether a frame shows something in place of its label. */
+export const hasContent = (frame: Content): boolean => contentMarks(frame, '') !== undefined
+/** What a frame shows in place of its label, or nothing for an ordinary frame. A calendar marks the day `today`. */
+export function contentMarks(frame: Content, today: string): readonly Mark[] | undefined {
   const chart = chartIn(frame)
   if (chart !== undefined) return chart.marks
   if (frame.matrix !== undefined) return tableMarks(frame.matrix, frame.style)

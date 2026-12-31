@@ -23,7 +23,7 @@ export function exactly<const Fields extends Schema.Struct.Fields>(fields: Field
     }
   return given(Schema.Struct(fields), holds, { closed: true, expected: 'no other keys' })
 }
-/** An object with these keys, that leaves out all others. A plain Schema.Struct would read a list as one if it can. */
+/** An object with these keys, that leaves out all others. Without a key, a plain Schema.Struct takes every value but null. */
 export const among = <const Fields extends Schema.Struct.Fields>(fields: Fields): Schema.Struct<Fields> =>
   given(Schema.Struct(fields), isObject, { expected: 'object' })
 
@@ -38,7 +38,7 @@ export function loosely<const Fields extends Schema.Struct.Fields, Others extend
   others: Others,
 ): Schema.StructWithRest<Schema.Struct<Fields>, readonly [Schema.$Record<Schema.String, Others>]>
 export function loosely(fields: Schema.Struct.Fields, others: Schema.Top = Schema.Unknown) {
-  return Schema.StructWithRest(among(fields), [Schema.Record(Schema.String.check(isSafe), others)])
+  return Schema.StructWithRest(Schema.Struct(fields), [Schema.Record(Schema.String.check(isSafe), others)])
 }
 
 /** An object in which every key fits. */

@@ -42,8 +42,8 @@ export class SmallNode {
     child.parentNode = null
     return child
   }
-  append(child: SmallNode): void {
-    this.insertBefore(child, null)
+  append(...children: readonly SmallNode[]): void {
+    for (const child of children) this.insertBefore(child, null)
   }
   remove(): void {
     this.parentNode?.removeChild(this)
@@ -149,8 +149,22 @@ export class SmallElement extends SmallNode {
   getContext(): null {
     return null
   }
+  get id(): string {
+    return this.attributes.get('id') ?? ''
+  }
   setPointerCapture(): void {}
   focus(): void {}
+  showModal(): void {}
+  /** Finds what `matches` knows, and nothing by any other selector. */
+  querySelector(selector: string): SmallElement | null {
+    return this.all(selector)[0] ?? null
+  }
+  querySelectorAll(selector: string): readonly SmallElement[] {
+    return this.all(selector)
+  }
+  showPopover(): void {}
+  hidePopover(): void {}
+  scrollIntoView(): void {}
 }
 export class SmallText extends SmallNode {
   data: string
@@ -175,6 +189,8 @@ export function smallPage(): SmallElement {
     createTextNode: (text: string) => new SmallText(text, page),
     getElementById: () => null,
     getSelection: () => null,
+    execCommand: () => true,
+    queryCommandState: () => false,
     activeElement: null as unknown,
   })
   Object.assign(page, { nodeType: 9, defaultView: globalThis })
@@ -191,10 +207,17 @@ export function smallPage(): SmallElement {
     Element: SmallElement,
     HTMLElement: SmallElement,
     SVGElement: SmallElement,
+    Text: SmallText,
+    HTMLInputElement: class {},
+    HTMLTextAreaElement: class {},
+    getComputedStyle: () => ({ fontWeight: '400', fontStyle: 'normal' }),
     HTMLIFrameElement: class {},
     ResizeObserver: Watcher,
     MutationObserver: Watcher,
     devicePixelRatio: 1,
+    innerWidth: box.width,
+    innerHeight: box.height,
+    ...still,
     matchMedia: () => ({ matches: false, ...still }),
     visualViewport: { ...box, offsetTop: 0, scale: 1, ...still },
     requestAnimationFrame: () => 0,

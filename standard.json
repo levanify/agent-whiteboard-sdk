@@ -9,7 +9,7 @@
   "maxLines": {
     "packages/engine/src/export/everything.testing.ts": 541,
     "packages/engine/src/export/pdf.ts": 508,
-    "packages/engine/src/export/pptx.ts": 1341,
+    "packages/engine/src/export/pptx.ts": 1340,
     "packages/engine/src/import/office/slide-shapes.ts": 566,
     "packages/engine/src/layout/auto-layout.test.ts": 502,
     "packages/engine/src/layout/auto-layout.ts": 674,
@@ -18,10 +18,9 @@
     "packages/engine/src/model/frame-change.ts": 662,
     "packages/engine/src/model/shape-kinds.ts": 640,
     "packages/react/src/editor/board-actions.ts": 708,
-    "packages/react/src/editor/board-editor.tsx": 1736,
+    "packages/react/src/editor/board-editor.tsx": 1305,
     "packages/react/src/editor/gestures.ts": 524,
     "packages/react/src/editor/selecting.test.ts": 696,
-    "packages/react/src/editor/table-on-board.tsx": 693,
-    "packages/react/src/live-board.ts": 790
+    "packages/react/src/live-board.ts": 787
   }
 }

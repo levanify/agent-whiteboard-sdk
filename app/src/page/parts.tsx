@@ -1,19 +1,20 @@
 import { dated, phrase } from '@agent-whiteboard/react'
 import { type FormEvent, type ReactNode, useState } from 'react'
+import { begin, update } from './action-model.ts'
+import { useModel } from './model.ts'
 import { messageOf } from './resource.ts'
 
 /** Runs one action at a time and keeps what went wrong. */
 export function useAction() {
-  const [state, setState] = useState<{ readonly busy: boolean; readonly error?: string }>({ busy: false })
-  const run = async (work: () => Promise<unknown>): Promise<void> => {
-    if (state.busy) return
-    setState({ busy: true })
-    try {
-      await work()
-      setState({ busy: false })
-    } catch (error) {
-      setState({ busy: false, error: messageOf(error) })
-    }
+  const [state, change] = useModel(begin, update)
+  const run = async (asked: () => Promise<unknown>): Promise<void> => {
+    for (const { work } of change({ _tag: 'Asked', work: asked }))
+      try {
+        await work()
+        change({ _tag: 'Done' })
+      } catch (error) {
+        change({ _tag: 'Failed', error: messageOf(error) })
+      }
   }
   return { ...state, run }
 }

@@ -1,14 +1,8 @@
 import { atLeast, type FontBook } from '@agent-whiteboard/engine'
-import {
-  BoardEditor,
-  IconPress,
-  type LiveBoard,
-  Press,
-  perLanguage,
-  phrase,
-  waitingChanges,
-} from '@agent-whiteboard/react'
+import { BoardEditor, IconPress, type LiveBoard, Press, phrase, waitingChanges } from '@agent-whiteboard/react'
 import { type KeyboardEvent, type ReactNode, useState, useSyncExternalStore } from 'react'
+import { begin, type Message, update } from './board-page-model.ts'
+import { ended, lostOf, stateOf } from './board-words.ts'
 import { Faces } from './faces.tsx'
 import { FilesMenu } from './files-menu.tsx'
 import { History } from './history.tsx'
@@ -16,23 +10,13 @@ import { ImportDialog } from './import-dialog.tsx'
 import { ImportWork } from './import-work.ts'
 import { LanguageChoice } from './language.tsx'
 import { LastWords } from './last-words.ts'
+import { useModel } from './model.ts'
 import { useAction, Wrong, when } from './parts.tsx'
 import { Resource, useResource } from './resource.ts'
-import { ask, type Changed, nothing } from './server.ts'
+import { ask, nothing } from './server.ts'
 import { Sharing } from './sharing.tsx'
 import { shelfFor } from './templates.ts'
 import { ThemeChoice } from './theme.tsx'
-
-const ended = perLanguage(
-  () =>
-    ({
-      deleted: phrase('This board was deleted.'),
-      no_access: phrase('You no longer have access to this board.'),
-      signed_out: phrase('You are signed out. Sign in again to go on.'),
-      too_many_windows: phrase('You have too many boards open. Close some of the windows and open this one again.'),
-      newer: phrase('The whiteboard was updated. Load this page again to go on.'),
-    }) as const,
-)
 
 function SignedOut({
   me,
@@ -79,48 +63,18 @@ export function BoardPage({
   readonly signIn: () => void
 }): ReactNode {
   const view = useSyncExternalStore(board.subscribe, board.view)
-  const [shows, show] = useState<'history'>()
-  const [restored, setRestored] = useState<{ readonly change: Changed; readonly says: string }>()
-  const [rest, showRest] = useState(false)
-  const [chosen, setChosen] = useState<readonly string[]>([])
-  const [work, setWork] = useState<ImportWork>()
+  const [{ showsHistory, restored, showsRest, chosen, work }, change] = useModel(begin, update)
+  const dispatch = (message: Message) => {
+    for (const command of change(message))
+      if (command._tag === 'Adopt') board.adopt(command.change)
+      else void board.undo(command.change)
+  }
   const [last] = useState(() => new LastWords(board))
   const action = useAction()
   const { id, title, role, waiting, connected, asOf, closed, me, revision } = view
   const old = asOf === undefined ? undefined : phrase('This is the board as it was at {asOf}', { asOf: when(asOf) })
-  const state =
-    closed !== undefined
-      ? phrase('Closed')
-      : !connected
-        ? waiting === 0
-          ? phrase('Offline')
-          : board.isSafe
-            ? phrase('Offline · {count} not saved yet, kept in this browser', { count: waiting })
-            : phrase('Offline · {count} not saved yet. This browser cannot keep them, so leave this page open', {
-                count: waiting,
-              })
-        : waiting > 0
-          ? phrase('Saving')
-          : phrase('Saved')
   const importing = (at?: { readonly x: number; readonly y: number }) =>
-    new ImportWork(board, fonts, () => setWork(undefined), at)
-  const lost =
-    closed === undefined || waiting === 0
-      ? closed && ended[closed]
-      : closed === 'too_many_windows' || closed === 'newer'
-        ? board.isSafe
-          ? phrase(
-              '{ended} {count} change not saved yet. This browser keeps them and sends them when you open the board again.|{ended} {count} changes not saved yet. This browser keeps them and sends them when you open the board again.',
-              { ended: ended[closed], count: waiting },
-            )
-          : phrase(
-              '{ended} {count} change not saved yet. This browser cannot keep them.|{ended} {count} changes not saved yet. This browser cannot keep them.',
-              { ended: ended[closed], count: waiting },
-            )
-        : phrase(
-            '{ended} {count} change made here could not be saved.|{ended} {count} changes made here could not be saved.',
-            { ended: ended[closed], count: waiting },
-          )
+    new ImportWork(board, fonts, () => dispatch({ _tag: 'ImportEnded' }), at)
   /** After Share or History is closed the focus is up here, and undo is still for the board. */
   const undoes = (event: KeyboardEvent<HTMLElement>) => {
     const isForText = event.target instanceof Element && event.target.closest('input, textarea, dialog') !== null
@@ -154,7 +108,7 @@ export function BoardPage({
           }}
         />
         <span className="ao-said" data-kind={connected && closed === undefined ? undefined : 'warn'}>
-          {state}
+          {stateOf(view, board.isSafe)}
         </span>
         {/* Not each time something is saved, which is all the time. */}
         <span className="ao-unseen" role="status">
@@ -167,38 +121,42 @@ export function BoardPage({
         <button
           type="button"
           className="ao-press aw-more"
-          aria-expanded={rest}
+          aria-expanded={showsRest}
           aria-label={phrase('More about this board')}
-          onClick={() => showRest(!rest)}
+          onClick={() => dispatch({ _tag: 'RestTurned' })}
         >
           {phrase('More')}
         </button>
         {/* Side by side in the bar where there is room, and behind the button on a phone. */}
         <div
           className="aw-rest"
-          data-open={rest ? 'yes' : undefined}
+          data-open={showsRest ? 'yes' : undefined}
           role="group"
           aria-label={phrase('About this board')}
           onClick={({ target, currentTarget }) => {
             if (target === currentTarget || (target instanceof Element && target.closest('button') !== null))
-              showRest(false)
+              dispatch({ _tag: 'RestClosed' })
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') showRest(false)
+            if (event.key === 'Escape') dispatch({ _tag: 'RestClosed' })
           }}
         >
           <ThemeChoice />
           <LanguageChoice />
           {closed === undefined ? (
             <>
-              <FilesMenu board={board} chosen={chosen} startImport={() => setWork(importing())} />
-              <Press icon="history" says={phrase('History')} onPress={() => show('history')} />
+              <FilesMenu
+                board={board}
+                chosen={chosen}
+                startImport={() => dispatch({ _tag: 'ImportBegan', work: importing() })}
+              />
+              <Press icon="history" says={phrase('History')} onPress={() => dispatch({ _tag: 'HistoryOpened' })} />
               {isAlone ? null : <Sharing board={id} />}
             </>
           ) : null}
         </div>
       </header>
-      <Wrong error={action.error ?? (closed === undefined ? undefined : lost)} />
+      <Wrong error={action.error ?? (closed === undefined ? undefined : lostOf(view, board.isSafe))} />
       {connected || closed !== undefined ? null : (
         <p className="aw-row aw-notice" aria-hidden="true">
           {waiting === 0
@@ -218,15 +176,8 @@ export function BoardPage({
         {restored === undefined || revision > restored.change.revision ? null : (
           <p className="aw-row aw-news">
             <span className="ao-spread">{restored.says}</span>
-            <Press
-              icon="undo"
-              says={phrase('Undo')}
-              onPress={() => {
-                setRestored(undefined)
-                void board.undo(restored.change.id)
-              }}
-            />
-            <IconPress icon="close" says={phrase('Dismiss')} onPress={() => setRestored(undefined)} />
+            <Press icon="undo" says={phrase('Undo')} onPress={() => dispatch({ _tag: 'RestoreUndone' })} />
+            <IconPress icon="close" says={phrase('Dismiss')} onPress={() => dispatch({ _tag: 'RestoreDismissed' })} />
           </p>
         )}
       </div>
@@ -236,10 +187,10 @@ export function BoardPage({
           together={board.together}
           fonts={fonts}
           templates={shelfFor(id)}
-          onChosen={setChosen}
+          onChosen={(ids) => dispatch({ _tag: 'Chose', ids })}
           onFiles={(files, at) => {
             const next = importing(at)
-            setWork(next)
+            dispatch({ _tag: 'ImportBegan', work: next })
             void next.open(files)
           }}
           linkTo={(item) => `${location.origin}/#${id}/${item}`}
@@ -257,7 +208,7 @@ export function BoardPage({
         </section>
       )}
       {work === undefined || closed !== undefined ? null : <ImportDialog work={work} />}
-      {closed === undefined && shows === 'history' ? (
+      {closed === undefined && showsHistory ? (
         <History
           board={id}
           title={title}
@@ -265,12 +216,8 @@ export function BoardPage({
           me={me?.id ?? ''}
           isEditor={atLeast(role, 'editor')}
           fonts={fonts}
-          close={() => show(undefined)}
-          restored={(change, says) => {
-            setRestored({ change, says })
-            board.adopt(change.id)
-            show(undefined)
-          }}
+          close={() => dispatch({ _tag: 'HistoryClosed' })}
+          restored={(change, says) => dispatch({ _tag: 'Restored', change, says })}
         />
       ) : null}
     </div>

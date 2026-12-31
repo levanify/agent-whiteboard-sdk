@@ -12,11 +12,13 @@ import {
 } from '@agent-whiteboard/engine'
 import { type KeyboardEvent, type ReactNode, useId, useState } from 'react'
 import type { Herald } from '../controls/herald.ts'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { IconPress, Press } from '../controls/press.tsx'
 import { dated, perLanguage, phrase } from '../language/phrase.ts'
 import { reasonOf } from '../language/refusals.ts'
 import { isNewPart, newIn } from './comment-news.ts'
 import { CommentReactions } from './comment-reactions.tsx'
+import { begin, offeredIn, update } from './mention-model.ts'
 import { isDone } from './news.ts'
 import { movedTo } from './world.tsx'
 
@@ -245,9 +247,6 @@ function Said({ part, me }: { readonly part: Part; readonly me: string | undefin
   return [...pieces, part.text.slice(done)]
 }
 
-const mostOffered = 6
-/** The @word that is being written just before the cursor. */
-const asking = /(?:^|[^\p{L}\p{N}_])@([^@\n]{0,60})$/u
 function Words({
   says,
   button,
@@ -263,33 +262,25 @@ function Words({
   readonly members: readonly Member[]
   readonly send: (text: string) => boolean
 }): ReactNode {
-  const [text, setText] = useState(begins ?? ''),
-    [cursor, setCursor] = useState(0),
-    [at, setAt] = useState(0),
-    [isShut, shut] = useState(false)
+  const [model, change] = useModel(() => begin(begins ?? ''), update)
+  const { text } = model,
+    { offered, chosen } = offeredIn(model, members)
   const list = useId()
-  const begun = isShut ? undefined : asking.exec(text.slice(0, cursor))?.[1]?.toLowerCase()
-  const offered =
-    begun === undefined ? [] : members.filter(({ name }) => name.toLowerCase().startsWith(begun)).slice(0, mostOffered)
-  const chosen = offered[Math.min(at, offered.length - 1)]
   const mention = ({ name }: Member, field: HTMLTextAreaElement | null) => {
-    const start = cursor - (begun?.length ?? 0),
-      next = `${text.slice(0, start)}${name} `
-    setText(next + text.slice(cursor))
-    setCursor(next.length)
-    setAt(0)
-    field?.focus()
-    requestAnimationFrame(() => field?.setSelectionRange(next.length, next.length))
+    for (const { at } of change({ _tag: 'Mentioned', name })) {
+      field?.focus()
+      requestAnimationFrame(() => field?.setSelectionRange(at, at))
+    }
   }
   const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) event.currentTarget.form?.requestSubmit()
     else if (chosen === undefined && event.key === 'Escape' && cancel !== undefined) cancel()
     else if (chosen === undefined) return
-    else if (event.key === 'ArrowDown') setAt((at + 1) % offered.length)
-    else if (event.key === 'ArrowUp') setAt((at + offered.length - 1) % offered.length)
+    else if (event.key === 'ArrowDown') change({ _tag: 'Stepped', by: 1, members })
+    else if (event.key === 'ArrowUp') change({ _tag: 'Stepped', by: -1, members })
     else if (event.key === 'Enter' || event.key === 'Tab') mention(chosen, event.currentTarget)
-    else if (event.key === 'Escape') shut(true)
+    else if (event.key === 'Escape') change({ _tag: 'ListShut' })
     else return
     event.preventDefault()
     event.stopPropagation()
@@ -299,7 +290,7 @@ function Words({
       className="ao-writing"
       onSubmit={(event) => {
         event.preventDefault()
-        if (text.trim() !== '' && send(text)) setText('')
+        if (text.trim() !== '' && send(text)) change({ _tag: 'Sent' })
       }}
     >
       <textarea
@@ -314,13 +305,10 @@ function Words({
         aria-activedescendant={chosen === undefined ? undefined : `${list}-${chosen.id}`}
         maxLength={10_000}
         value={text}
-        onChange={(event) => {
-          setText(event.currentTarget.value)
-          setCursor(event.currentTarget.selectionStart)
-          shut(false)
-          setAt(0)
-        }}
-        onSelect={(event) => setCursor(event.currentTarget.selectionStart)}
+        onChange={({ currentTarget }) =>
+          change({ _tag: 'Typed', text: currentTarget.value, cursor: currentTarget.selectionStart })
+        }
+        onSelect={(event) => change({ _tag: 'CursorMoved', cursor: event.currentTarget.selectionStart })}
         onKeyDown={press}
       />
       {offered.length === 0 ? null : (

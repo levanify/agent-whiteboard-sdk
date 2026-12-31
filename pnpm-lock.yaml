@@ -53,6 +53,9 @@ importers:
       '@agent-whiteboard/server':
         specifier: workspace:*
         version: link:../packages/server
+      '@effect/atom-react':
+        specifier: 4.2.3
+        version: 4.2.3(effect@4.2.3)(react@19.3.1)(scheduler@0.28.0)
       '@effect/platform-node':
         specifier: 4.2.3
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
@@ -74,9 +77,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       '@babel/core':
         specifier: 8.1.8
@@ -111,9 +111,6 @@ importers:
       mathjax-full:
         specifier: 3.2.2
         version: 3.2.2
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       fast-check:
         specifier: ^5.0.1
@@ -133,9 +130,6 @@ importers:
       react:
         specifier: 19.3.1
         version: 19.3.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
   packages/server:
     dependencies:
@@ -192,7 +186,7 @@ packages:
       effect: 4.2.3
 
   '@agent-kit/database@file:vendor/agent-kit-database-0.2.0.tgz':
-    resolution: {integrity: sha512-09e04oUlKjNXaID/oAgD4IrXZqzwfhw0pxtoKE2D7dGGuXNnRfnjCZjFkqirnicLhHhrToQQoATPQHwDlKStEQ==, tarball: file:vendor/agent-kit-database-0.2.0.tgz}
+    resolution: {integrity: sha512-6TqPiBLPSTNdDetfoIQtj9y1ey98FvaNauYWS9aAcmTg7B1FedGXzjDizKxcEjdDLrWTqvLZ59iItrmHeqC0SQ==, tarball: file:vendor/agent-kit-database-0.2.0.tgz}
     version: 0.2.0
     engines: {node: '>=26'}
     peerDependencies:
@@ -202,7 +196,7 @@ packages:
         optional: true
 
   '@agent-kit/product@file:vendor/agent-kit-product-0.2.0.tgz':
-    resolution: {integrity: sha512-aMgtjotx7/YwcO+vfwxnHRs1SZbNBOJxF7AuzI7NsU0DWcu3B4RJ8RZFJ/PQ+Z4Dc2ixYtmb1Fkl4neRg32sMg==, tarball: file:vendor/agent-kit-product-0.2.0.tgz}
+    resolution: {integrity: sha512-aFIai5DJdGtcfEOUuU9ieb7ma0q4+Y/WrZl/w2EI3L4ijC9LEOkTAsEYGvzWmKX5I0FyHe9RNMA4guOdr0TqMg==, tarball: file:vendor/agent-kit-product-0.2.0.tgz}
     version: 0.2.0
     peerDependencies:
       '@effect/platform-node': 4.2.3

@@ -53,7 +53,10 @@ export const hexOf = (rgb: Triple): string =>
         .padStart(2, '0'),
     )
     .join('')}`
-const rgbOf = (hex: string): Triple => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255) as never
+function rgbOf(hex: string): Triple {
+  const part = (at: number): number => Number.parseInt(hex.slice(at, at + 2), 16) / 255
+  return [part(1), part(3), part(5)]
+}
 function toHsl([r, g, b]: Triple): Triple {
   const most = Math.max(r, g, b),
     least = Math.min(r, g, b),

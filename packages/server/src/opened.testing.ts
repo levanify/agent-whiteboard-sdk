@@ -73,7 +73,14 @@ export async function programOn(
         Layer.provide(Layer.succeed(MostWeight, most)),
       ),
     )
-  return { ...(await oldCore(runtime)), close: () => runtime.dispose() }
+  const program = await oldCore(runtime)
+  return {
+    ...program,
+    close: async () => {
+      await program.over()
+      await runtime.dispose()
+    },
+  }
 }
 /** Boards without a server around them, and somebody who has one. */
 export async function openedBoards(

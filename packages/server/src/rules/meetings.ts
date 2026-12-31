@@ -8,7 +8,9 @@ import {
   timerLingers,
   type Vote,
 } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import type { OneOfThem } from './members.ts'
+import { saved } from './saved.ts'
 
 export interface TimerRow {
   readonly by_name: string
@@ -41,7 +43,8 @@ export interface Draft {
   readonly y: number
 }
 /** The names of frames, as they are saved. */
-export const namesIn = (saved: string): readonly string[] => JSON.parse(saved)
+const names = Schema.Array(Schema.String)
+export const namesIn = (text: string): readonly string[] => saved(names, text)
 
 /** Those that count now, the oldest first. */
 export function counted(drafts: readonly Draft[], members: readonly OneOfThem[]): readonly Draft[] {

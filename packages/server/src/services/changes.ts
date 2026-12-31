@@ -173,7 +173,7 @@ export class Changes extends Context.Service<
           // It is saved, so people hear of it. The next one reads the board again.
           if (Result.isFailure(taken)) open.drop(board)
           boards.tell(board, { kind: 'changed', change })
-          if (Result.isFailure(taken)) throw taken.failure
+          return Result.isFailure(taken) ? Effect.die(taken.failure) : Effect.void
         })
         return change
       })

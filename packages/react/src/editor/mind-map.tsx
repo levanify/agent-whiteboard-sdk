@@ -1,7 +1,9 @@
 import { branchTree, isRefusal, mapDiagram, type Viewport } from '@agent-whiteboard/engine'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { phrase } from '../language/phrase.ts'
-import type { Command, Controls, WorldFrame } from './frame-properties.tsx'
+import { begin, currentIn, type Message, mostBranches, othersUnder, update } from './branch-model.ts'
+import type { Controls, WorldFrame } from './frame-properties.tsx'
 import { onCanvas } from './on-canvas.ts'
 
 interface Layer {
@@ -91,28 +93,22 @@ interface Options extends Controls {
 }
 /** Adds a branch, or changes one: its label, what it hangs on and its place there. */
 export function BranchControls({ frame, can, send, revision }: Options): ReactNode {
-  const nodes = branchTree(frame.branches ?? [])
+  const branches = frame.branches ?? [],
+    nodes = branchTree(branches),
+    { id } = frame
   const add = can('addBranch'),
-    change = can('moveBranch') && can('renameBranch')
-  const [selected, choose] = useState(''),
-    [parent, under] = useState(''),
-    [position, place] = useState('0'),
-    [label, name] = useState('')
-  const current = nodes.find((n) => n.item.id === selected)?.item
+    mayChange = can('moveBranch') && can('renameBranch')
+  const [model, change] = useModel(begin, update)
+  const { parent, position, label } = model,
+    current = currentIn(model, branches),
+    siblings = othersUnder(model, branches)
+  const dispatch = (message: Message) => {
+    for (const { edits, says } of change(message)) if (send(edits, says, revision)) dispatch({ _tag: 'Done' })
+  }
+  // A branch cannot hang on itself or on what hangs on it.
   const blocked = new Set<string>()
   for (const { item } of nodes)
     if (item.id === current?.id || (item.parent !== null && blocked.has(item.parent))) blocked.add(item.id)
-  const hanging = (id: string | null) => nodes.filter((n) => n.item.parent === id)
-  const slot = { id: frame.id, parent: parent === '' ? null : parent, position: Number(position) }
-  const siblings = hanging(slot.parent).filter((n) => n.item.id !== current?.id).length
-  const title = current ? 'Change branch' : 'Add branch'
-  const start = (id: string) => {
-    const item = nodes.find((n) => n.item.id === id)?.item
-    choose(id)
-    name(item?.label ?? '')
-    under(item?.parent ?? '')
-    place(String(item === undefined ? 0 : hanging(item.parent).findIndex((n) => n.item.id === id)))
-  }
   const choices = (exclude: boolean) =>
     nodes
       .filter((n) => !exclude || !blocked.has(n.item.id))
@@ -127,31 +123,17 @@ export function BranchControls({ frame, can, send, revision }: Options): ReactNo
       className="ao-board-tools"
       onSubmit={(e) => {
         e.preventDefault()
-        if (label.trim() === '') return
-        const isMoved =
-          current !== undefined &&
-          (current.parent !== slot.parent ||
-            hanging(current.parent).findIndex((n) => n.item.id === current.id) !== slot.position)
-        const edits: Command[] =
-          current === undefined
-            ? [{ edit: 'addBranch', label, ...slot }]
-            : [
-                ...(label === current.label
-                  ? []
-                  : [{ edit: 'renameBranch' as const, id: frame.id, branch: current.id, label }]),
-                ...(isMoved ? [{ edit: 'moveBranch' as const, branch: current.id, ...slot }] : []),
-              ]
-        if (edits.length === 0 || send(edits, title, revision)) start('')
+        dispatch({ _tag: 'Submitted', id, branches })
       }}
     >
-      {change && nodes.length > 0 ? (
+      {mayChange && nodes.length > 0 ? (
         <label>
           {phrase('Branch')}
           <select
             aria-label={phrase('Choose branch')}
             value={current?.id ?? ''}
             className="ao-input"
-            onChange={(e) => start(e.currentTarget.value)}
+            onChange={(e) => dispatch({ _tag: 'Picked', id: e.currentTarget.value, branches })}
           >
             <option value="">{phrase('New branch')}</option>
             {choices(false)}
@@ -166,7 +148,7 @@ export function BranchControls({ frame, can, send, revision }: Options): ReactNo
           required
           maxLength={2048}
           value={label}
-          onChange={(e) => name(e.currentTarget.value)}
+          onChange={(e) => dispatch({ _tag: 'LabelWritten', label: e.currentTarget.value })}
         />
       </label>
       <label>
@@ -175,10 +157,7 @@ export function BranchControls({ frame, can, send, revision }: Options): ReactNo
           className="ao-input"
           aria-label={phrase('Parent branch')}
           value={parent}
-          onChange={(e) => {
-            under(e.currentTarget.value)
-            place('0')
-          }}
+          onChange={(e) => dispatch({ _tag: 'ParentPicked', parent: e.currentTarget.value })}
         >
           <option value="">{phrase('Root@branch')}</option>
           {choices(true)}
@@ -194,25 +173,18 @@ export function BranchControls({ frame, can, send, revision }: Options): ReactNo
           max={siblings}
           required
           value={position}
-          onChange={(e) => place(e.currentTarget.value)}
+          onChange={(e) => dispatch({ _tag: 'PositionWritten', position: e.currentTarget.value })}
         />
       </label>
       <button
         type="submit"
         className="ao-press"
-        disabled={label.trim() === '' || (current === undefined && nodes.length >= 1000)}
+        disabled={label.trim() === '' || (current === undefined && nodes.length >= mostBranches)}
       >
-        {title}
+        {current === undefined ? 'Add branch' : 'Change branch'}
       </button>
       {current && can('deleteBranch') ? (
-        <button
-          type="button"
-          className="ao-press"
-          onClick={() => {
-            if (send([{ edit: 'deleteBranch', id: frame.id, branch: current.id }], 'Delete a branch', revision))
-              start('')
-          }}
-        >
+        <button type="button" className="ao-press" onClick={() => dispatch({ _tag: 'Deleted', id, branches })}>
           {phrase('Delete branch')}
         </button>
       ) : null}

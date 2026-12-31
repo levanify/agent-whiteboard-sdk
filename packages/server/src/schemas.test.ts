@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { board } from '@agent-whiteboard/engine'
 import { expect, test } from 'vitest'
-import { actions } from './actions.ts'
+import { actions } from './actions/index.ts'
 import { type Reading, reading } from './schema-reading.testing.ts'
 import { collected, inputsOf, marksOf, shapeLines, told, written } from './schema-record.testing.ts'
 

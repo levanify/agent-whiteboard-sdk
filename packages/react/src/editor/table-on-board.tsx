@@ -1,7 +1,5 @@
 import {
-  columnLetters,
   headingOf,
-  isCovered,
   isRefusal,
   mostColumns,
   mostRows,
@@ -20,27 +18,22 @@ import {
   useState,
 } from 'react'
 import { isApple, pointIn } from '../controls/hooks/place.ts'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { phrase } from '../language/phrase.ts'
 import { slackOf } from './fingers.ts'
 import { FormulaHint, isNaming } from './formula-hint.tsx'
 import type { Command, Controls, WorldFrame } from './frame-properties.tsx'
 import { LostWords } from './lost-words.tsx'
+import { copyInto, fieldLook, leaveFirst } from './table-field.ts'
+import { TableGrips } from './table-grips.tsx'
+import { cellAfter, tableKey } from './table-keys.ts'
+import { isWritingIn, type Message, begin as tableBegins, update, withRange } from './table-model.ts'
+import { finished, type Span, spans } from './table-pull.ts'
 import { chosenCells, isAFormula, type Look, names, type Range, type Table, typedIn, written } from './table-range.ts'
 import { TableTools } from './table-tools.tsx'
 import { notKept, Unsaved } from './unsaved.ts'
 import { chartBeside, type Made, rowBeside } from './work-actions.ts'
 
-interface Pull {
-  readonly what: 'width' | 'height' | 'moveColumn' | 'moveRow'
-  readonly id: string
-  readonly from: number
-  readonly by: number
-}
-interface Span {
-  readonly id: string
-  readonly start: number
-  readonly size: number
-}
 export interface Place {
   readonly revision: number
   readonly frame: WorldFrame
@@ -54,36 +47,6 @@ export interface Place {
   readonly undo: () => void
   readonly redo: () => void
   readonly issue: (message: string) => void
-}
-const spans = (list: readonly { readonly id: string; readonly size: number }[]): readonly Span[] => {
-  let start = 0
-  return list.map(({ id, size }) => {
-    const span = { id, start, size }
-    start += size
-    return span
-  })
-}
-interface Draft {
-  /** The cell that it is for. */
-  readonly row: string
-  readonly column: string
-  readonly text: string
-  /** What was in the cell when writing in it began. Somebody else can write there too. */
-  readonly was: string
-  readonly since: number
-}
-/** The name of a cell that a press put into a formula, which grows to a range while the pointer moves on. */
-interface Naming {
-  /** What stands around the name. It stays the same, so a move that comes before the last one is drawn does no harm. */
-  readonly before: string
-  readonly after: string
-  readonly row: number
-  readonly column: number
-}
-/** The formula with the names of the first cell and the one that the pointer is on. */
-function withRange({ before, after, row, column }: Naming, to: Pick<Naming, 'row' | 'column'>): string {
-  const [one, last] = [nameOfCell(column, row), nameOfCell(to.column, to.row)]
-  return `${before}${one === last ? one : `${one}:${last}`}${after}`
 }
 const lone = { top: -1, bottom: -1, left: -1, right: -1 }
 const nowhere = { atRow: -1, atColumn: -1, here: lone, there: lone }
@@ -105,12 +68,9 @@ export function TableOnBoard({
   revision,
   send,
 }: Place & Omit<Controls, 'can'> & { readonly table: Table }): ReactNode {
-  const [draft, setDraft] = useState<Draft>(),
-    [stranded, setStranded] = useState<string>(),
-    [naming, setNaming] = useState<Naming>(),
-    [result, setResult] = useState<Range['at']>(),
-    [pull, setPull] = useState<Pull>(),
-    [{ watch, write: remember }] = useState(() => new Unsaved((text) => issue(notKept(text))))
+  const [model, change] = useModel(tableBegins, update),
+    { draft, stranded, naming, result, pull } = model
+  const [{ watch, write: remember }] = useState(() => new Unsaved((text) => issue(notKept(text))))
   // What a filter hides cannot be written in here. Places in formulas count all rows.
   const { table, shown: seen } = seenTable(whole),
     placeOf = (row: number) => (table === whole ? row : whole.rows.findIndex((one) => one.id === table.rows[row]?.id))
@@ -130,51 +90,54 @@ export function TableOnBoard({
     // A merged cell is written in its first place, whichever of them was chosen.
     at = { row: rows[atRow]?.id ?? '', column: columns[atColumn]?.id ?? '' },
     above = top === 0 ? 0 : 1,
-    isWriting = draft !== undefined && draft.row === at.row && draft.column === at.column,
+    isWriting = draft !== undefined && isWritingIn(model, at),
     // Somebody deleted the cell, or merged it into another one, while this was written in it.
     lostWords = stranded ?? (isWriting ? undefined : draft?.text)
   const value = isIn ? typedIn(whole, at) : '',
     isFormula = isIn && atRow >= above && isAFormula(table.rows[atRow - above]?.cells[atColumn]),
     shown = atRow < above ? value : String(seen.rows[atRow - above]?.cells[atColumn] ?? '')
-  const write = (text: string | undefined) => {
-    const begun = isWriting ? { was: draft.was, since: draft.since } : { was: value, since: revision }
-    setDraft(text === undefined ? undefined : { ...at, text, ...begun })
-    remember(text === value ? undefined : text)
-    setNaming(undefined)
-    setResult(undefined)
+  const grid = { rows, columns, zoom }
+  const dispatch = (message: Message): void => {
+    for (const command of change(message))
+      switch (command._tag) {
+        case 'Remember':
+          remember(command.text)
+          break
+        case 'Fill': {
+          const { at, text, since } = command,
+            isThere = send([written(id, at, text)], 'Fill in a cell', since)
+          dispatch(isThere ? { _tag: 'Filled', at, text } : { _tag: 'Refused', text })
+          break
+        }
+        case 'Finish': {
+          const { range: next, step } = finished(command.pull, grid, id)
+          if (next !== undefined) setRange(next)
+          if (step !== undefined) send([step[0]], step[1])
+        }
+      }
   }
+  const write = (text: string) => dispatch({ _tag: 'Written', at, value, revision, text })
   const pick = (row: number, column: number, extend = false) => {
     const next = {
       row: rows[clamp(row, rows.length - 1)]?.id ?? '',
       column: columns[clamp(column, columns.length - 1)]?.id ?? '',
     }
     setRange(extend && range !== undefined ? { ...range, to: next } : { at: next, to: next })
-    // What a formula gives is said once, with the step away from it.
-    if (!isWriting) setResult(undefined)
+    dispatch({ _tag: 'Moved', wrote: isWriting })
   }
   const writeIn = (row: number, column: number) => {
     const spot = { row: rows[row]?.id ?? '', column: columns[column]?.id ?? '' },
       { atRow: down, atColumn: across } = chosenCells(id, whole, { at: spot, to: spot }) ?? nowhere,
-      first = { row: rows[down]?.id ?? '', column: columns[across]?.id ?? '' },
-      text = typedIn(whole, first)
-    setDraft({ ...first, text, was: text, since: revision })
+      first = { row: rows[down]?.id ?? '', column: columns[across]?.id ?? '' }
+    dispatch({ _tag: 'Began', at: first, value: typedIn(whole, first), revision })
   }
-  const keep = () => {
-    if (draft === undefined || !isWriting) return
-    const { text, was, since } = draft
-    write(undefined)
-    if (text === value || text === was || (at.row === names && text.trim() === '')) return
-    if (!send([written(id, at, text)], 'Fill in a cell', since)) {
-      setStranded(text)
-      remember(text)
-    } else if (text.startsWith('=')) setResult(at)
-  }
+  const keep = () => dispatch({ _tag: 'Kept', at, value })
   /** After what was being written, or that would be lost. */
   const sendKept: Controls['send'] = (...change) => {
     keep()
     return send(...change)
   }
-  const change = (edits: readonly Command[] | undefined, says: string) => {
+  const make = (edits: readonly Command[] | undefined, says: string) => {
     if (edits !== undefined && edits.length > 0) send(edits, says)
   }
   const paste = (event: ClipboardEvent) => {
@@ -184,12 +147,12 @@ export function TableOnBoard({
       html: event.clipboardData.getData('text/html'),
       text: event.clipboardData.getData('text/plain'),
     })
-    change(edits, 'Paste')
+    make(edits, 'Paste')
     if (next !== undefined) setRange(next)
   }
   const styled = (look: Look) => {
     keep()
-    change(cells?.styled(look), 'Change how cells look')
+    make(cells?.styled(look), 'Change how cells look')
   }
   const lookNow = table.rows.find((row) => row.id === at.row)?.looks?.find((look) => look.column === at.column)
   const addRow = (below: string | null) => {
@@ -206,77 +169,58 @@ export function TableOnBoard({
       ?.querySelector<HTMLElement>(`[data-frame="${id}"]`)
       ?.focus({ preventScroll: true })
   }
+  const tab = (by: 1 | -1) => {
+    keep()
+    const wide = columns.length,
+      next = cellAfter(table, { at: atRow * wide + atColumn, by, above, rows: rows.length })
+    if (next >= rows.length * wide) {
+      const row = addRow(null),
+        column = columns[0]?.id ?? ''
+      setRange({ at: { row, column }, to: { row, column } })
+    } else if (next >= 0) pick(Math.floor(next / wide), next % wide)
+  }
+  const chooseAll = () => {
+    const [row, column] = [rows[above]?.id ?? '', columns[0]?.id ?? '']
+    setRange({ at: { row, column }, to: { row: rows.at(-1)?.id ?? '', column: columns.at(-1)?.id ?? '' } })
+  }
+  const go = (down: number, right: number, extend: boolean) => {
+    // From the far side of a merged cell, or it would take several steps to get past it.
+    const from = extend ? there : here,
+      beyond = (by: number, first: number, last: number) => (by < 0 ? first - 1 : by > 0 ? last + 1 : first)
+    pick(beyond(down, from.top, from.bottom), beyond(right, from.left, from.right), extend)
+  }
   const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     event.stopPropagation()
     if (event.nativeEvent.isComposing) return
-    const { key, shiftKey } = event,
-      isCommand = event.ctrlKey || event.metaKey
-    const done = () => event.preventDefault()
-    if (key === 'Enter' && !(isWriting && (shiftKey || event.altKey))) {
-      done()
-      if (isWriting) {
+    const act = tableKey(event, isWriting)
+    if (act === undefined) return
+    event.preventDefault()
+    switch (act.does) {
+      case 'keep':
         keep()
-        pick(here.bottom + 1, atColumn)
-      } else write(value)
-    } else if (key === 'Tab') {
-      done()
-      keep()
-      const step = shiftKey ? -1 : 1
-      let next = atRow * columns.length + atColumn + step
-      while (
-        next >= above * columns.length &&
-        next < rows.length * columns.length &&
-        isCovered(table, Math.floor(next / columns.length) - above, next % columns.length)
-      )
-        next += step
-      if (next >= rows.length * columns.length) {
-        const row = addRow(null),
-          column = columns[0]?.id ?? ''
-        setRange({ at: { row, column }, to: { row, column } })
-      } else if (next >= 0) pick(Math.floor(next / columns.length), next % columns.length)
-    } else if (key === 'Escape') {
-      done()
-      if (isWriting) write(undefined)
-      else leave(event.currentTarget)
-    } else if (isWriting) return
-    else if (isCommand && key.toLowerCase() === 'z') {
-      done()
-      if (shiftKey) redo()
-      else undo()
-    } else if (isCommand && key.toLowerCase() === 'y') {
-      done()
-      redo()
-    } else if (isCommand && key.toLowerCase() === 'b') {
-      done()
-      styled({ bold: lookNow?.bold !== true })
-    } else if (isCommand && key.toLowerCase() === 'i') {
-      done()
-      styled({ italic: lookNow?.italic !== true })
-    } else if (isCommand && key.toLowerCase() === 'u') {
-      done()
-      styled({ underline: lookNow?.underline !== true })
-    } else if (event.altKey && key === 'F10') {
-      done()
-      event.currentTarget.closest('.ao-table')?.querySelector<HTMLElement>('.ao-table-tools button')?.focus()
-    } else if (isCommand && key.toLowerCase() === 'a') {
-      done()
-      const [row, column] = [rows[top === 0 ? 0 : 1]?.id ?? '', columns[0]?.id ?? '']
-      setRange({ at: { row, column }, to: { row: rows.at(-1)?.id ?? '', column: columns.at(-1)?.id ?? '' } })
-    } else if (key === 'F2') {
-      done()
-      write(value)
-    } else if (key === 'Delete' || key === 'Backspace') {
-      done()
-      change(cells?.cleared(), 'Clear cells')
-    } else {
-      const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key]
-      if (step === undefined) return
-      done()
-      const [down = 0, right = 0] = step
-      // From the far side of a merged cell, or it would take several steps to get past it.
-      const from = shiftKey ? there : here,
-        beyond = (by: number, first: number, last: number) => (by < 0 ? first - 1 : by > 0 ? last + 1 : first)
-      pick(beyond(down, from.top, from.bottom), beyond(right, from.left, from.right), shiftKey)
+        return pick(here.bottom + 1, atColumn)
+      case 'write':
+        return write(value)
+      case 'tab':
+        return tab(act.by)
+      case 'stop':
+        return dispatch({ _tag: 'Left', at, value })
+      case 'leave':
+        return leave(event.currentTarget)
+      case 'undo':
+        return undo()
+      case 'redo':
+        return redo()
+      case 'look':
+        return styled({ [act.what]: lookNow?.[act.what] !== true })
+      case 'tools':
+        return event.currentTarget.closest('.ao-table')?.querySelector<HTMLElement>('.ao-table-tools button')?.focus()
+      case 'all':
+        return chooseAll()
+      case 'clear':
+        return make(cells?.cleared(), 'Clear cells')
+      case 'go':
+        return go(act.down, act.right, event.shiftKey)
     }
   }
 
@@ -304,8 +248,7 @@ export function TableOnBoard({
     if (row === atRow && column === atColumn) return true
     field.value = text
     field.setSelectionRange(text.length - now.after.length, text.length - now.after.length)
-    write(text)
-    setNaming(now)
+    dispatch({ _tag: 'Named', at, value, revision, text, naming: now })
     return true
   }
   const enter = (event: PointerEvent<HTMLElement>) => {
@@ -339,74 +282,6 @@ export function TableOnBoard({
     pick(...cellUnder(event, layer), event.shiftKey)
   }
 
-  const pulling = (what: Pull['what'], key: string) => {
-    const isAcross = what === 'width' || what === 'moveColumn'
-    const read = (event: PointerEvent) => (isAcross ? event.clientX : event.clientY)
-    return {
-      onPointerDown: (event: PointerEvent<HTMLElement>) => {
-        if (!event.isPrimary || event.button !== 0) return
-        event.stopPropagation()
-        event.currentTarget.setPointerCapture(event.pointerId)
-        keep()
-        setPull({ what, id: key, from: read(event), by: 0 })
-      },
-      onPointerMove: (event: PointerEvent) => {
-        if (pull?.id !== key) return
-        event.stopPropagation()
-        setPull({ ...pull, by: read(event) - pull.from })
-      },
-      onPointerUp: (event: PointerEvent) => {
-        if (pull?.id !== key) return
-        event.stopPropagation()
-        setPull(undefined)
-        finish(pull)
-      },
-      onPointerCancel: () => setPull(undefined),
-      onLostPointerCapture: () => setPull(undefined),
-    }
-  }
-  /** Where a dragged row or column would go: before this one of the list, or after all. */
-  const landing = ({ what, id: key, by }: Pull): { readonly line: number; readonly before: string | null } => {
-    const list = what === 'moveColumn' ? columns : rows.filter((row) => row.id !== names),
-      from = list.find((span) => span.id === key),
-      middle = (from?.start ?? 0) + (from?.size ?? 0) / 2 + by / zoom,
-      next = list.find((span) => span.start + span.size / 2 > middle && span.id !== key)
-    const last = list.at(-1)
-    return { line: next?.start ?? (last?.start ?? 0) + (last?.size ?? 0), before: next?.id ?? null }
-  }
-  const finish = (last: Pull) => {
-    const { what, id: key, by } = last
-    if (what === 'width' || what === 'height') {
-      if (by === 0) return
-      const size = (what === 'width' ? columns : rows).find((span) => span.id === key)?.size ?? 0,
-        next = Math.round(Math.max(what === 'width' ? 28 : 20, size + by / zoom))
-      send(
-        what === 'width'
-          ? [{ edit: 'setBoardColumn', id, column: key, width: next }]
-          : [{ edit: 'resizeBoardRow', id, row: key, height: next }],
-        what === 'width' ? 'Change column width' : 'Change row height',
-      )
-      return
-    }
-    const isColumn = what === 'moveColumn'
-    const whole = isColumn
-      ? { at: { row: rows[0]?.id ?? '', column: key }, to: { row: rows.at(-1)?.id ?? '', column: key } }
-      : { at: { row: key, column: columns[0]?.id ?? '' }, to: { row: key, column: columns.at(-1)?.id ?? '' } }
-    setRange(whole)
-    if (Math.abs(by) < 4) return
-    const { before } = landing(last)
-    const list = isColumn ? columns : rows
-    if (list[list.findIndex((span) => span.id === key) + 1]?.id === (before ?? undefined)) return
-    send(
-      [
-        isColumn
-          ? { edit: 'moveBoardColumn', id, column: key, before }
-          : { edit: 'moveBoardRow', id, row: key, before },
-      ],
-      isColumn ? 'Move column' : 'Move row',
-    )
-  }
-
   const width = columns.reduce((sum, span) => sum + span.size, 0) * zoom,
     height = rows.reduce((sum, span) => sum + span.size, 0) * zoom
   const rectangle = (one: {
@@ -424,16 +299,6 @@ export function TableOnBoard({
     }
   }
   const cell = isIn ? rectangle(here) : undefined
-  const line =
-    pull === undefined
-      ? undefined
-      : pull.what === 'width' || pull.what === 'height'
-        ? { isUpright: pull.what === 'width', at: edgeOf(pull) + pull.by }
-        : { isUpright: pull.what === 'moveColumn', at: landing(pull).line * zoom }
-  function edgeOf({ what, id: key }: Pull): number {
-    const span = (what === 'width' ? columns : rows).find((one) => one.id === key)
-    return ((span?.start ?? 0) + (span?.size ?? 0)) * zoom
-  }
   const many = cells?.count ?? 0,
     [high, wide] = [here.bottom - here.top + 1, here.right - here.left + 1]
   const cellName =
@@ -460,7 +325,7 @@ export function TableOnBoard({
       table.columns.findIndex((one) => one.id === result?.column),
       whole.rows.findIndex((one) => one.id === result?.row),
     ],
-    finished =
+    outcome =
       doneColumn < 0 || doneRow < 0
         ? ''
         : phrase('{cell} shows {value}. ', {
@@ -495,9 +360,9 @@ export function TableOnBoard({
         }}
         onPointerUp={(event) => {
           if (isIn) event.stopPropagation()
-          setNaming(undefined)
+          dispatch({ _tag: 'NamingEnded' })
         }}
-        onLostPointerCapture={() => setNaming(undefined)}
+        onLostPointerCapture={() => dispatch({ _tag: 'NamingEnded' })}
         onDoubleClick={() => {
           if (isIn && !isWriting) write(value)
         }}
@@ -509,72 +374,9 @@ export function TableOnBoard({
         }}
       />
       {cells === undefined ? null : <div className="ao-table-range" style={rectangle(cells)} />}
-      {columns.map((span, index) => (
-        <span
-          key={`w${span.id}`}
-          className="ao-table-edge"
-          data-way="x"
-          title={phrase('Drag to change the width')}
-          style={{ left: (span.start + span.size) * zoom - 3, height }}
-          {...pulling('width', table.columns[index]?.id ?? '')}
-        />
-      ))}
-      {rows.map((span) =>
-        span.id === names ? null : (
-          <span
-            key={`h${span.id}`}
-            className="ao-table-edge"
-            data-way="y"
-            title={phrase('Drag to change the height')}
-            style={{ top: (span.start + span.size) * zoom - 3, width }}
-            {...pulling('height', span.id)}
-          />
-        ),
-      )}
-      {columns.map((span, index) => (
-        <span
-          key={`c${span.id}`}
-          className="ao-table-grip"
-          data-way="x"
-          data-on={
-            cells !== undefined &&
-            span.start >= (columns[cells.left]?.start ?? 0) &&
-            span.start <= (columns[cells.right]?.start ?? 0)
-          }
-          title={phrase('Drag to move this column')}
-          style={{ left: span.start * zoom + 8, width: Math.max(4, span.size * zoom - 16) }}
-          {...pulling('moveColumn', span.id)}
-        >
-          {isIn ? columnLetters(index) : null}
-        </span>
-      ))}
-      {rows.map((span, index) =>
-        span.id === names ? null : (
-          <span
-            key={`r${span.id}`}
-            className="ao-table-grip"
-            data-way="y"
-            data-on={
-              cells !== undefined &&
-              span.start >= (rows[cells.top]?.start ?? 0) &&
-              span.start <= (rows[cells.bottom]?.start ?? 0)
-            }
-            title={phrase('Drag to move this row')}
-            style={{ top: span.start * zoom + 4, height: Math.max(4, span.size * zoom - 8) }}
-            {...pulling('moveRow', span.id)}
-          >
-            {isIn && span.size * zoom >= 16 ? placeOf(index - above) + 1 : null}
-          </span>
-        ),
-      )}
-      {line === undefined ? null : (
-        <span
-          className="ao-table-line"
-          style={line.isUpright ? { left: line.at - 1, width: 2, height } : { top: line.at - 1, height: 2, width }}
-        />
-      )}
+      <TableGrips {...{ grid, width, height, above, placeOf, isIn, pull, dispatch, keep }} chosen={cells} />
       <p className="ao-unseen" role="status">
-        {cell === undefined || isWriting ? '' : `${finished}${wholeName}`}
+        {cell === undefined || isWriting ? '' : `${outcome}${wholeName}`}
       </p>
       {cell === undefined ? null : (
         <textarea
@@ -607,7 +409,7 @@ export function TableOnBoard({
             if (isWriting) return
             event.preventDefault()
             copyInto(event.clipboardData, cells?.copied(true))
-            change(cells?.cleared(), 'Cut cells')
+            make(cells?.cleared(), 'Cut cells')
           }}
           onPointerDown={(event) => event.stopPropagation()}
           ref={leaveFirst}
@@ -619,15 +421,9 @@ export function TableOnBoard({
       {lostWords === undefined ? null : (
         <LostWords
           text={lostWords}
-          change={(text) => {
-            setDraft(undefined)
-            setStranded(text)
-            remember(text)
-          }}
+          change={(text) => dispatch({ _tag: 'LostWritten', text })}
           close={(field) => {
-            setDraft(undefined)
-            setStranded(undefined)
-            remember(undefined)
+            dispatch({ _tag: 'LostLeft' })
             leave(field)
           }}
         />
@@ -659,35 +455,4 @@ export function TableOnBoard({
       />
     </div>
   )
-}
-
-/** Where the letters of a cell stand while they are written, which is where the table shows them. */
-function fieldLook(
-  look: NonNullable<Table['rows'][number]['looks']>[number] | undefined,
-  height: number,
-  zoom: number,
-) {
-  const size = (look?.size ?? 12) * zoom,
-    line = (size * 4) / 3,
-    above = { top: 2 * zoom, middle: (height - line) / 2, bottom: height - line - 2 * zoom }[look?.vertical ?? 'middle']
-  return {
-    fontSize: size,
-    padding: `${Math.max(0, above)}px ${8 * zoom}px 0`,
-    ...(look?.italic ? { fontStyle: 'italic' } : {}),
-    ...(look?.underline ? { textDecoration: 'underline' } : {}),
-  }
-}
-function copyInto(clipboard: DataTransfer, copied: { readonly html: string; readonly text: string } | undefined) {
-  if (copied === undefined) return
-  clipboard.setData('text/html', copied.html)
-  clipboard.setData('text/plain', copied.text)
-}
-/** Leaves the field before anything outside the table hears of a press, or what was written there would be lost. */
-function leaveFirst(field: HTMLTextAreaElement | null) {
-  if (field === null) return undefined
-  const press = (event: Event) => {
-    if (event.target instanceof Node && field.closest('.ao-table')?.contains(event.target) !== true) field.blur()
-  }
-  window.addEventListener('pointerdown', press, { capture: true })
-  return () => window.removeEventListener('pointerdown', press, { capture: true })
 }

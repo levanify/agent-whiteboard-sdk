@@ -2,6 +2,7 @@ import { type BoardReader, type FileHost, type Picture, type Sample, shownPart }
 import { type ReactNode, useState } from 'react'
 import { ChooseFiles, FileField } from '../controls/choose-files.tsx'
 import { askBeside } from '../controls/hooks/ask-beside.ts'
+import { useWork } from '../controls/hooks/use-work.ts'
 import { Icon } from '../controls/icon.tsx'
 import { Press } from '../controls/press.tsx'
 import { phrase } from '../language/phrase.ts'
@@ -10,6 +11,7 @@ import { pictureKinds } from './any-picture.ts'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
 import { SelectedLink } from './links.tsx'
 import { type CropControls, HiddenPart, PictureCrop } from './picture-crop.tsx'
+import { fieldsOf, newLook, type PictureFields } from './picture-look.ts'
 import { inBatches, placing, sendPicture, sizeTogether, withoutHidden } from './picture-steps.ts'
 
 type Host = FileHost<BoardReader>
@@ -60,7 +62,7 @@ interface Add {
   readonly add: (files: readonly File[]) => Promise<void>
 }
 export function AddPictures({ add }: Add): ReactNode {
-  const [sending, setSending] = useState(false)
+  const [sending, start] = useWork()
   return (
     <>
       <button type="button" className="ao-press" disabled={sending} onClick={(event) => askBeside(event.currentTarget)}>
@@ -72,10 +74,7 @@ export function AddPictures({ add }: Add): ReactNode {
         accept={pictureKinds}
         many
         off={sending}
-        onFiles={(files) => {
-          setSending(true)
-          void add(files).finally(() => setSending(false))
-        }}
+        onFiles={(files) => start(() => add(files))}
       />
     </>
   )
@@ -132,23 +131,11 @@ function SelectedPicture({
   crop,
   startCrop,
 }: Selected & { readonly picture: Picture }): ReactNode {
-  const { id } = item,
-    { border } = picture,
-    corner = picture.corner ?? 0,
-    alt = picture.alt ?? ''
-  const [radius, setRadius] = useState(String(corner)),
-    [thick, setThick] = useState(String(border?.width ?? 0)),
-    [colour, setColour] = useState<string>(border?.colour ?? '#192738'),
-    [says, setSays] = useState<string>(alt)
+  const { id } = item
+  const [fields, setFields] = useState(() => fieldsOf(picture)),
+    write = (change: Partial<PictureFields>) => setFields((now) => ({ ...now, ...change }))
   if (crop?.now.id === id) return <PictureCrop {...crop} />
-  const look = {
-    ...(Number(radius) === corner ? {} : { corner: Number(radius) }),
-    ...(Number(thick) === (border?.width ?? 0) && (Number(thick) === 0 || colour === border?.colour)
-      ? {}
-      : { border: Number(thick) > 0 ? { colour, width: Number(thick) } : null }),
-    ...(says.trim() === alt ? {} : { alt: says.trim() === '' ? null : says }),
-  }
-  const isNewLook = Object.keys(look).length > 0
+  const look = newLook(picture, fields)
   async function replace(file: File) {
     const sent = await sendPicture(host, file).catch(notSent)
     if (typeof sent === 'string') issue(sent)
@@ -172,7 +159,7 @@ function SelectedPicture({
       aria-label={phrase('Picture')}
       onSubmit={(event) => {
         event.preventDefault()
-        send([{ edit: 'setPicture', id, ...look }], 'Change picture', revision)
+        if (look !== undefined) send([{ edit: 'setPicture', id, ...look }], 'Change picture', revision)
       }}
     >
       <div className="ao-sides">
@@ -197,8 +184,8 @@ function SelectedPicture({
           rows={2}
           maxLength={2000}
           placeholder={phrase('For people who cannot see it')}
-          value={says}
-          onChange={(event) => setSays(event.currentTarget.value)}
+          value={fields.says}
+          onChange={(event) => write({ says: event.currentTarget.value })}
         />
       </label>
       <div className="ao-pair">
@@ -210,8 +197,8 @@ function SelectedPicture({
             min={0}
             max={100_000}
             step="any"
-            value={radius}
-            onChange={(event) => setRadius(event.currentTarget.value)}
+            value={fields.radius}
+            onChange={(event) => write({ radius: event.currentTarget.value })}
           />
         </label>
         <label className="ao-field">
@@ -222,8 +209,8 @@ function SelectedPicture({
             min={0}
             max={1000}
             step="any"
-            value={thick}
-            onChange={(event) => setThick(event.currentTarget.value)}
+            value={fields.thick}
+            onChange={(event) => write({ thick: event.currentTarget.value })}
           />
         </label>
         <label className="ao-field">
@@ -231,12 +218,12 @@ function SelectedPicture({
           <input
             type="color"
             className="ao-input"
-            value={colour}
-            onChange={(event) => setColour(event.currentTarget.value)}
+            value={fields.colour}
+            onChange={(event) => write({ colour: event.currentTarget.value })}
           />
         </label>
       </div>
-      <button type="submit" className="ao-press" data-look="main" disabled={!isNewLook}>
+      <button type="submit" className="ao-press" data-look="main" disabled={look === undefined}>
         {phrase('Apply')}
       </button>
     </form>
@@ -249,9 +236,10 @@ function SampleFields({
   readonly point: Sample
   readonly submit: (sample: Sample) => void
 }): ReactNode {
-  const [x, setX] = useState(String(point.x)),
-    [y, setY] = useState(String(point.y)),
-    [pressure, setPressure] = useState(String(point.pressure))
+  const [{ x, y, pressure }, setFields] = useState({
+      ...{ x: String(point.x), y: String(point.y), pressure: String(point.pressure) },
+    }),
+    write = (change: Partial<Record<keyof Sample, string>>) => setFields((now) => ({ ...now, ...change }))
   return (
     <form
       className="ao-board-fields"
@@ -269,7 +257,7 @@ function SampleFields({
           step="any"
           className="ao-input"
           value={x}
-          onChange={(e) => setX(e.currentTarget.value)}
+          onChange={(e) => write({ x: e.currentTarget.value })}
         />
       </label>
       <label>
@@ -281,7 +269,7 @@ function SampleFields({
           step="any"
           className="ao-input"
           value={y}
-          onChange={(e) => setY(e.currentTarget.value)}
+          onChange={(e) => write({ y: e.currentTarget.value })}
         />
       </label>
       <label>
@@ -294,7 +282,7 @@ function SampleFields({
           required
           className="ao-input"
           value={pressure}
-          onChange={(e) => setPressure(e.currentTarget.value)}
+          onChange={(e) => write({ pressure: e.currentTarget.value })}
         />
       </label>
       <button type="submit" className="ao-press" disabled={!(Number(pressure) > 0)}>

@@ -1,12 +1,10 @@
 import { isRefusal, type LiveEvent, type RawEdit } from '@agent-whiteboard/engine'
 import { afterEach, expect, test, vi } from 'vitest'
-import { crew } from './crew.ts'
-import { Line } from './line.ts'
-import { Rooms } from './live.ts'
 import { openedBoards } from './opened.testing.ts'
+import { serverOn } from './rooms.testing.ts'
 import type { Actor } from './rules/people.ts'
 import { listenTo } from './stopped.testing.ts'
-import { agentOf, type Browser, batch, box, origin, room, staff } from './windows.testing.ts'
+import { agentOf, type Browser, batch, box, room, staff } from './windows.testing.ts'
 
 /** What a window hears when its line drops, when it reads slowly, and when another server saves the changes. */
 const inOrder = (count: number, from = 1) => Array.from({ length: count }, (_, at) => from + at)
@@ -67,9 +65,9 @@ test('a line on which nothing happens says every 20 seconds that it is there', a
       for (let read = await reader?.read(); read?.done === false; read = await reader?.read())
         heard.push({ at: now, said: text.decode(read.value) })
     })()
-    // A second at a time. What is not a timer, as the database, has its time in between.
+    // A second at a time. What is not a timer, as the database, has its time in between, and can need many seconds.
     const beats = () => heard.filter(({ said }) => said === ': still here\n\n').length
-    for (; beats() < 3 && now < 200; now++) {
+    for (; beats() < 3; now++) {
       await vi.advanceTimersByTimeAsync(1_000)
       await new Promise((resolve) => setImmediate(resolve))
     }
@@ -155,33 +153,23 @@ afterEach(async () => {
   for (const close of closing.splice(0).reverse()) await close()
 })
 test('two servers on one database: windows of each hear all changes, and what is sent to both happens once', async () => {
-  const all = await openedBoards(crew(origin)),
+  const all = await openedBoards(staff),
     { db, another, ann, id } = all,
     logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   closing.push(all.close, () => logged.mockRestore())
   const server = async () => {
-    const { boards, meetings, crowd } = await another(),
-      rooms = new Rooms(boards, meetings, crowd, 20)
-    closing.push(rooms.close, boards.settled)
-    return { boards, meetings, rooms }
+    const one = await serverOn(all)
+    closing.push(one.close, one.boards.settled)
+    return one
   }
   type Server = Awaited<ReturnType<typeof server>>
   const servers = [await server(), await server()] as const,
     [old, next] = servers
-  const windowOn = async ({ boards, rooms }: Server, who: Actor) => {
-    const line = new Line(0, (after) => boards.changeAfter(id, after)),
-      revisions: number[] = []
-    const seat = await rooms.join({ session: 's', now: async () => who }, who, id, (event) => line.put(event))
-    const reading = (async () => {
-      for (let event = await line.next(5_000); event !== undefined; event = await line.next(5_000))
-        if (event.kind === 'changed') revisions.push(event.change.revision)
-    })()
-    closing.push(async () => {
-      seat.leave()
-      line.end()
-      await reading
-    })
-    return revisions
+  const windowOn = async ({ windowOf }: Server, who: Actor) => {
+    const window = windowOf(who)
+    closing.push(window.stop)
+    await window.until(() => window.heard.length > 0)
+    return window
   }
   const windows = [await windowOn(old, ann), await windowOn(next, ann)]
   const add = ({ boards }: Server, name: string, x: number) =>
@@ -204,7 +192,7 @@ test('two servers on one database: windows of each hear all changes, and what is
   // Enough that both make snapshots, one of them for a board that the other has taken further.
   await Promise.all(inOrder(118).map((at) => add(servers[at % 3 === 0 ? 0 : 1], String(at), at * 100)))
   await vi.waitFor(() => {
-    for (const heard of windows) expect(heard).toEqual(inOrder(120))
+    for (const { revisions } of windows) expect(revisions()).toEqual(inOrder(120))
   }, 5_000)
   await Promise.all(servers.map(({ boards }) => boards.settled()))
   for (const { boards } of servers) expect((await boards.version(id, 120)) ?? {}).toHaveProperty('revision', 120)

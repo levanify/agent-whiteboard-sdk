@@ -15,11 +15,13 @@ import {
   templates,
 } from '@agent-whiteboard/engine'
 import { type ReactNode, useState } from 'react'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { Icon } from '../controls/icon.tsx'
 import { IconPress, Press } from '../controls/press.tsx'
 import { nameIn, phrase } from '../language/phrase.ts'
 import { roughLines } from './drawn-line.tsx'
 import type { Controls, WorldFrame } from './frame-properties.tsx'
+import { begin, type Command, type Message, type Shown, update } from './gallery-model.ts'
 
 /** Where a person keeps frames to use again. The app says where that is. */
 export interface TemplateShelf {
@@ -65,12 +67,6 @@ function insert({ frames, edges, center, add, look }: Inserting, { title, conten
   return true
 }
 
-interface Shown {
-  readonly id: string
-  readonly title: string
-  readonly says?: string
-  readonly content: FrameGroup
-}
 const ready = (): readonly Shown[] => templates.map((one) => ({ ...one, content: one.content(mondayOf(new Date())) }))
 /** Pictures of the built-in templates, which are the same for everybody. */
 const drawn = new WeakMap<FrameGroup, string>()
@@ -126,48 +122,49 @@ function DeleteTemplate({ title, remove }: { readonly title: string; readonly re
     </button>
   )
 }
-interface Kept {
-  readonly items?: readonly Shown[]
-  readonly error?: string
-}
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : phrase('Something went wrong'))
-async function readShelf(shelf: Inserting['shelf']): Promise<Kept> {
-  if (shelf === undefined) return {}
+async function readShelf(shelf: TemplateShelf): Promise<readonly Shown[]> {
+  const listed = await shelf.list()
+  const items = await Promise.all(listed.map(async (one) => ({ ...one, content: await shelf.content(one.id) })))
+  // Without what draws them, the pictures show the LaTeX instead.
+  await formulasOf(items.flatMap(({ content }) => content.frames)).catch(() => undefined)
+  return items
+}
+/** Does what is left to do with the shelf, and says how that went. */
+async function run(shelf: TemplateShelf, chosen: readonly string[], command: Command): Promise<Message> {
+  const gone = command._tag === 'Remove' ? command.id : undefined
   try {
-    const listed = await shelf.list()
-    const items = await Promise.all(listed.map(async (one) => ({ ...one, content: await shelf.content(one.id) })))
-    // Without what draws them, the pictures show the LaTeX instead.
-    await formulasOf(items.flatMap(({ content }) => content.frames)).catch(() => undefined)
-    return { items }
+    if (command._tag === 'Read') return { _tag: 'Arrived', turn: command.turn, items: await readShelf(shelf) }
+    await (command._tag === 'Save' ? shelf.save(chosen, command.title) : shelf.remove(command.id))
+    return { _tag: 'Changed', gone }
   } catch (error) {
-    return { error: messageOf(error) }
+    const says = messageOf(error)
+    return command._tag === 'Read'
+      ? { _tag: 'ReadFailed', turn: command.turn, error: says }
+      : { _tag: 'ChangeFailed', gone, error: says }
   }
 }
 export function Gallery(
   props: Inserting & { readonly chosen: readonly string[]; readonly close: () => void },
 ): ReactNode {
   const { fonts, shelf, chosen, close } = props
-  const [kept, setKept] = useState<Kept>({}),
-    [text, search] = useState('')
-  const [read] = useState(() => async () => {
-    const now = await readShelf(shelf)
-    setKept((old) => (now.error === undefined ? now : { ...old, ...now }))
-  })
+  const [{ search, items, error }, change] = useModel(begin, update)
+  const dispatch = (message: Message) => {
+    for (const command of change(message)) if (shelf !== undefined) void run(shelf, chosen, command).then(dispatch)
+  }
   const [open] = useState(() => (dialog: HTMLDialogElement | null) => {
     if (dialog === null || dialog.open) return
     dialog.showModal()
-    void read()
+    dispatch({ _tag: 'Opened' })
   })
-  const change = (work: Promise<unknown>) =>
-    void work.then(read, (error: unknown) => setKept((old) => ({ ...old, error: messageOf(error) })))
-  const words = text.trim().toLowerCase(),
+  const words = search.trim().toLowerCase(),
     fits = ({ title, says }: Shown) =>
       (says === undefined ? title : `${nameIn(title)} ${nameIn(says)}`).toLowerCase().includes(words)
   const choose = (item: Shown) => {
     if (insert(props, item)) close()
   }
   const all = ready().filter(fits),
-    mine = kept.items?.filter(fits) ?? []
+    mine = items?.filter(fits) ?? []
   return (
     <dialog
       ref={open}
@@ -184,14 +181,14 @@ export function Gallery(
           type="search"
           aria-label={phrase('Search templates')}
           placeholder={phrase('Search')}
-          value={text}
-          onChange={(event) => search(event.currentTarget.value)}
+          value={search}
+          onChange={(event) => dispatch({ _tag: 'Searched', search: event.currentTarget.value })}
         />
         <IconPress icon="close" says={phrase('Close')} onPress={close} />
       </div>
-      {kept.error === undefined ? null : (
+      {error === undefined ? null : (
         <p role="alert" className="ao-wrong">
-          {kept.error}
+          {error}
         </p>
       )}
       <div className="ao-gallery-list">
@@ -210,7 +207,7 @@ export function Gallery(
                   const title = String(new FormData(event.currentTarget).get('title')).trim()
                   if (title === '') return
                   event.currentTarget.reset()
-                  change(shelf.save(chosen, title))
+                  dispatch({ _tag: 'Saved', title })
                 }}
               >
                 <input
@@ -230,7 +227,7 @@ export function Gallery(
               {mine.map((item) => (
                 <div key={item.id} className="ao-template-own">
                   <Card item={item} fonts={fonts} choose={() => choose(item)} />
-                  <DeleteTemplate title={item.title} remove={() => change(shelf.remove(item.id))} />
+                  <DeleteTemplate title={item.title} remove={() => dispatch({ _tag: 'Removed', id: item.id })} />
                 </div>
               ))}
             </div>

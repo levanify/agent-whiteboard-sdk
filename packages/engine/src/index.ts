@@ -17,8 +17,7 @@ export { revealNotes, type WrittenNote } from './edits/frames/reveal-notes.ts'
 export { boardSwap } from './edits/undo/restore-board.ts'
 export { tableCsv } from './export/csv.ts'
 export { type Area, onlyFrames, type Sheet, sheetsOf, topFrames, type Wanted } from './export/part.ts'
-export { type Exported, pdf } from './export/pdf.ts'
-export { pptx } from './export/pptx.ts'
+export type { Exported } from './export/pdf.ts'
 export { shownFile } from './export/shown-pictures.ts'
 export { textsCsv } from './export/texts.ts'
 export { usedLetters } from './export/used-letters.ts'
@@ -32,8 +31,6 @@ export {
   nextSlide,
   type OfficeContents,
   type OfficeWish,
-  officeContents,
-  readOffice,
 } from './import/office.ts'
 export { type PageShown, pagesOf } from './import/pages.ts'
 export { holdsCells, readTable } from './import/table.ts'
@@ -90,7 +87,7 @@ export {
 } from './kernel/messages/presence.ts'
 export { slicesOf } from './layout/chart.ts'
 export { type ConnectorMark, connectorMarks } from './layout/connector-marks.ts'
-export { chartIn, contentMarks, type Mark } from './layout/content.ts'
+export { chartIn, type Mark } from './layout/content.ts'
 export { type Pill, reactionPills } from './layout/extras.ts'
 export {
   areFormulasLoaded,
@@ -137,7 +134,6 @@ export { scaleFor } from './layout/scale.ts'
 export { scheduleLayout } from './layout/schedule.ts'
 export { shapeMarks } from './layout/shape-marks.ts'
 export { boxAsTurned } from './layout/turned-box.ts'
-export { vector } from './layout/vector.ts'
 export { altOf } from './model/about.ts'
 export { type Background, isDeep, type Pattern, patternColour, patternStep, patterns } from './model/background.ts'
 export { branchTree, foldedInto, mapLayouts, mapLines, opened, withBranch } from './model/branches.ts'
@@ -213,6 +209,7 @@ export {
 export { type Theme, type ThemeName, themeNames, themeProblem, themes } from './model/theme.ts'
 export { usualLook } from './model/theme-look.ts'
 export { type PixelPoint, type Region, type Viewport, viewport, viewportAt, type WorldPoint } from './model/viewport.ts'
+export { contentMarks, groupPicture, officeContents, pdf, pptx, readOffice, vector } from './published.ts'
 export { deletionOf } from './read/deletion.ts'
 export { type BoardPart, describeBoard } from './read/describe.ts'
 export { commentedPlace, type Difference, differences } from './read/differences.ts'
@@ -222,6 +219,6 @@ export { type Found, find } from './read/find.ts'
 export { type Recognised, recognise } from './read/recognise.ts'
 export { type TagOnBoard, tagColours, tagsOf } from './read/tags.ts'
 export { wordsOn } from './read/words.ts'
-export { groupExtent, groupPicture } from './templates/group-picture.ts'
+export { groupExtent } from './templates/group-picture.ts'
 export { mondayOf, type Template, templates } from './templates/templates.ts'
 export type { Element, Node } from './xml/element.ts'

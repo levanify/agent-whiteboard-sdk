@@ -160,7 +160,7 @@ packages:
     version: 0.3.0
 
   '@agent-kit/database@file:vendor/agent-kit-database-0.1.0.tgz':
-    resolution: {integrity: sha512-2C2Nq2Dh8wkSLW+8MNrZJrE6aibbvfpwDVMPkVTTkNbjlbBPj8NfdKvVrdDtg+7D1Gyy/V0jNKVxX8LdmRovdA==, tarball: file:vendor/agent-kit-database-0.1.0.tgz}
+    resolution: {integrity: sha512-V3r4A27/rexozwYfkUEqszxo9gsrUdtt3U2R1ozfRsCvlrbmL/RlBXgu5tCCA29iz5M4T5lDH1aK+fHeQIJvqA==, tarball: file:vendor/agent-kit-database-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=26'}
 

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, vi } from 'vitest'
+import { afterAll, afterEach, vi } from 'vitest'
 
 const ends: (() => void)[] = []
 afterEach(() => {
@@ -49,6 +49,11 @@ export async function start(settings: Readonly<Record<string, string>>, ...flags
     child.kill('SIGTERM')
     return (await hasEnded)[0]
   }
+  /** As when the computer kills it: it can do nothing more, not even answer. */
+  const kill = async (): Promise<void> => {
+    child.kill('SIGKILL')
+    await hasEnded
+  }
   /** The key that it made for its owner. It says so after its address, so that may come a moment later. */
   const madeKey = () =>
     vi.waitFor(() => {
@@ -56,5 +61,14 @@ export async function start(settings: Readonly<Record<string, string>>, ...flags
       if (key === undefined) throw new Error(`It made no key: ${said}`)
       return key
     }, 10_000)
-  return { origin, stop, madeKey, said: () => said }
+  return { origin, stop, kill, madeKey, said: () => said }
+}
+/** One for all tests of a file. */
+export async function startForAll(settings: Readonly<Record<string, string>> = {}) {
+  const all = await start({ DATABASE: join(folder(), 'boards.db'), ...settings }),
+    mine = ends.splice(0)
+  afterAll(() => {
+    for (const end of mine.reverse()) end()
+  })
+  return all
 }

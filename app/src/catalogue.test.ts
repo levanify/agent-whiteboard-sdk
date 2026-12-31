@@ -4,6 +4,7 @@ import * as react from '@agent-whiteboard/react'
 import * as server from '@agent-whiteboard/server'
 import { expect, test } from 'vitest'
 import { crew, mcp } from '../../packages/server/src/crew.ts'
+import { addressesOf } from '../../packages/server/src/edge/addresses.testing.ts'
 import { opened } from '../../packages/server/src/opened.testing.ts'
 
 const read = async (path: string) =>
@@ -24,8 +25,7 @@ test('catalogue.json lists all that others can use, and nothing else', async () 
     tools: { name: string; _meta?: { ui?: { resourceUri?: string } } }[]
   }
   await close()
-  // What stands before every request has a star in its path.
-  const endpoints = app.routes.filter(({ path }) => !path.includes('*')).map(({ method, path }) => `${method} ${path}`)
+  const endpoints = addressesOf(origin)
   const offered = {
     tools: tools.map(({ name }) => name),
     endpoints,

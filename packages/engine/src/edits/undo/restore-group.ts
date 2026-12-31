@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import { Schema } from 'effect'
 import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { listOf, type NonEmpty, record } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
@@ -13,12 +13,12 @@ import { edgesChange, patches } from './restore-connectors.ts'
 /** Many frames and connectors that get other places and looks in one step, and the theme or the background of the board. */
 export const groupParts = record({
   moves: relocations,
-  looks: listOf(restyleParts.unwrap().shape.frames.unwrap().element),
-  edges: patches.unwrap().shape.changes,
-  theme: record({ before: theme.nullable(), after: theme.nullable() }).optional(),
-  background: record({ before: background.nullable(), after: background.nullable() }).optional(),
+  looks: listOf(restyleParts.fields.frames.value),
+  edges: patches.fields.changes,
+  theme: Schema.optional(record({ before: Schema.NullOr(theme), after: Schema.NullOr(theme) })),
+  background: Schema.optional(record({ before: Schema.NullOr(background), after: Schema.NullOr(background) })),
 })
-export type GroupParts = z.output<typeof groupParts>
+export type GroupParts = typeof groupParts.Type
 
 const turned = <Part extends { readonly before: unknown; readonly after: unknown }>(parts: readonly Part[]) =>
   parts.map((part) => ({ ...part, before: part.after, after: part.before }))

@@ -1,6 +1,7 @@
-import { z } from 'zod'
 import { defineEdit } from '../../../kernel/define/edit.ts'
+import { exactly } from '../../../kernel/define/exactly.ts'
 import { CommentId, Moment, PersonId, record, UserText } from '../../../kernel/define/ids.ts'
+import { mustBe } from '../../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../../kernel/define/refusal.ts'
 import { CommentSaid, commentSaid, commentThere, newComment, signed, Words } from '../../changing/margin-asks.ts'
 import { commentPlace } from '../../changing/margin-changes.ts'
@@ -13,7 +14,7 @@ export const replyToComment = defineEdit<HasMargin, WritesMargin>()({
   version: 1,
   role: 'commenter',
   says: 'Reply to a comment. @ and the name of somebody who can open the board mentions them',
-  input: z.strictObject({ comment: CommentSaid, text: Words }),
+  input: exactly({ comment: CommentSaid, text: Words }),
   stored: record({
     comment: CommentId,
     id: CommentId,
@@ -35,7 +36,7 @@ export const replyToComment = defineEdit<HasMargin, WritesMargin>()({
             comment: on.id,
             id: newComment(context.ids),
             ...who,
-            text: UserText.parse(text),
+            text: mustBe(UserText, text),
             ...mentioned(text, context),
           }
   },

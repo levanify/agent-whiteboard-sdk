@@ -1,6 +1,7 @@
-import type { z } from 'zod'
+import { Result, type Schema } from 'effect'
 import { fixed } from './fixed.ts'
 import { problemWith } from './input-problem.ts'
+import { readAs } from './read-as.ts'
 import { isRefusal, type Refusal, refuse } from './refusal.ts'
 
 export interface InShape {
@@ -11,12 +12,12 @@ export interface InShape {
 type Next = (recorded: unknown) => Refusal<'invalid'> | { readonly recorded: unknown }
 export interface OlderShape {
   readonly version: number
-  readonly stored: z.ZodType
+  readonly stored: Schema.Codec<unknown, unknown>
   readonly next: Next
 }
 interface Older<Stored> {
   readonly version: number
-  readonly stored: z.ZodType<Stored>
+  readonly stored: Schema.Codec<Stored, unknown>
   readonly next: (recorded: Stored) => unknown
 }
 export const olderShape = <Stored>({ version, stored, next }: Older<Stored>): OlderShape =>
@@ -24,8 +25,8 @@ export const olderShape = <Stored>({ version, stored, next }: Older<Stored>): Ol
     version,
     stored: fixed(stored),
     next: (recorded) => {
-      const read = stored.safeParse(recorded)
-      return read.success ? { recorded: next(read.data) } : refuse('invalid', problemWith(read.error))
+      const read = readAs(stored, recorded)
+      return Result.isSuccess(read) ? { recorded: next(read.success) } : refuse('invalid', problemWith(read.failure))
     },
   })
 

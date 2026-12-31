@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
@@ -12,7 +12,7 @@ export const moveBoardRow = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Move a row of a table before another row, or to the end',
   stored: replaceTable,
-  input: record({ id: z.string(), row: z.string(), before: z.string().nullable() }),
+  input: record({ id: Schema.String, row: Schema.String, before: Schema.NullOr(Schema.String) }),
   example: { id: 'b_1', row: 'r_3', before: 'r_1' },
   resolve: (state, { id, row, before }) =>
     tableChange(state, id, (table) => {

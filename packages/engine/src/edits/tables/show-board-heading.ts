@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
@@ -11,7 +11,7 @@ export const showBoardHeading = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Show or hide the row with the column names of a table',
   stored: replaceTable,
-  input: record({ id: z.string(), shown: z.boolean() }),
+  input: record({ id: Schema.String, shown: Schema.Boolean }),
   example: { id: 'b_1', shown: false },
   resolve: (state, { id, shown }) =>
     tableChange(

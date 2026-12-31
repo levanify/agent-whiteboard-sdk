@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { mustBe, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { cardHeight } from '../layout/card.ts'
 import { card as cardPart } from './card.ts'
@@ -71,14 +73,14 @@ export const columnOf = (state: Pick<BoardReader, 'frames'>, item: Pick<Frame, '
 export function withStatus(item: Frame, column: Frame | undefined): Frame {
   const status = column?.label.trim().slice(0, 100)
   if (item.card === undefined || status === undefined || status === '') return item
-  const card = cardPart.parse({ ...item.card, status })
-  return frame.parse({ ...item, card, height: cardHeight(item, { ...item, card }) })
+  const card = mustBe(cardPart, { ...item.card, status })
+  return mustBe(frame, { ...item, card, height: cardHeight(item, { ...item, card }) })
 }
 
 /** A card gets as wide as its column, and higher if its words need more lines there. */
 function cardIn(item: Frame, room: number): Pick<Frame, 'width' | 'height'> {
-  const width = extent.parse(Math.max(80, room))
-  return { width, height: extent.parse(cardHeight(item, { ...item, width, card: item.card ?? {} })) }
+  const width = mustBe(extent, Math.max(80, room))
+  return { width, height: mustBe(extent, cardHeight(item, { ...item, width, card: item.card ?? {} })) }
 }
 
 /** Puts the columns side by side and the cards of each below one another, and gives all of it just enough room. */
@@ -93,7 +95,7 @@ export function laid({ board, way, columns }: Kanban): readonly Frame[] {
     let y = heading
     for (const item of cards) {
       const at = { ...item, parent: column.id, x: inset, y }
-      const next = frame.parse(item.card === undefined ? at : { ...at, ...cardIn(item, column.width - 2 * inset) })
+      const next = mustBe(frame, item.card === undefined ? at : { ...at, ...cardIn(item, column.width - 2 * inset) })
       frames.push(next)
       y += next.height + gap
     }
@@ -103,12 +105,12 @@ export function laid({ board, way, columns }: Kanban): readonly Frame[] {
   let x = edge
   for (const { frame: column } of columns) {
     frames.push(
-      frame.parse(board === undefined ? { ...column, height } : { ...column, parent: board.id, x, y: title, height }),
+      mustBe(frame, board === undefined ? { ...column, height } : { ...column, parent: board.id, x, y: title, height }),
     )
     x += column.width + between
   }
   if (board !== undefined)
-    frames.unshift(frame.parse({ ...board, width: Math.max(200, x - between + edge), height: title + height + edge }))
+    frames.unshift(mustBe(frame, { ...board, width: Math.max(200, x - between + edge), height: title + height + edge }))
   return frames
 }
 
@@ -136,8 +138,8 @@ export function withCard(
 
 export const freshId = (next: () => string): string => `b_${next().replace(/[^a-zA-Z0-9]/g, '')}`
 export function existing(state: BoardReader, id: string) {
-  const key = objectId.safeParse(id),
-    item = key.success ? state.frames.get(key.data) : undefined
+  const key = readAs(objectId, id),
+    item = Result.isSuccess(key) ? state.frames.get(key.success) : undefined
   return item ?? refuse('deleted', 'Choose an existing frame')
 }
 export function inWorld(state: BoardReader, item: Frame) {

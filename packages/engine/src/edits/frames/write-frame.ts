@@ -1,5 +1,7 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import { contentMarks } from '../../layout/content.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
@@ -14,41 +16,40 @@ export const writeFrame = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Write the whole label of a frame in parts that can look different. What a part leaves out is as in the style of the frame. To change only words, use renameFrame, which keeps the looks',
   stored: rewrite,
-  input: z.strictObject({
-    id: z.string(),
-    runs: z
-      .array(
-        z.strictObject({
-          text: z.string(),
-          bold: z.boolean().optional(),
-          italic: z.boolean().optional(),
-          underline: z.boolean().optional(),
-          strike: z.boolean().optional(),
-          colour: z.string().optional().describe('Such as #c22f2f'),
-          link: z.string().optional().describe('https, http or mailto'),
-        }),
-      )
-      .max(5_000)
-      .describe('Together they are the label, with \\n for a new line'),
+  input: exactly({
+    id: Schema.String,
+    runs: Schema.Array(
+      exactly({
+        text: Schema.String,
+        bold: Schema.optional(Schema.Boolean),
+        italic: Schema.optional(Schema.Boolean),
+        underline: Schema.optional(Schema.Boolean),
+        strike: Schema.optional(Schema.Boolean),
+        colour: Schema.optional(Schema.String.annotate({ description: 'Such as #c22f2f' })),
+        link: Schema.optional(Schema.String.annotate({ description: 'https, http or mailto' })),
+      }),
+    )
+      .check(Schema.isMaxLength(5_000))
+      .annotate({ description: 'Together they are the label, with \\n for a new line' }),
   }),
   example: {
     id: 'b_1',
     runs: [{ text: 'Ship it ' }, { text: 'today', bold: true, colour: '#c22f2f' }, { text: ', see the plan' }],
   },
   resolve: (state, { id: key, runs }) => {
-    const id = objectId.safeParse(key),
-      item = id.success ? state.frames.get(id.data) : undefined
+    const id = readAs(objectId, key),
+      item = Result.isSuccess(id) ? state.frames.get(id.success) : undefined
     if (item === undefined) return refuse('deleted', 'Choose an existing frame')
     if (item.artwork !== undefined || contentMarks(item) !== undefined)
       return refuse('invalid', 'Only a label can have several looks. Use renameFrame here')
-    const change = rewrite.safeParse({
+    const change = readAs(rewrite, {
       kind: 'text',
       id: item.id,
       before: { label: item.label, runs: item.runs ?? null },
       after: { label: wordsOf(runs), runs: runs.some(hasLook) ? runs : null },
     })
-    return change.success
-      ? change.data
+    return Result.isSuccess(change)
+      ? change.success
       : refuse('invalid', 'Use up to 32767 letters, hex colours, and whole links that start with https, http or mailto')
   },
 })

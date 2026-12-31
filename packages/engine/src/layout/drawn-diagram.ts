@@ -1,4 +1,6 @@
+import { Result } from 'effect'
 import type { Context } from '../kernel/define/edit.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { type Diagram, invalid, plainRelations } from '../model/diagram.ts'
 import { imported } from '../model/flow.ts'
 import { distance } from '../model/frame.ts'
@@ -51,7 +53,11 @@ function spotsOf({ kind, relations }: Pick<Diagram, 'kind' | 'relations'>, boxes
 export function drawnDiagram(input: Diagram, context: Context) {
   const { participants, relations, kind, x, y } = input
   const index = new Map(participants.map((p, i) => [p.key, i]))
-  if (index.size !== participants.length || !distance.safeParse(x).success || !distance.safeParse(y).success)
+  if (
+    index.size !== participants.length ||
+    Result.isFailure(readAs(distance, x)) ||
+    Result.isFailure(readAs(distance, y))
+  )
     return invalid()
   for (const link of relations) {
     const expected = link.kind === 'er' ? 'er' : link.kind === 'message' ? 'sequence' : 'class'
@@ -90,8 +96,8 @@ export function drawnDiagram(input: Diagram, context: Context) {
       to: { id: ids.get(link.to), side: sideTo(to, from, kind === 'class') },
     }
   })
-  const result = imported.safeParse({ insert: true, frames, edges })
-  return result.success ? result.data : invalid()
+  const result = readAs(imported, { insert: true, frames, edges })
+  return Result.isSuccess(result) ? result.success : invalid()
 }
 type Spot = { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined
 /** The side of a box where a line to another one leaves: the way the diagram goes if there is room between them. */

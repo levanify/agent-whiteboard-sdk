@@ -1,9 +1,11 @@
+import { Result } from 'effect'
 import type { ReadPlan } from '../import/mermaid/gantt.ts'
 import type { ReadMap } from '../import/mermaid/mindmap.ts'
 import type { ReadPie } from '../import/mermaid/pie.ts'
 import type { readMermaid } from '../import/mermaid/read.ts'
 import type { ReadDiagram } from '../import/mermaid/sequence.ts'
 import type { Context } from '../kernel/define/edit.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { calendar } from '../model/calendar.ts'
 import { type GraphChange, imported } from '../model/flow.ts'
@@ -77,12 +79,12 @@ function drawnWithNotes({ diagram, asides, spans }: ReadDiagram, { x, y }: At, c
           },
         ],
   )
-  const all = imported.safeParse({
+  const all = readAs(imported, {
     insert: true,
     frames: [...boxes, ...drawn.frames, ...notes],
     edges: [...drawn.edges, ...lines],
   })
-  return all.success ? all.data : tooFar()
+  return Result.isSuccess(all) ? all.success : tooFar()
 }
 function titled(change: Change, title: string, { x, y }: At, context: Context) {
   const style = { ...firstStyle('text'), size: 24, bold: true, align: 'left' }
@@ -90,8 +92,8 @@ function titled(change: Change, title: string, { x, y }: At, context: Context) {
     ...{ id: idFrom(context, 'b_'), parent: null, clip: false, locked: false, label: title, style, x, y },
     ...{ width: Math.min(1200, Math.max(200, Math.ceil(widthOf(title, style.size, true)) + 40)), height: 44 },
   }
-  const all = imported.safeParse({ ...change, frames: [heading, ...change.frames] })
-  return all.success ? all.data : tooFar()
+  const all = readAs(imported, { ...change, frames: [heading, ...change.frames] })
+  return Result.isSuccess(all) ? all.success : tooFar()
 }
 
 const plainFrame = { parent: null, clip: false, locked: false }
@@ -125,21 +127,28 @@ const dayText = (day: number): string => {
 }
 function drawnPlan({ tasks, links, title = 'Schedule' }: ReadPlan, at: At, context: Context) {
   const id = (i: number) => `r_${i + 1}`
-  const plan = calendar.safeParse({
+  const plan = readAs(calendar, {
     kind: 'standalone',
     tasks: tasks.map(({ label, first, last }, i) => ({
       ...{ id: id(i), label, start: dayText(first), end: dayText(last), lane: i },
     })),
     links: links.map(({ from, to }) => ({ from: id(from), to: id(to), lag: 0 })),
   })
-  if (!plan.success)
+  if (Result.isFailure(plan))
     return refuse('invalid', 'Use shorter names, days between the years 0 and 9999, and at most 1000 links')
-  const box = { ...plainFrame, ...at, label: title, width: 900, height: scheduleHeight(plan.data), calendar: plan.data }
+  const box = {
+    ...plainFrame,
+    ...at,
+    label: title,
+    width: 900,
+    height: scheduleHeight(plan.success),
+    calendar: plan.success,
+  }
   return checked([{ ...box, id: idFrom(context, 'b_') }])
 }
 function checked(frames: readonly object[]) {
-  const all = imported.safeParse({ insert: true, frames, edges: [] })
-  return all.success ? all.data : tooFar()
+  const all = readAs(imported, { insert: true, frames, edges: [] })
+  return Result.isSuccess(all) ? all.success : tooFar()
 }
 
 /** The frames and lines of a Mermaid text, with their top left corner at x and y. */

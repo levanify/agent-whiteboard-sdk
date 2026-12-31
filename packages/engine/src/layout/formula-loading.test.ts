@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { areFormulasLoaded, formulaProblem, formulasOf, loadFormulas } from '../index.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { formula } from '../model/formula.ts'
 
 test('what sets formulas comes only when it is asked for, and then finds what is wrong with one', async () => {
@@ -7,7 +8,7 @@ test('what sets formulas comes only when it is asked for, and then finds what is
   expect(formulaProblem('\\frac{1}{')).toBeUndefined()
   await formulasOf([{}])
   expect(areFormulasLoaded()).toBe(false)
-  await formulasOf([{}, { formula: formula.parse('x') }])
+  await formulasOf([{}, { formula: mustBe(formula, 'x') }])
   expect(areFormulasLoaded()).toBe(true)
   expect(formulaProblem('\\frac{1}{')).toBeTypeOf('string')
   expect(formulaProblem('\\frac{1}{2}')).toBeUndefined()

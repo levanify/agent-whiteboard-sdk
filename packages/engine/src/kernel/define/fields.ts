@@ -1,7 +1,9 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
+import { loosely } from './exactly.ts'
+import { isUpTo } from './formats.ts'
 
-export const version = z.int().nonnegative()
-export const editBatch = z
-  .array(z.looseObject({ edit: z.string().max(60) }))
-  .min(1)
-  .max(1_000)
+export const version = Schema.Natural
+export const editBatch = Schema.Array(loosely({ edit: Schema.String.check(isUpTo(60)) })).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(1_000),
+)

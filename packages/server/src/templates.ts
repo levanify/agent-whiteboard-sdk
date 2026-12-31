@@ -5,6 +5,7 @@ import {
   freshIds,
   groupOf,
   isRefusal,
+  mustBe,
   type Refusal,
   refuse,
 } from '@agent-whiteboard/engine'
@@ -35,7 +36,7 @@ export class SavedTemplates {
       id,
       person.id,
     ])
-    return row === undefined ? notThere() : frameGroup.parse(JSON.parse(row.content))
+    return row === undefined ? notThere() : mustBe(frameGroup, JSON.parse(row.content))
   }
   /** Keeps frames of a board with all that is in them and the connectors between them. */
   async save(actor: Actor, board: string, frames: readonly string[], title: string): Promise<string | Refusal> {

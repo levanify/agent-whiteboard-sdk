@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { type Branch, branchTree, foldedInto, type MapStyle } from '../model/branches.ts'
 import { ancestry, type BoardReader, origin } from '../model/frame.ts'
@@ -192,15 +194,15 @@ export function mapDiagram(frame: MapFrame, region: Region) {
 }
 
 export function mindMap(session: { readonly reader: BoardReader | undefined }, id: string) {
-  const key = objectId.safeParse(id)
+  const key = readAs(objectId, id)
   let previous = new Map<Branch['id'], Node>()
   let source: readonly Branch[] | undefined
   let layout: MapStyle['layout']
   let positions = places([], undefined)
   function layOut() {
-    if (!key.success) return refuse('invalid', 'Choose a frame ID')
+    if (Result.isFailure(key)) return refuse('invalid', 'Choose a frame ID')
     const state = session.reader
-    const frame = state?.frames.get(key.data)
+    const frame = state?.frames.get(key.success)
     if (state === undefined || frame === undefined) return refuse('deleted', 'Open an existing map')
     const parents = ancestry(state, frame.id)
     if (isRefusal(parents)) return parents

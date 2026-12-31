@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { usedLetters } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { mustBe, usedLetters } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { fontAt } from './picture.ts'
 
-const number = z.custom<(...given: readonly number[]) => number>((one) => typeof one === 'function')
-const harfbuzz = z.object({
-  memory: z.instanceof(WebAssembly.Memory),
+const number = Schema.declare((one): one is (...given: readonly number[]) => number => typeof one === 'function')
+const harfbuzz = Schema.Struct({
+  memory: Schema.instanceOf(WebAssembly.Memory),
   ...{ _initialize: number, malloc: number, free: number },
   ...{ hb_blob_create: number, hb_blob_destroy: number, hb_blob_get_length: number, hb_blob_get_data: number },
   ...{ hb_face_create: number, hb_face_destroy: number, hb_face_reference_blob: number },
@@ -16,7 +16,7 @@ const harfbuzz = z.object({
 async function load() {
   const file = fileURLToPath(import.meta.resolve('harfbuzzjs/dist/harfbuzz-subset.wasm')),
     { instance } = await WebAssembly.instantiate(await readFile(file)),
-    hb = harfbuzz.parse(instance.exports)
+    hb = mustBe(harfbuzz, instance.exports)
   hb._initialize()
   return hb
 }

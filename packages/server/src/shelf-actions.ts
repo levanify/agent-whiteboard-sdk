@@ -1,5 +1,5 @@
-import { isRefusal, refuse } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { isRefusal, isUpTo, refuse, trimmed } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { action, after, board, page } from './action.ts'
 
 const forThem =
@@ -18,8 +18,12 @@ export const shelfActions = [
     },
     {
       board,
-      starred: z.boolean().optional(),
-      folder: z.string().max(60).nullable().optional().describe('The ID of a folder, f_..., or null for none'),
+      starred: Schema.optional(Schema.Boolean),
+      folder: Schema.optional(
+        Schema.NullOr(Schema.String.check(isUpTo(60))).annotate({
+          description: 'The ID of a folder, f_..., or null for none',
+        }),
+      ),
     },
     async ({ shelf }, actor, { board, ...asked }) =>
       asked.starred === undefined && asked.folder === undefined
@@ -35,9 +39,13 @@ export const shelfActions = [
       path: '/folders',
     },
     {
-      do: z.enum(['add', 'rename', 'remove']),
-      folder: z.string().max(60).optional().describe('The ID of the folder, f_..., for rename and remove'),
-      name: z.string().trim().min(1).max(120).optional().describe('Its name, for add and rename'),
+      do: Schema.Literals(['add', 'rename', 'remove']),
+      folder: Schema.optional(
+        Schema.String.check(isUpTo(60)).annotate({ description: 'The ID of the folder, f_..., for rename and remove' }),
+      ),
+      name: Schema.optional(
+        trimmed.check(Schema.isMinCodePoints(1), isUpTo(120)).annotate({ description: 'Its name, for add and rename' }),
+      ),
     },
     async ({ shelf }, actor, { do: what, folder, name }) => {
       if (what === 'add') {

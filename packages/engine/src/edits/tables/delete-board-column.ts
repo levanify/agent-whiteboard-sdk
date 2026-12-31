@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -14,7 +14,7 @@ export const deleteBoardColumn = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Delete one column of a table. A chart in this frame goes on without it',
   stored: replaceTable,
-  input: record({ id: z.string(), column: z.string() }),
+  input: record({ id: Schema.String, column: Schema.String }),
   example: { id: 'b_1', column: 'c_2' },
   resolve: (state, { id, column }) =>
     tableChange(

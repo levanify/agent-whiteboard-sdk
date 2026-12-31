@@ -12,6 +12,7 @@ import {
   type Guard,
   isRefusal,
   type LiveEvent,
+  mustBe,
   OpenArtifact,
   type RawEdit,
   type Recorded,
@@ -627,17 +628,16 @@ export class Boards {
     if (isRefusal(recorded)) return recorded
     const revision = held.revision + 1,
       at = new Date().toISOString(),
-      by = actor.person.id,
-      id = newId('h_')
-    const change = Change.parse({
-      ...{ id, revision, changeId, by, byName: actor.shownAs, via: actor.via, session: connection },
+      by = actor.person.id
+    const change = mustBe(Change, {
+      ...{ id: newId('h_'), revision, changeId, by, byName: actor.shownAs, via: actor.via, session: connection },
       ...{ at, undoes, says, recorded },
     })
     const saved = inParts({ ...change, asked })
     await sql.run(
       `INSERT INTO changes (board, revision, id, change_id, by, by_name, via, about, forward, backward)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [board, revision, id, changeId, by, saved.by_name, saved.via, saved.about, saved.forward, saved.backward],
+      [board, revision, change.id, changeId, by, saved.by_name, saved.via, saved.about, saved.forward, saved.backward],
     )
     await sql.run(
       'INSERT INTO board_outcomes (board, revision, connection, trace, via, at) VALUES ($1, $2, $3, $4, $5, $6)',

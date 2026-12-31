@@ -1,6 +1,7 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { type NonEmpty, record } from '../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import {
   ancestry,
@@ -16,10 +17,10 @@ import {
 } from './frame.ts'
 import { objectId } from './spatial-index.ts'
 
-const axis = z.enum(['x', 'y'])
+const axis = Schema.Literals(['x', 'y'])
 const sizes = record({ first: extent, second: extent, boundary: distance })
 export const divider = record({
-  kind: z.literal('divider'),
+  kind: Schema.Literal('divider'),
   id: objectId,
   other: objectId,
   axis,
@@ -27,7 +28,7 @@ export const divider = record({
   before: sizes,
   after: sizes,
 })
-export type Divider = z.output<typeof divider>
+export type Divider = typeof divider.Type
 export const invalidLane = () =>
   refuse(
     'invalid',
@@ -126,6 +127,6 @@ export function applyLane(state: Board, edit: Divider): Divider {
   const first = state.frames.get(edit.id),
     second = state.frames.get(edit.other)
   if (first === undefined || second === undefined) throw new Error('Missing checked lanes')
-  for (const lane of resized(first, second, edit)) state.put(frame.parse(lane))
+  for (const lane of resized(first, second, edit)) state.put(mustBe(frame, lane))
   return { ...edit, before: edit.after, after: edit.before }
 }

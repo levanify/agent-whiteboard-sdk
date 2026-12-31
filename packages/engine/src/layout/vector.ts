@@ -1,5 +1,6 @@
-import type { z } from 'zod'
+import { Result } from 'effect'
 import type { FontBook } from '../drawing/fonts/font-book.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { altOf } from '../model/about.ts'
 import { type BoardReader, scene } from '../model/frame.ts'
@@ -21,15 +22,15 @@ const translated = (x: number, y: number) => 'translate(' + x + ' ' + y + ')'
 
 export function vector(
   state: BoardReader | undefined,
-  bounds: z.input<typeof crop>,
+  bounds: typeof crop.Encoded,
   fonts: FontBook,
   /** Leaves out what lies under everything, so that what is behind the picture shows. */
   isClear = false,
 ) {
   if (state === undefined) return refuse('deleted', 'Open the board before exporting')
-  const region = crop.safeParse(bounds)
-  if (!region.success) return refuse('invalid', 'Choose positive export dimensions')
-  const { x, y, width, height } = region.data
+  const region = readAs(crop, bounds)
+  if (Result.isFailure(region)) return refuse('invalid', 'Choose positive export dimensions')
+  const { x, y, width, height } = region.success
   const right = x + width,
     bottom = y + height
   if (!Number.isFinite(right) || !Number.isFinite(bottom) || right <= x || bottom <= y)

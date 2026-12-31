@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { connector } from '../model/connector.ts'
 import type { FrameId } from '../model/frame.ts'
 import type { Placed } from './obstacles.ts'
@@ -14,7 +15,7 @@ const box = (id: string, x: number, y: number, width: number, height: number): P
 })
 type Side = 'auto' | 'left' | 'right' | 'top' | 'bottom'
 function way(frames: readonly Placed[], from: Side = 'auto', to: Side = 'auto') {
-  const edge = connector.parse({
+  const edge = mustBe(connector, {
     id: 'e_way',
     from: { id: 'b_from', side: from },
     to: { id: 'b_to', side: to },

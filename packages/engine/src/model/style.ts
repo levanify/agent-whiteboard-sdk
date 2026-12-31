@@ -1,17 +1,19 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { lastingNumber, lastingText, record } from '../kernel/define/ids.ts'
+import { problemsOf } from '../kernel/define/input-problem.ts'
+import type { Unread } from '../kernel/define/read-as.ts'
 import { refuse } from '../kernel/define/refusal.ts'
 import { mostOutline, type Preset, presets, type ShapeKind, shapeKinds } from './shape.ts'
 import type { Theme } from './theme.ts'
 
-export const degrees = lastingNumber('FaceDegrees').refine((n) => Math.abs(n) <= 360)
+export const degrees = lastingNumber('FaceDegrees').check(Schema.makeFilter((n) => Math.abs(n) <= 360))
 export const colour = lastingText('Colour', 7, /^#[0-9a-fA-F]{6}$/)
 const fill = lastingText('Fill', 7, /^(?:#[0-9a-fA-F]{6}|none)$/)
-const size = lastingNumber('FontSize').refine((n) => n > 0 && n <= 1000)
-const borderWidth = lastingNumber('BorderWidth').refine((n) => n > 0 && n <= 100)
-const opacity = lastingNumber('Opacity').refine((n) => n >= 0 && n <= 1)
+const size = lastingNumber('FontSize').check(Schema.makeFilter((n) => n > 0 && n <= 1000))
+const borderWidth = lastingNumber('BorderWidth').check(Schema.makeFilter((n) => n > 0 && n <= 100))
+const opacity = lastingNumber('Opacity').check(Schema.makeFilter((n) => n >= 0 && n <= 1))
 const language = lastingText('Language', 40, /^\S(?:.*\S)?$/)
-export const preset = z.enum(presets)
+export const preset = Schema.Literals(presets)
 /** A path of M, L, C and Z steps with whole numbers, in a box of 10,000 by 10,000 that is stretched over the frame. */
 const outline = lastingText(
   'Outline',
@@ -30,31 +32,31 @@ export const style = record({
   fill,
   colour,
   size,
-  degrees: degrees.optional(),
+  degrees: Schema.optional(degrees),
   /** The other way round, before it is turned. Words are never mirrored. */
-  flipX: z.literal(true).optional(),
-  flipY: z.literal(true).optional(),
-  bold: z.boolean(),
-  italic: z.boolean(),
-  underline: z.boolean().optional(),
-  strike: z.boolean().optional(),
-  font: z.enum(fontNames).optional(),
-  align: z.enum(aligns).optional(),
-  verticalAlign: z.enum(verticalAligns).optional(),
-  list: z.enum(lists).optional(),
-  borderColour: colour.optional(),
+  flipX: Schema.optional(Schema.Literal(true)),
+  flipY: Schema.optional(Schema.Literal(true)),
+  bold: Schema.Boolean,
+  italic: Schema.Boolean,
+  underline: Schema.optional(Schema.Boolean),
+  strike: Schema.optional(Schema.Boolean),
+  font: Schema.optional(Schema.Literals(fontNames)),
+  align: Schema.optional(Schema.Literals(aligns)),
+  verticalAlign: Schema.optional(Schema.Literals(verticalAligns)),
+  list: Schema.optional(Schema.Literals(lists)),
+  borderColour: Schema.optional(colour),
   /** Tables, charts, schedules and mind maps draw their headings, bars and branches in it. */
-  accent: colour.optional(),
-  borderWidth: borderWidth.optional(),
-  dash: z.enum(dashes).optional(),
-  opacity: opacity.optional(),
-  language: language.optional(),
+  accent: Schema.optional(colour),
+  borderWidth: Schema.optional(borderWidth),
+  dash: Schema.optional(Schema.Literals(dashes)),
+  opacity: Schema.optional(opacity),
+  language: Schema.optional(language),
   /** Drawn instead of that of the preset. */
-  outline: outline.optional(),
+  outline: Schema.optional(outline),
 })
-export type Style = z.output<typeof style>
+export type Style = typeof style.Type
 
-const part = <Schema extends z.ZodType>(schema: Schema) => schema.nullable().optional()
+const part = <Schema extends Schema.Codec<unknown, unknown>>(schema: Schema) => Schema.optional(Schema.NullOr(schema))
 /** Some properties of a style. Null is for one that is not set. */
 export const styleParts = record({
   preset: part(preset),
@@ -62,20 +64,20 @@ export const styleParts = record({
   colour: part(colour),
   size: part(size),
   degrees: part(degrees),
-  flipX: part(z.literal(true)),
-  flipY: part(z.literal(true)),
-  bold: part(z.boolean()),
-  italic: part(z.boolean()),
-  underline: part(z.boolean()),
-  strike: part(z.boolean()),
-  font: part(z.enum(fontNames)),
-  align: part(z.enum(aligns)),
-  verticalAlign: part(z.enum(verticalAligns)),
-  list: part(z.enum(lists)),
+  flipX: part(Schema.Literal(true)),
+  flipY: part(Schema.Literal(true)),
+  bold: part(Schema.Boolean),
+  italic: part(Schema.Boolean),
+  underline: part(Schema.Boolean),
+  strike: part(Schema.Boolean),
+  font: part(Schema.Literals(fontNames)),
+  align: part(Schema.Literals(aligns)),
+  verticalAlign: part(Schema.Literals(verticalAligns)),
+  list: part(Schema.Literals(lists)),
   borderColour: part(colour),
   accent: part(colour),
   borderWidth: part(borderWidth),
-  dash: part(z.enum(dashes)),
+  dash: part(Schema.Literals(dashes)),
   opacity: part(opacity),
   language: part(language),
   outline: part(outline),
@@ -83,47 +85,45 @@ export const styleParts = record({
 
 /** The same properties as people and agents write them. `style` checks what they wrote. */
 export const written = {
-  preset: preset.describe(
-    'The shape. "text" is a label with no border. "section" has its label above it, as a title. "code" keeps spaces and tabs',
-  ),
-  fill: z.string().describe('A hex colour such as #ffdd66, or none'),
-  colour: z.string().describe('The colour of the label'),
-  size: z.number().describe('The font size, above 0 and up to 1000'),
-  bold: z.boolean(),
-  italic: z.boolean(),
+  preset: preset.annotate({
+    description:
+      'The shape. "text" is a label with no border. "section" has its label above it, as a title. "code" keeps spaces and tabs',
+  }),
+  fill: Schema.String.annotate({ description: 'A hex colour such as #ffdd66, or none' }),
+  colour: Schema.String.annotate({ description: 'The colour of the label' }),
+  size: Schema.Finite.annotate({ description: 'The font size, above 0 and up to 1000' }),
+  bold: Schema.Boolean,
+  italic: Schema.Boolean,
 }
 export const writtenExtras = {
-  degrees: z.number().describe('Clockwise, from -360 to 360'),
-  flipX: z
-    .literal(true)
-    .describe(
+  degrees: Schema.Finite.annotate({ description: 'Clockwise, from -360 to 360' }),
+  flipX: Schema.Literal(true).annotate({
+    description:
       'Left to right, before the turn. Words are not mirrored. To flip frames with their places use flipFrames',
-    ),
-  flipY: z.literal(true).describe('Upside down, before the turn'),
-  underline: z.boolean(),
-  strike: z.boolean(),
-  font: z.enum(fontNames),
-  align: z.enum(aligns),
-  verticalAlign: z.enum(verticalAligns),
-  list: z.enum(lists).describe('Each line of the label is one item'),
-  borderColour: z.string(),
-  accent: z
-    .string()
-    .describe(
+  }),
+  flipY: Schema.Literal(true).annotate({ description: 'Upside down, before the turn' }),
+  underline: Schema.Boolean,
+  strike: Schema.Boolean,
+  font: Schema.Literals(fontNames),
+  align: Schema.Literals(aligns),
+  verticalAlign: Schema.Literals(verticalAligns),
+  list: Schema.Literals(lists).annotate({ description: 'Each line of the label is one item' }),
+  borderColour: Schema.String,
+  accent: Schema.String.annotate({
+    description:
       'The main colour inside a table, chart, schedule, card or mind map: the heading and lines, the first series, the bars, the branches. Other frames do not show it',
-    ),
-  borderWidth: z.number().describe('Above 0 and up to 100'),
-  dash: z.enum(dashes).describe('The border line. none hides it'),
-  opacity: z.number().describe('From 0 to 1'),
-  language: z.string().describe('What the code in the shape "code" is written in, such as python'),
-  outline: z
-    .string()
-    .describe(
+  }),
+  borderWidth: Schema.Finite.annotate({ description: 'Above 0 and up to 100' }),
+  dash: Schema.Literals(dashes).annotate({ description: 'The border line. none hides it' }),
+  opacity: Schema.Finite.annotate({ description: 'From 0 to 1' }),
+  language: Schema.String.annotate({ description: 'What the code in the shape "code" is written in, such as python' }),
+  outline: Schema.String.annotate({
+    description:
       'A shape of your own, with the preset rect: an SVG path of M, L, C and Z with absolute whole numbers, in a box of 10000 by 10000 that is stretched over the frame, such as M0 10000L5000 0L10000 10000Z. Another preset takes it away',
-    ),
+  }),
 }
-export function styleProblem({ issues }: z.ZodError) {
-  const names = [...new Set(issues.flatMap(({ path }) => (path.length === 0 ? [] : [String(path[0])])))]
+export function styleProblem(unread: Unread) {
+  const names = [...new Set(problemsOf(unread).flatMap(({ path }) => (path.length === 0 ? [] : [String(path[0])])))]
   return refuse(
     'invalid',
     `${names.join(', ') || 'The style'} cannot be that. Colours are written like #ffdd66, a text size is up to 1000, a turn within 360 degrees, a border width up to 100, an opacity from 0 to 1, a language at most 40 letters, and an outline is a path such as M0 10000L5000 0L10000 10000Z of at most ${mostOutline} letters`,

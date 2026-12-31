@@ -1,5 +1,7 @@
+import { Result } from 'effect'
 import { fromBase64 } from '../drawing/charts/base64.ts'
 import type { Instruction } from '../drawing/model/drawing.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { ancestry, type BoardReader, type Frame, origin } from '../model/frame.ts'
 import { liveEmbed, webAddress } from '../model/link.ts'
@@ -182,9 +184,9 @@ interface Media {
 }
 
 export function media(state: BoardReader | undefined, id: string): Media | Refusal {
-  const key = objectId.safeParse(id)
-  if (state === undefined || !key.success) return missing()
-  const chain = ancestry(state, key.data)
+  const key = readAs(objectId, id)
+  if (state === undefined || Result.isFailure(key)) return missing()
+  const chain = ancestry(state, key.success)
   if (isRefusal(chain)) return missing()
   if (chain.some((item) => item.hidden)) return denied()
   const item = chain.at(-1)

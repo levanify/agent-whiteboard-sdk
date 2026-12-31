@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { readAs } from '../kernel/define/read-as.ts'
 import { type Connector, edgeId } from './connector.ts'
 import { distance } from './distance.ts'
 import type { FrameId } from './frame.ts'
@@ -17,19 +19,19 @@ export function commentSpot(at: string): CommentSpot | undefined {
   if (rest !== undefined) return undefined
   if (key === 'board') {
     if (first === undefined || second === undefined || !number.test(first) || !number.test(second)) return undefined
-    const [x, y] = [distance.safeParse(Number(first)), distance.safeParse(Number(second))]
-    return x.success && y.success ? { on: 'board', x: x.data, y: y.data } : undefined
+    const [x, y] = [readAs(distance, Number(first)), readAs(distance, Number(second))]
+    return Result.isSuccess(x) && Result.isSuccess(y) ? { on: 'board', x: x.success, y: y.success } : undefined
   }
-  const line = edgeId.safeParse(key)
-  if (line.success) {
+  const line = readAs(edgeId, key)
+  if (Result.isSuccess(line)) {
     if (second !== undefined || (first !== undefined && !share.test(first))) return undefined
-    return { on: 'line', id: line.data, along: first === undefined ? 0.5 : Number(first) }
+    return { on: 'line', id: line.success, along: first === undefined ? 0.5 : Number(first) }
   }
-  const frame = objectId.safeParse(key)
-  if (!frame.success) return undefined
-  if (first === undefined) return { on: 'frame', id: frame.data, x: 0.5, y: 0.5 }
+  const frame = readAs(objectId, key)
+  if (Result.isFailure(frame)) return undefined
+  if (first === undefined) return { on: 'frame', id: frame.success, x: 0.5, y: 0.5 }
   if (second === undefined || !share.test(first) || !share.test(second)) return undefined
-  return { on: 'frame', id: frame.data, x: Number(first), y: Number(second) }
+  return { on: 'frame', id: frame.success, x: Number(first), y: Number(second) }
 }
 /** The frame or the line that a discussion is on. Undefined on the board itself. */
 export function commentedOn({ at }: { readonly at: string }): string | undefined {

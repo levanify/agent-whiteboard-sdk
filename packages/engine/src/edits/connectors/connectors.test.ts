@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { Result } from 'effect'
 import { beforeAll, expect, test } from 'vitest'
 import { type FontBook, loadFonts } from '../../drawing/fonts/font-book.ts'
 import {
@@ -20,6 +21,7 @@ import {
   scene,
   vector,
 } from '../../index.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { everyElement } from '../../xml/element.ts'
 import { bytesOfText, textOfBytes } from '../../xml/encoding.ts'
 import { readXml } from '../../xml/read.ts'
@@ -78,7 +80,7 @@ test('every connector edit has an example that its own input takes', () => {
     'moveConnectors',
   ]) {
     const edit = value(board.listed(name))
-    expect(edit.input.safeParse(edit.example).success, name).toBe(true)
+    expect(Result.isSuccess(readAs(edit.input, edit.example)), name).toBe(true)
   }
 })
 

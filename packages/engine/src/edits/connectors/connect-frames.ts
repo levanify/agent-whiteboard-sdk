@@ -1,5 +1,6 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal } from '../../kernel/define/refusal.ts'
 import {
@@ -21,20 +22,20 @@ export const connectFrames = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Draw an arrow or line between two frames. An end can also be a point on the board, x and y, so that a line stands alone. It can have several labels, such as 1 and n at its ends (moreLabels), and dots that move along it (flow)',
   input: record({
-    id: z
-      .string()
-      .regex(/^e_[A-Za-z0-9]{1,60}$/)
-      .optional()
-      .describe('Your own ID for it, so that later edits in the same batch can use it'),
+    id: Schema.optional(
+      Schema.String.check(Schema.isPattern(/^e_[A-Za-z0-9]{1,60}$/)).annotate({
+        description: 'Your own ID for it, so that later edits in the same batch can use it',
+      }),
+    ),
     from: endInput,
     to: endInput,
-    label: z.string().max(32767).optional(),
+    label: Schema.optional(Schema.String.check(isUpTo(32767))),
     labelAt: alongInput,
-    moreLabels: moreLabelsInput.optional(),
-    bends: bendsInput.optional(),
+    moreLabels: Schema.optional(moreLabelsInput),
+    bends: Schema.optional(bendsInput),
     ...lookInput,
   }),
-  stored: record({ before: z.null(), after: connector }),
+  stored: record({ before: Schema.Null, after: connector }),
   example: {
     from: { id: 'b_1', side: 'auto' },
     to: { id: 'b_2', side: 'auto' },

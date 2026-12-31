@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -15,11 +15,23 @@ export const fillBoardCells = defineEdit<BoardReader, Board>()({
   says: 'Fill in a block of cells, as pasting from a spreadsheet does. It adds the rows and columns that are missing',
   stored: replaceTable,
   input: record({
-    id: z.string(),
-    row: z.string().optional().describe('The row of the first cell. Without it: the first row'),
-    column: z.string().optional().describe('The column of the first cell. Without it: the first column'),
-    values: z.array(z.array(inputValue).max(mostColumns).readonly()).max(mostRows).readonly().describe('Rows of cells'),
-    headings: z.array(z.string()).max(mostColumns).readonly().optional().describe('Names for the columns it fills'),
+    id: Schema.String,
+    row: Schema.optional(
+      Schema.String.annotate({ description: 'The row of the first cell. Without it: the first row' }),
+    ),
+    column: Schema.optional(
+      Schema.String.annotate({ description: 'The column of the first cell. Without it: the first column' }),
+    ),
+    values: Schema.Array(Schema.Array(inputValue).check(Schema.isMaxLength(mostColumns)).annotate({ readOnly: true }))
+      .check(Schema.isMaxLength(mostRows))
+      .annotate({ readOnly: true })
+      .annotate({ description: 'Rows of cells' }),
+    headings: Schema.optional(
+      Schema.Array(Schema.String)
+        .check(Schema.isMaxLength(mostColumns))
+        .annotate({ readOnly: true })
+        .annotate({ description: 'Names for the columns it fills' }),
+    ),
   }),
   example: {
     id: 'b_1',

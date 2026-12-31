@@ -1,0 +1,1159 @@
+DELETE /api/boards/:id
+DELETE /api/boards/:id/private-note/:note
+DELETE /api/boards/:id/sharing
+DELETE /api/boards/:id/vote/:vote
+DELETE /api/folders/:id
+DELETE /api/templates/:id
+DELETE /api/trash/:id
+GET /api/boards
+GET /api/boards/:id
+GET /api/boards/:id/history
+GET /api/boards/:id/live
+GET /api/boards/:id/preview.svg
+GET /api/boards/:id/seen-comments
+GET /api/boards/:id/sharing
+GET /api/boards/:id/versions
+GET /api/boards/:id/versions/:revision
+GET /api/connecting
+GET /api/me
+GET /api/search
+GET /api/templates
+GET /api/templates/:id
+GET /fonts/:file
+GET /healthz
+GET /v1/boards
+GET /v1/boards/:board
+GET /v1/boards/:board/check
+GET /v1/boards/:board/comments
+GET /v1/boards/:board/differences
+GET /v1/boards/:board/frames/:frame/picture
+GET /v1/boards/:board/history
+GET /v1/boards/:board/meeting
+GET /v1/boards/:board/objects/:object
+GET /v1/boards/:board/people
+GET /v1/boards/:board/picture
+GET /v1/boards/:board/svg
+GET /v1/boards/:board/versions
+GET /v1/edits
+GET /v1/openapi.json
+GET /v1/templates
+GET /v1/trash
+PATCH /api/boards/:id
+PATCH /api/folders/:id
+POST /api/board-files
+POST /api/boards
+POST /api/boards/:id/ballot
+POST /api/boards/:id/bring-back
+POST /api/boards/:id/changes
+POST /api/boards/:id/duplicate
+POST /api/boards/:id/file
+POST /api/boards/:id/gather
+POST /api/boards/:id/here
+POST /api/boards/:id/private-note
+POST /api/boards/:id/react
+POST /api/boards/:id/restore
+POST /api/boards/:id/round
+POST /api/boards/:id/round/:round/reveal
+POST /api/boards/:id/sharing
+POST /api/boards/:id/timer
+POST /api/boards/:id/undo
+POST /api/boards/:id/vote
+POST /api/boards/:id/vote/:vote/close
+POST /api/folders
+POST /api/templates
+POST /v1/board-files
+POST /v1/boards
+POST /v1/boards/:board/bring-back
+POST /v1/boards/:board/duplicate
+POST /v1/boards/:board/edits
+POST /v1/boards/:board/file
+POST /v1/boards/:board/filed
+POST /v1/boards/:board/gather
+POST /v1/boards/:board/hidden-parts/remove
+POST /v1/boards/:board/imports
+POST /v1/boards/:board/layout-plan
+POST /v1/boards/:board/private-notes
+POST /v1/boards/:board/private-notes/note
+POST /v1/boards/:board/private-notes/note/:note/delete
+POST /v1/boards/:board/private-notes/reveal
+POST /v1/boards/:board/reaction
+POST /v1/boards/:board/restore
+POST /v1/boards/:board/templates
+POST /v1/boards/:board/timer
+POST /v1/boards/:board/title
+POST /v1/boards/:board/trash
+POST /v1/boards/:board/undo
+POST /v1/boards/:board/versions
+POST /v1/boards/:board/vote
+POST /v1/boards/:board/vote/:vote/clear
+POST /v1/boards/:board/vote/:vote/close
+POST /v1/folders
+POST /v1/templates
+POST /v1/templates/:template/delete
+POST /v1/uploads
+PUT /api/boards/:id/filed
+PUT /api/boards/:id/seen-comments
+PUT /api/boards/:id/versions/:revision
+
+/api/boards/:id
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by a person · DELETE by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · OPTIONS by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    PATCH by a person
+
+/api/boards/:id/private-note/:note
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · POST by a person · PUT by a person · PATCH by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    DELETE by a person
+
+/api/boards/:id/sharing
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"error":{"code":"not_there","message":"There is no such board, or you have no access to it"}}
+    GET by a person · POST by a person · DELETE by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    PUT by a person · PATCH by a person · OPTIONS by a person
+
+/api/boards/:id/vote/:vote
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · POST by a person · PUT by a person · PATCH by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    DELETE by a person
+
+/api/folders/:id
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · POST by a person · PUT by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    PATCH by a person
+  404 {"refused":"not_there","message":"You have no such folder"}
+    DELETE by a person
+
+/api/templates/:id
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"You have no such template"}
+    GET by a person · DELETE by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · PATCH by a person · OPTIONS by a person
+
+/api/trash/:id
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · POST by a person · PUT by a person · PATCH by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    DELETE by a person
+
+/api/boards
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by a person · HEAD by a person
+  401 
+    HEAD by nobody
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/api/boards/:id/history
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/api/boards/:id/live
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 text/event-stream
+    GET by a person · HEAD by a person
+  401 
+    HEAD by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/api/boards/:id/preview.svg
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/api/boards/:id/seen-comments
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  400 {"refused":"invalid","message":"Invalid input: expected array, received undefined"}
+    PUT by a person
+
+/api/boards/:id/versions
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/api/boards/:id/versions/:revision
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    PUT by a person
+
+/api/connecting
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by a person · HEAD by a person
+  401 
+    HEAD by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/api/me
+  200 application/json
+    GET by nobody · GET by a person · HEAD by nobody · HEAD by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+
+/api/search
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by a person · HEAD by a person
+  401 
+    HEAD by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/api/templates
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by a person · HEAD by a person
+  401 
+    HEAD by nobody
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+
+/fonts/:file
+  404 404 Not Found
+    GET by nobody · GET by a person · POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+  404 
+    HEAD by nobody · HEAD by a person
+
+/healthz
+  200 text/plain;charset=UTF-8
+    GET by nobody · GET by a person · HEAD by nobody · HEAD by a person
+  404 404 Not Found
+    POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+
+/v1/boards
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by an agent · HEAD by an agent
+  401 
+    HEAD by nobody
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at title"}
+    POST by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/check
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/comments
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/differences
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  400 {"refused":"invalid","message":"✖ Invalid input: expected number, received undefined\n → at from"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  400 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/frames/:frame/picture
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/history
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/meeting
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/objects/:object
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/people
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/picture
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/svg
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/boards/:board/versions
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    GET by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at name"}
+    POST by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/edits
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by an agent · HEAD by an agent
+  401 
+    HEAD by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/openapi.json
+  200 application/json
+    GET by nobody · GET by an agent · HEAD by nobody · HEAD by an agent
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/templates
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by an agent · HEAD by an agent
+  401 
+    HEAD by nobody
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at board\n✖ Invalid input: expected array, received undefined\n → at frames\n✖ Invalid input: expected string, received undefined\n → at title"}
+    POST by an agent
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/v1/trash
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  200 application/json
+    GET by an agent · HEAD by an agent
+  401 
+    HEAD by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+
+/api/board-files
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"This is not a board file"}
+    POST by a person
+
+/api/boards/:id/ballot
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/bring-back
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by a person
+
+/api/boards/:id/changes
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/duplicate
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/file
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid option: expected one of \"svg\"|\"jpeg\"|\"pdf\"|\"pptx\"|\"csv\"|\"texts\"|\"board\""}
+    POST by a person
+
+/api/boards/:id/gather
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/here
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/private-note
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/react
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/restore
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected number, received NaN"}
+    POST by a person
+
+/api/boards/:id/round
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by a person
+
+/api/boards/:id/round/:round/reveal
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by a person
+
+/api/boards/:id/timer
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid discriminator value. Expected 'start' | 'pause' | 'resume' | 'stop'"}
+    POST by a person
+
+/api/boards/:id/undo
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/api/boards/:id/vote
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected array, received undefined"}
+    POST by a person
+
+/api/boards/:id/vote/:vote/close
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by a person
+
+/api/folders
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  400 {"refused":"invalid","message":"Invalid input: expected string, received undefined"}
+    POST by a person
+
+/v1/board-files
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at file"}
+    POST by an agent
+
+/v1/boards/:board/bring-back
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/boards/:board/duplicate
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at title"}
+    POST by an agent
+
+/v1/boards/:board/edits
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected number, received undefined\n → at revision\n✖ Invalid input: expected array, received undefined\n → at edits\n✖ Invalid input: expected string, received undefined\n → at says"}
+    POST by an agent
+
+/v1/boards/:board/file
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid option: expected one of \"svg\"|\"jpeg\"|\"pdf\"|\"pptx\"|\"csv\"|\"texts\"|\"board\"\n → at format"}
+    POST by an agent
+
+/v1/boards/:board/filed
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"Give starred, folder or both"}
+    POST by an agent
+
+/v1/boards/:board/gather
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/boards/:board/hidden-parts/remove
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected number, received undefined\n → at revision\n✖ Invalid input: expected string, received undefined\n → at frame"}
+    POST by an agent
+
+/v1/boards/:board/imports
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid option: expected one of \"excalidraw\"|\"table\"|\"office\"\n → at kind\n✖ Invalid input: expected string, received undefined\n → at source"}
+    POST by an agent
+
+/v1/boards/:board/layout-plan
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected array, received undefined\n → at ids\n✖ Invalid option: expected one of \"flow\"|\"tree\"|\"grid\"|\"circle\"|\"groups\"\n → at layout"}
+    POST by an agent
+
+/v1/boards/:board/private-notes
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/boards/:board/private-notes/note
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected number, received undefined\n → at x\n✖ Invalid input: expected number, received undefined\n → at y\n✖ Invalid input: expected string, received undefined\n → at words"}
+    POST by an agent
+
+/v1/boards/:board/private-notes/note/:note/delete
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/boards/:board/private-notes/reveal
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/boards/:board/reaction
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid option: expected one of \"👍\"|\"❤️\"|\"🎉\"|\"😂\"|\"😮\"|\"👏\"|\"🤔\"|\"👎\"\n → at emoji\n✖ Invalid input: expected object, received undefined\n → at at"}
+    POST by an agent
+
+/v1/boards/:board/restore
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected number, received undefined\n → at version\n✖ Invalid input: expected number, received undefined\n → at revision"}
+    POST by an agent
+
+/v1/boards/:board/templates
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected number, received undefined\n → at revision\n✖ Invalid input: expected string, received undefined\n → at template"}
+    POST by an agent
+
+/v1/boards/:board/timer
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid option: expected one of \"start\"|\"pause\"|\"resume\"|\"stop\"\n → at do"}
+    POST by an agent
+
+/v1/boards/:board/title
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at title"}
+    POST by an agent
+
+/v1/boards/:board/trash
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/boards/:board/undo
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at change"}
+    POST by an agent
+
+/v1/boards/:board/vote
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected array, received undefined\n → at frames"}
+    POST by an agent
+
+/v1/boards/:board/vote/:vote/clear
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/boards/:board/vote/:vote/close
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    POST by an agent
+
+/v1/folders
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid option: expected one of \"add\"|\"rename\"|\"remove\"\n → at do"}
+    POST by an agent
+
+/v1/templates/:template/delete
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  404 {"refused":"not_there","message":"You have no such template"}
+    POST by an agent
+
+/v1/uploads
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at data"}
+    POST by an agent
+
+/api/boards/:id/filed
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · POST by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    PUT by a person
+
+/
+  404 404 Not Found
+    GET by nobody · GET by a person · POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+  404 
+    HEAD by nobody · HEAD by a person
+
+/api
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by nobody · GET by a person · POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+  404 
+    HEAD by nobody · HEAD by a person
+
+/api/none
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+
+/api/boards/
+  401 {"refused":"signed_out","message":"Sign in first"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    GET by a person · POST by a person · PUT by a person · PATCH by a person · DELETE by a person · OPTIONS by a person
+  401 
+    HEAD by nobody
+  404 
+    HEAD by a person
+
+/v1
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by nobody · GET by an agent · POST by nobody · POST by an agent · PUT by nobody · PUT by an agent · PATCH by nobody · PATCH by an agent · DELETE by nobody · DELETE by an agent · OPTIONS by nobody · OPTIONS by an agent
+  404 
+    HEAD by nobody · HEAD by an agent
+
+/v1/none
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+
+/v1/boards/
+  401 {"refused":"signed_out","message":"Say which agent this is: Authorization: Bearer ..."}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  404 {"refused":"not_there","message":"There is nothing here. See /v1/openapi.json"}
+    GET by an agent · POST by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  404 
+    HEAD by an agent
+
+/fonts/none.ttf
+  404 404 Not Found
+    GET by nobody · GET by a person · POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+  404 
+    HEAD by nobody · HEAD by a person
+
+/healthz/
+  404 404 Not Found
+    GET by nobody · GET by a person · POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+  404 
+    HEAD by nobody · HEAD by a person
+
+/mcp
+  401 {"error":"unauthorized"}
+    GET by nobody · POST by nobody · PUT by nobody · PATCH by nobody · DELETE by nobody · OPTIONS by nobody
+  405 {"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Method not allowed."}}
+    GET by an agent · PUT by an agent · PATCH by an agent · DELETE by an agent · OPTIONS by an agent
+  401 
+    HEAD by nobody
+  405 
+    HEAD by an agent
+  400 {"jsonrpc":"2.0","error":{"code":-32600,"message":"Bad Request: the request body is not a valid JSON-RPC message"},"id":null}
+    POST by an agent
+
+/none
+  404 404 Not Found
+    GET by nobody · GET by a person · POST by nobody · POST by a person · PUT by nobody · PUT by a person · PATCH by nobody · PATCH by a person · DELETE by nobody · DELETE by a person · OPTIONS by nobody · OPTIONS by a person
+  404 
+    HEAD by nobody · HEAD by a person
+

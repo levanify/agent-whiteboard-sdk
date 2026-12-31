@@ -1,51 +1,57 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { base64, fromBase64 } from '../drawing/charts/base64.ts'
 import { pictureSize } from '../drawing/pictures/picture-size.ts'
 import { lastingNumber, lastingText, record } from '../kernel/define/ids.ts'
+import { oneBy } from '../kernel/define/one-by.ts'
 import { altText } from './about.ts'
 import { linkAddress } from './link.ts'
 
 export const byteLimit = 2 * 1024 * 1024
-const dots = lastingNumber('PicturePixels').refine((n) => Number.isSafeInteger(n) && n > 0)
+const dots = lastingNumber('PicturePixels').check(Schema.makeFilter((n) => Number.isSafeInteger(n) && n > 0))
 const colour = lastingText('BrushColour', 7, /^#[0-9a-fA-F]{6}$/)
 const source = {
-  type: z.enum(['image/png', 'image/jpeg', 'image/bmp', 'image/gif']),
+  type: Schema.Literals(['image/png', 'image/jpeg', 'image/bmp', 'image/gif']),
   across: dots,
   down: dots,
-  data: lastingText('BoardPicture').refine((value) => value.length <= 4 * Math.ceil(byteLimit / 3)),
+  data: lastingText('BoardPicture').check(Schema.makeFilter((value) => value.length <= 4 * Math.ceil(byteLimit / 3))),
 }
-const fromEdge = lastingNumber('CropStart').refine((n) => Number.isSafeInteger(n) && n >= 0)
+const fromEdge = lastingNumber('CropStart').check(Schema.makeFilter((n) => Number.isSafeInteger(n) && n >= 0))
 /** How a picture is shown. The picture itself stays whole. */
 export const pictureLook = {
-  crop: record({ x: fromEdge, y: fromEdge, width: dots, height: dots })
-    .optional()
-    .describe('The part that shows, in dots of the original picture'),
-  corner: lastingNumber('PictureCorner')
-    .refine((n) => n > 0 && n <= 100_000)
-    .optional()
-    .describe('The radius of its corners, in board units'),
-  border: record({ colour, width: lastingNumber('PictureBorder').refine((n) => n > 0 && n <= 1000) }).optional(),
-  alt: altText.optional().describe('What it shows, for people who cannot see it'),
+  crop: Schema.optional(
+    record({ x: fromEdge, y: fromEdge, width: dots, height: dots }).annotate({
+      description: 'The part that shows, in dots of the original picture',
+    }),
+  ),
+  corner: Schema.optional(
+    lastingNumber('PictureCorner')
+      .check(Schema.makeFilter((n) => n > 0 && n <= 100_000))
+      .annotate({ description: 'The radius of its corners, in board units' }),
+  ),
+  border: Schema.optional(
+    record({ colour, width: lastingNumber('PictureBorder').check(Schema.makeFilter((n) => n > 0 && n <= 1000)) }),
+  ),
+  alt: Schema.optional(altText.annotate({ description: 'What it shows, for people who cannot see it' })),
 }
 export const pictureSource = record(source)
-const bitmap = record({ kind: z.literal('picture'), ...source, ...pictureLook })
-export type Picture = z.output<typeof bitmap>
-const coordinate = lastingNumber('StrokeOffset').refine((n) => n >= 0)
-const pressure = lastingNumber('Pressure').refine((n) => n > 0 && n <= 1)
-const thickness = lastingNumber('BrushWidth').refine((n) => n > 0 && n <= 1000)
+const bitmap = record({ kind: Schema.Literal('picture'), ...source, ...pictureLook })
+export type Picture = typeof bitmap.Type
+const coordinate = lastingNumber('StrokeOffset').check(Schema.makeFilter((n) => n >= 0))
+const pressure = lastingNumber('Pressure').check(Schema.makeFilter((n) => n > 0 && n <= 1))
+const thickness = lastingNumber('BrushWidth').check(Schema.makeFilter((n) => n > 0 && n <= 1000))
 const sample = record({ x: coordinate, y: coordinate, pressure })
 const ink = record({
-  kind: z.literal('ink'),
+  kind: Schema.Literal('ink'),
   colour,
   width: thickness,
-  highlighter: z.literal(true).optional(),
-  smooth: z.literal(true).optional(),
-  samples: z.array(sample).min(2).max(4096).readonly(),
+  highlighter: Schema.optional(Schema.Literal(true)),
+  smooth: Schema.optional(Schema.Literal(true)),
+  samples: Schema.Array(sample).check(Schema.isMinLength(2), Schema.isMaxLength(4096)).annotate({ readOnly: true }),
 })
-const link = record({ kind: z.literal('link'), address: linkAddress })
-export const artwork = z.discriminatedUnion('kind', [bitmap, ink, link])
-export type Artwork = z.output<typeof artwork>
-export type Sample = z.input<typeof sample>
+const link = record({ kind: Schema.Literal('link'), address: linkAddress })
+export const artwork = oneBy('kind', [bitmap, ink, link])
+export type Artwork = typeof artwork.Type
+export type Sample = typeof sample.Encoded
 interface Dots {
   readonly across: number
   readonly down: number

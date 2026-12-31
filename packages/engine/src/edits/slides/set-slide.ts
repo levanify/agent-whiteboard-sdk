@@ -1,5 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
+import { mustBe, readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { objectId } from '../../model/spatial-index.ts'
@@ -10,19 +13,25 @@ export const setSlide = defineEdit<BoardReader, Board>()({
   name: 'setSlide',
   role: 'editor',
   says: 'Write the speaker notes of a slide, or let what is in it appear one part at a time. Everybody who can open the board can read the notes',
-  input: z.strictObject({
-    id: z.string(),
-    notes: z.string().max(10_000).optional().describe('Empty takes them away. Left out, they stay'),
-    staged: z.boolean().optional().describe('Whether its parts appear one after another. Left out, it stays'),
+  input: exactly({
+    id: Schema.String,
+    notes: Schema.optional(
+      Schema.String.check(isUpTo(10_000)).annotate({
+        description: 'Empty takes them away. Left out, they stay',
+      }),
+    ),
+    staged: Schema.optional(
+      Schema.Boolean.annotate({ description: 'Whether its parts appear one after another. Left out, it stays' }),
+    ),
   }),
   stored: newScript,
   example: { id: 'b_1', notes: 'Start with the numbers of last year', staged: true },
   resolve: (state, { id, notes, staged }) => {
-    const key = objectId.safeParse(id),
-      item = key.success ? state.frames.get(key.data) : undefined
+    const key = readAs(objectId, id),
+      item = Result.isSuccess(key) ? state.frames.get(key.success) : undefined
     if (item === undefined) return refuse('deleted', 'Choose an existing frame')
     const before = scriptOf(item)
-    return newScript.parse({
+    return mustBe(newScript, {
       kind: 'script',
       id: item.id,
       before,

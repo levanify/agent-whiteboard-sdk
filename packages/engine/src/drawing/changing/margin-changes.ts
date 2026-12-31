@@ -1,19 +1,21 @@
-import type { z } from 'zod'
+import { Schema } from 'effect'
 import { CommentId, listOf, type NonEmpty, record } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
 import { Comment, type HasMargin, type WritesMargin } from '../model/margin.ts'
 
 export const MarginChange = record({
-  comments: listOf(
-    record({
-      id: CommentId,
-      to: Comment.nullable(),
-      /** What it was, so that only the difference is put back. Older changes do not say. */
-      from: Comment.nullable().optional(),
-    }),
-  ).optional(),
+  comments: Schema.optional(
+    listOf(
+      record({
+        id: CommentId,
+        to: Schema.NullOr(Comment),
+        /** What it was, so that only the difference is put back. Older changes do not say. */
+        from: Schema.optional(Schema.NullOr(Comment)),
+      }),
+    ),
+  ),
 })
-export type MarginChange = z.infer<typeof MarginChange>
+export type MarginChange = typeof MarginChange.Type
 export const commentPlace = (id: string): ReturnType<typeof placeFrom> => placeFrom(`comments/${id}`)
 export function marginTouches({ margin }: Pick<HasMargin, 'margin'>, { comments = [] }: MarginChange): NonEmpty<Touch> {
   const touches = comments.flatMap(({ id, to, from }): readonly Touch[] => {

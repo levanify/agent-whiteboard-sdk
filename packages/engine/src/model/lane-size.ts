@@ -1,3 +1,5 @@
+import { Result } from 'effect'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { type BoardReader, called, extent, type FrameId } from './frame.ts'
 import { existing, kanbanOf, laid } from './kanban.ts'
@@ -38,9 +40,9 @@ export function lanesSized(state: BoardReader, id: FrameId, size: Partial<Size>,
         'invalid',
         `${called(frame)} needs at least ${Math.ceil(room.width)} x ${Math.ceil(room.height)} for what is in it. Move that first, or give it more room`,
       )
-    const [width, height] = [extent.safeParse(to.width), extent.safeParse(to.height)]
-    if (!width.success || !height.success) return refuse('invalid', 'Choose a smaller size')
-    next.push({ frame: { ...frame, width: width.data, height: height.data }, cards: [] })
+    const [width, height] = [readAs(extent, to.width), readAs(extent, to.height)]
+    if (Result.isFailure(width) || Result.isFailure(height)) return refuse('invalid', 'Choose a smaller size')
+    next.push({ frame: { ...frame, width: width.success, height: height.success }, cards: [] })
   }
   return { target: target.id, frames: laid({ board, way, columns: next }) }
 }

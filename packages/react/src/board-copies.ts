@@ -1,21 +1,21 @@
-import { Change, PrivateRound, roles } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { Change, ifReads, PrivateRound, roles } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import type { Keep, Rows } from './browser-rows.ts'
 
-const About = z.object({
+const About = Schema.Struct({
   /** The board as LiveBoard addresses it. */
-  address: z.string(),
-  person: z.object({ id: z.string(), name: z.string() }),
-  title: z.string(),
-  role: z.enum(roles),
+  address: Schema.String,
+  person: Schema.Struct({ id: Schema.String, name: Schema.String }),
+  title: Schema.String,
+  role: Schema.Literals(roles),
   /** When the server last said that this was the newest. */
-  at: z.string(),
+  at: Schema.String,
   /** Of the snapshot. The changes since are kept one by one, as a board can be very large. */
-  revision: z.number(),
+  revision: Schema.Finite,
   /** Private notes that were on, so that nothing written without a connection is public by mistake. */
-  round: PrivateRound.nullable(),
+  round: Schema.NullOr(PrivateRound),
 })
-export type AboutCopy = z.output<typeof About>
+export type AboutCopy = typeof About.Type
 export interface BoardCopy extends AboutCopy {
   readonly snapshot: string
   readonly changes: readonly Change[]
@@ -24,9 +24,9 @@ export interface BoardCopy extends AboutCopy {
 const about = 'copy#',
   snapshotOf = (address: string) => `snapshot#${address}`,
   changesOf = (address: string) => `since#${address}#`
-const infoIn = async (rows: Rows, address: string) => About.safeParse(await rows.get(about + address)).data
+const infoIn = async (rows: Rows, address: string) => ifReads(About, await rows.get(about + address))
 const changesIn = async (rows: Rows, address: string): Promise<readonly Change[]> =>
-  (await rows.list(changesOf(address))).flatMap((one) => Change.safeParse(one).data ?? [])
+  (await rows.list(changesOf(address))).flatMap((one) => ifReads(Change, one) ?? [])
 const putChange = (rows: Rows, address: string, change: Change): void =>
   rows.put(changesOf(address) + String(change.revision).padStart(12, '0'), change)
 const removeFrom = (rows: Rows, address: string): void => {
@@ -37,7 +37,7 @@ const removeFrom = (rows: Rows, address: string): void => {
 
 /** The boards that this browser can open without a connection. They are all of one person. */
 export const boardCopies = async (keep: Keep): Promise<readonly AboutCopy[]> =>
-  (await keep.database((rows) => rows.list(about)).catch(() => [])).flatMap((one) => About.safeParse(one).data ?? [])
+  (await keep.database((rows) => rows.list(about)).catch(() => [])).flatMap((one) => ifReads(About, one) ?? [])
 
 /** Keeps the board as the server just gave it. If there is no room, the boards that were not used for longest go. */
 export async function keepCopy(keep: Keep, copy: Omit<BoardCopy, 'changes'>): Promise<void> {
@@ -102,7 +102,7 @@ export const forgetCopies = (keep: Keep, which: (copy: AboutCopy) => boolean): P
   keep
     .database(async (rows) => {
       for (const one of await rows.list(about)) {
-        const info = About.safeParse(one).data
+        const info = ifReads(About, one)
         if (info !== undefined && which(info)) removeFrom(rows, info.address)
       }
     })

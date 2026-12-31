@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { ancestry, type Board, type BoardReader, called, type Frame, frame } from '../../model/frame.ts'
 import { existing, isSeated } from '../../model/kanban.ts'
@@ -10,12 +12,11 @@ import { reachOf, sectionRoom } from '../../model/section.ts'
 import { firstStyle } from '../../model/style.ts'
 import { frameChange } from '../undo/restore-frame.ts'
 
-const room = z
-  .number()
-  .min(0)
-  .max(1000)
-  .optional()
-  .describe(`The space between the sides of the section and what is in it, ${sectionRoom} if left out`)
+const room = Schema.optional(
+  Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(1000)).annotate({
+    description: `The space between the sides of the section and what is in it, ${sectionRoom} if left out`,
+  }),
+)
 
 export const wrapFrames = defineEdit<BoardReader, Board>()({
   ...frameChange,
@@ -24,8 +25,15 @@ export const wrapFrames = defineEdit<BoardReader, Board>()({
   says: 'Put a new section around frames, so that they move with it. They stay where they are, and the section gets just large enough. All of them have to be on the open board or in the same frame',
   input: record({
     id: ownId,
-    ids: z.array(z.string()).min(1).max(1000).readonly().describe('The frames. What is inside them goes along'),
-    title: z.string().max(200).optional().describe('What the section is called. "Section" if left out'),
+    ids: Schema.Array(Schema.String)
+      .check(Schema.isMinLength(1), Schema.isMaxLength(1000))
+      .annotate({ readOnly: true })
+      .annotate({ description: 'The frames. What is inside them goes along' }),
+    title: Schema.optional(
+      Schema.String.check(isUpTo(200)).annotate({
+        description: 'What the section is called. "Section" if left out',
+      }),
+    ),
     room,
   }),
   stored: rework,
@@ -61,11 +69,11 @@ export const wrapFrames = defineEdit<BoardReader, Board>()({
       bottom = Math.ceil(Math.max(...reaches.map((one) => one.bottom)) + room)
     const own = newFrameId(state, id, context)
     if (isRefusal(own)) return own
-    const section = frame.safeParse({
+    const section = readAs(frame, {
       ...{ id: own, parent: first.parent, x: left, y: top, width: right - left, height: bottom - top },
       ...{ label: title, clip: false, locked: false, style: firstStyle('section', state.theme) },
     })
-    if (!section.success) return refuse('invalid', 'These frames are too far from the middle of the board')
+    if (Result.isFailure(section)) return refuse('invalid', 'These frames are too far from the middle of the board')
     const lowest = layersOf(
       state,
       chosen.map((item) => item.id),
@@ -75,10 +83,10 @@ export const wrapFrames = defineEdit<BoardReader, Board>()({
       before: { parent: item.parent, x: item.x, y: item.y },
       after: { parent: own, x: item.x - left, y: item.y - top },
     }))
-    const change = rework.safeParse({
-      ...{ kind: 'rework', made: [section.data], gone: [], moved },
+    const change = readAs(rework, {
+      ...{ kind: 'rework', made: [section.success], gone: [], moved },
       layers: [{ id: own, above: lowest?.above ?? [] }],
     })
-    return change.success ? change.data : refuse('invalid', 'These frames are too far from each other')
+    return Result.isSuccess(change) ? change.success : refuse('invalid', 'These frames are too far from each other')
   },
 })

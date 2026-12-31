@@ -1,5 +1,6 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { listOf, record } from '../kernel/define/ids.ts'
+import { ifReads, mustBe, readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { branchBox, mapNodes } from '../layout/mind-map.ts'
 import { paintBounds } from './face.ts'
@@ -25,7 +26,7 @@ export type SectionProportions = keyof typeof sectionProportions
 export const proportionNames = Object.keys(sectionProportions) as [SectionProportions, ...SectionProportions[]]
 
 const box = record({ x: distance, y: distance, width: extent, height: extent })
-type Box = z.output<typeof box>
+type Box = typeof box.Type
 const point = record({ x: distance, y: distance })
 /**
  * Another box for a frame, while all that is in it stays where it is on the board.
@@ -34,17 +35,17 @@ const point = record({ x: distance, y: distance })
  * need which were not the `cause`.
  */
 export const fit = record({
-  kind: z.literal('fit'),
+  kind: Schema.Literal('fit'),
   id: objectId,
   before: box,
   after: box,
-  how: z.enum(['grow', 'back']).optional(),
+  how: Schema.optional(Schema.Literals(['grow', 'back'])),
   /** What was too near to the sides. */
-  cause: listOf(objectId).optional(),
+  cause: Schema.optional(listOf(objectId)),
   /** Places that would not come out the same when they are worked out, because of rounding. */
-  exact: listOf(record({ id: objectId, before: point, after: point })).optional(),
+  exact: Schema.optional(listOf(record({ id: objectId, before: point, after: point }))),
 })
-export type Fit = z.output<typeof fit>
+export type Fit = typeof fit.Type
 
 const boxOf = ({ x, y, width, height }: Box): Box => ({ x, y, width, height })
 const isSame = (a: Box, b: Box): boolean => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
@@ -119,12 +120,12 @@ export function fitted(state: BoardReader, item: Frame, room: number): Box | und
   if (needs === undefined) return undefined
   const left = Math.floor(needs.left - room),
     top = Math.floor(needs.top - room)
-  return box.safeParse({
+  return ifReads(box, {
     x: item.x + left,
     y: item.y + top,
     width: Math.ceil(needs.right + room) - left,
     height: Math.ceil(needs.bottom + room) - top,
-  }).data
+  })
 }
 /** The box with more space on each side where its contents are too near, or nothing if there is room everywhere. */
 function roomier({ x, y, width, height }: Box, needs: Region, room: number, near: number): Box | undefined {
@@ -133,7 +134,7 @@ function roomier({ x, y, width, height }: Box, needs: Region, room: number, near
     right = width - needs.right < near ? Math.max(width, Math.ceil(needs.right + room)) : width,
     bottom = height - needs.bottom < near ? Math.max(height, Math.ceil(needs.bottom + room)) : height
   if (left === 0 && top === 0 && right === width && bottom === height) return undefined
-  return box.safeParse({ x: x + left, y: y + top, width: right - left, height: bottom - top }).data
+  return ifReads(box, { x: x + left, y: y + top, width: right - left, height: bottom - top })
 }
 export function grown(state: BoardReader, item: Frame, room = sectionRoom, near = nearSide): Box | undefined {
   const needs = contentsOf(state, item)
@@ -147,7 +148,7 @@ const nearSides = (state: BoardReader, item: Frame): readonly FrameId[] =>
     return roomier(item, reachOf(state, child, child.x, child.y), sectionRoom, nearSide) !== undefined
   })
 export const fitting = (item: Frame, after: Box, how?: Fit['how']) =>
-  fit.parse({ kind: 'fit', id: item.id, before: boxOf(item), after, ...(how && { how }) })
+  mustBe(fit, { kind: 'fit', id: item.id, before: boxOf(item), after, ...(how && { how }) })
 
 const inEighths = (n: number): number => Math.round(n * 8) / 8
 /** A frame with these proportions: as wide as it is, or wider if its contents need that. */
@@ -156,7 +157,7 @@ export function proportioned(state: BoardReader, item: Frame, name: SectionPropo
     needs = contentsOf(state, item),
     least = needs && Math.max(needs.right + nearSide, (needs.bottom + nearSide) * ratio),
     width = inEighths(Math.max(item.width, least ?? 0))
-  return { width: extent.parse(width), height: extent.parse(inEighths(width / ratio)) }
+  return { width: mustBe(extent, width), height: mustBe(extent, inEighths(width / ratio)) }
 }
 
 function boxAfter(state: BoardReader, item: Frame, { before, after, how, cause }: Fit): Box {
@@ -168,7 +169,7 @@ function boxAfter(state: BoardReader, item: Frame, { before, after, how, cause }
     meant = hasGrown ? after : { ...after, x: after.x + item.x - before.x, y: after.y + item.y - before.y }
   if (how === 'back') {
     if (item.width !== before.width || item.height !== before.height) return boxOf(item)
-    const less = box.parse(meant),
+    const less = mustBe(box, meant),
       others = contentsOf(state, item, cause),
       x = item.x - less.x,
       y = item.y - less.y
@@ -176,8 +177,8 @@ function boxAfter(state: BoardReader, item: Frame, { before, after, how, cause }
     const needs = { left: others.left + x, top: others.top + y, right: others.right + x, bottom: others.bottom + y }
     return roomier(less, needs, sectionRoom, nearSide) ?? less
   }
-  const { left, top, right, bottom } = joined(now, sidesOf(box.parse(meant)))
-  return box.parse({ x: left, y: top, width: right - left, height: bottom - top })
+  const { left, top, right, bottom } = joined(now, sidesOf(mustBe(box, meant)))
+  return mustBe(box, { x: left, y: top, width: right - left, height: bottom - top })
 }
 export function checkFit(state: BoardReader, item: Frame, edit: Fit) {
   if (edit.how === undefined && !isSame(item, edit.before))
@@ -185,7 +186,10 @@ export function checkFit(state: BoardReader, item: Frame, edit: Fit) {
   const to = boxAfter(state, item, edit)
   for (const id of state.children.get(item.id) ?? []) {
     const child = state.frames.get(id)
-    if (child !== undefined && !point.safeParse({ x: child.x + item.x - to.x, y: child.y + item.y - to.y }).success)
+    if (
+      child !== undefined &&
+      Result.isFailure(readAs(point, { x: child.x + item.x - to.x, y: child.y + item.y - to.y }))
+    )
       return refuse('invalid', 'Choose a size closer to what is in it')
   }
   return undefined
@@ -201,14 +205,14 @@ export function applyFit(state: Board, item: Frame, edit: Fit): Fit {
       if (child === undefined) continue
       const known = exact.get(id),
         before = { x: child.x, y: child.y },
-        worked = point.parse({ x: child.x + item.x - to.x, y: child.y + item.y - to.y }),
+        worked = mustBe(point, { x: child.x + item.x - to.x, y: child.y + item.y - to.y }),
         after = known !== undefined && known.before.x === child.x && known.before.y === child.y ? known.after : worked
       if (after.x + to.x - item.x !== child.x || after.y + to.y - item.y !== child.y)
         back.push({ id, before: after, after: before })
       state.put(Object.freeze({ ...child, ...after }))
     }
   state.put(Object.freeze({ ...item, ...to }))
-  return fit.parse({
+  return mustBe(fit, {
     kind: 'fit',
     id: item.id,
     before: to,

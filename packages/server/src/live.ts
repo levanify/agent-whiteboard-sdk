@@ -16,7 +16,6 @@ import {
   type SentReaction,
   scene,
 } from '@agent-whiteboard/engine'
-import type { z } from 'zod'
 import type { About, Boards } from './boards.ts'
 import type { Crowd } from './crowd.ts'
 import type { Area } from './looks.ts'
@@ -226,7 +225,7 @@ export class Rooms {
     places.set(connection, before === undefined ? here : joined(before, here))
     return undefined
   }
-  react(actor: Actor, board: string, reacted: z.output<typeof SentReaction>): Refusal | undefined {
+  react(actor: Actor, board: string, reacted: typeof SentReaction.Type): Refusal | undefined {
     const guest = this.#speaker(actor, board, reacted.connection, costs.reaction)
     if (isRefusal(guest)) return guest
     for (const one of this.#on(board)) this.#deliver(one, { kind: 'reacted', reacted })
@@ -246,7 +245,7 @@ export class Rooms {
   async agentReacts(
     actor: Actor,
     board: string,
-    { emoji, at }: Omit<z.output<typeof SentReaction>, 'connection'>,
+    { emoji, at }: Omit<typeof SentReaction.Type, 'connection'>,
   ): Promise<readonly string[] | Refusal> {
     const may = await this.#boards.access(actor, board)
     if (isRefusal(may)) return may

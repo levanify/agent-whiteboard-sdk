@@ -1,9 +1,9 @@
 import { frameGroup } from '@agent-whiteboard/engine'
 import type { TemplateShelf } from '@agent-whiteboard/react'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { ask, made, nothing } from './server.ts'
 
-const kept = z.object({ templates: z.array(made.extend({ title: z.string() })) })
+const kept = Schema.Struct({ templates: Schema.Array(Schema.Struct({ ...made.fields, title: Schema.String })) })
 /** The templates this person keeps on the server, and how to keep more from a board. */
 export const shelfFor = (board: string): TemplateShelf => ({
   list: async () => (await ask('GET', '/api/templates', kept)).templates,

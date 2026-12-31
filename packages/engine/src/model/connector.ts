@@ -1,7 +1,10 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
+import { isUpTo } from '../kernel/define/formats.ts'
 import { lastingId, lastingNumber, lastingText, listOf, record } from '../kernel/define/ids.ts'
 import { problemWith } from '../kernel/define/input-problem.ts'
+import { ifReads, readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
+import { rewritten } from '../kernel/define/rewriting.ts'
 import { distance } from './distance.ts'
 import { semantic } from './semantic.ts'
 import { objectId } from './spatial-index.ts'
@@ -44,155 +47,172 @@ const mostBends = 100,
 const hex = /^#[0-9a-fA-F]{6}$/
 
 export const edgeId = lastingId('Edge', 'e_')
-const side = z.enum(['auto', 'left', 'right', 'top', 'bottom'])
+const side = Schema.Literals(['auto', 'left', 'right', 'top', 'bottom'])
 const point = record({ x: distance, y: distance })
 /** A side of a frame, or a point on the board. */
-const end = z.union([record({ id: objectId, side }), point])
+const end = Schema.Union([record({ id: objectId, side }), point])
 export const edgeLabel = lastingText('EdgeLabel', 32767)
 const colour = lastingText('Colour', 7, hex)
-const along = lastingNumber('Along').refine((n) => n >= 0 && n <= 1)
+const along = lastingNumber('Along').check(Schema.makeFilter((n) => n >= 0 && n <= 1))
 export const labelId = lastingId('LabelId', 'w_')
-const lineLabel = record({ text: edgeLabel.refine((text) => text.trim() !== ''), at: along })
+const lineLabel = record({ text: edgeLabel.check(Schema.makeFilter((text) => text.trim() !== '')), at: along })
 /** The labels after the first one, by their IDs, so that the same labels are always saved the same way. */
-const moreLabels = listOf(record({ id: labelId, ...lineLabel.unwrap().shape }))
-  .overwrite((list) => list.toSorted((a, b) => (a.id < b.id ? -1 : 1)))
-  .refine((list) => list.length > 0 && list.length <= mostLabels, `Give a line at most ${mostLabels} more labels`)
-  .refine((list) => new Set(list.map(({ id }) => id)).size === list.length, 'Give each label its own ID')
-const within = (most: number) => lastingNumber('LineSize').refine((n) => n > 0 && n <= most)
-const seeThrough = lastingNumber('LineOpacity').refine((n) => n >= 0 && n <= 1)
-const ground = z.union([z.literal('none'), colour])
+const moreLabels = rewritten(listOf(record({ id: labelId, ...lineLabel.fields })), (list) =>
+  list.toSorted((a, b) => (a.id < b.id ? -1 : 1)),
+).check(
+  Schema.makeFilter((list) => list.length > 0 && list.length <= mostLabels, {
+    message: `Give a line at most ${mostLabels} more labels`,
+  }),
+  Schema.makeFilter((list) => new Set(list.map(({ id }) => id)).size === list.length, {
+    message: 'Give each label its own ID',
+  }),
+)
+const within = (most: number) => lastingNumber('LineSize').check(Schema.makeFilter((n) => n > 0 && n <= most))
+const seeThrough = lastingNumber('LineOpacity').check(Schema.makeFilter((n) => n >= 0 && n <= 1))
+const ground = Schema.Union([Schema.Literal('none'), colour])
 /** Everything but the ID and the meaning. What is not there has its usual look. */
 const fields = {
   from: end,
   to: end,
   label: edgeLabel,
   /** The bends, from the middle between the two ends, so that they come along when both frames move. */
-  via: listOf(point).refine((list) => list.length > 0 && list.length <= mostBends),
+  via: listOf(point).check(Schema.makeFilter((list) => list.length > 0 && list.length <= mostBends)),
   labelAt: along,
   colour,
   width: within(widest),
-  dash: z.enum(dashes),
-  line: z.enum(lines),
-  fromHead: z.enum(heads),
-  toHead: z.enum(heads),
+  dash: Schema.Literals(dashes),
+  line: Schema.Literals(lines),
+  fromHead: Schema.Literals(heads),
+  toHead: Schema.Literals(heads),
   labelSize: within(largestLabel),
   labelColour: colour,
   labelFill: ground,
   opacity: seeThrough,
-  flow: z.enum(flows),
+  flow: Schema.Literals(flows),
 }
 export const connector = record({
   id: edgeId,
   from: end,
   to: end,
   label: edgeLabel,
-  semantic: semantic.optional(),
-  via: fields.via.optional(),
-  labelAt: fields.labelAt.optional(),
-  colour: colour.optional(),
-  width: fields.width.optional(),
-  dash: fields.dash.optional(),
-  line: fields.line.optional(),
-  fromHead: fields.fromHead.optional(),
-  toHead: fields.toHead.optional(),
-  labelSize: fields.labelSize.optional(),
-  labelColour: colour.optional(),
-  labelFill: ground.optional(),
-  opacity: seeThrough.optional(),
-  moreLabels: moreLabels.optional(),
-  flow: fields.flow.optional(),
-})
-  .refine(
+  semantic: Schema.optional(semantic),
+  via: Schema.optional(fields.via),
+  labelAt: Schema.optional(fields.labelAt),
+  colour: Schema.optional(colour),
+  width: Schema.optional(fields.width),
+  dash: Schema.optional(fields.dash),
+  line: Schema.optional(fields.line),
+  fromHead: Schema.optional(fields.fromHead),
+  toHead: Schema.optional(fields.toHead),
+  labelSize: Schema.optional(fields.labelSize),
+  labelColour: Schema.optional(colour),
+  labelFill: Schema.optional(ground),
+  opacity: Schema.optional(seeThrough),
+  moreLabels: Schema.optional(moreLabels),
+  flow: Schema.optional(fields.flow),
+}).check(
+  Schema.makeFilter(
     (edge) => edge.semantic === undefined || (edge.fromHead === undefined && edge.toHead === undefined),
-    'The ends of a diagram link show what it means. Leave fromHead and toHead out',
-  )
-  .refine(
-    (edge) => edge.semantic?.kind !== 'message' || edge.via === undefined,
-    'A message goes straight across. Leave its bends out',
-  )
-export type Connector = z.output<typeof connector>
+    { message: 'The ends of a diagram link show what it means. Leave fromHead and toHead out' },
+  ),
+  Schema.makeFilter((edge) => edge.semantic?.kind !== 'message' || edge.via === undefined, {
+    message: 'A message goes straight across. Leave its bends out',
+  }),
+)
+export type Connector = typeof connector.Type
 export type End = Connector['from']
 
 /** Some properties of a connector. Null stands for the usual look. */
 export const patch = record({
-  from: end.optional(),
-  to: end.optional(),
-  label: edgeLabel.optional(),
-  via: fields.via.nullable().optional(),
-  labelAt: fields.labelAt.nullable().optional(),
-  colour: colour.nullable().optional(),
-  width: fields.width.nullable().optional(),
-  dash: fields.dash.nullable().optional(),
-  line: fields.line.nullable().optional(),
-  fromHead: fields.fromHead.nullable().optional(),
-  toHead: fields.toHead.nullable().optional(),
-  labelSize: fields.labelSize.nullable().optional(),
-  labelColour: colour.nullable().optional(),
+  from: Schema.optional(end),
+  to: Schema.optional(end),
+  label: Schema.optional(edgeLabel),
+  via: Schema.optional(Schema.NullOr(fields.via)),
+  labelAt: Schema.optional(Schema.NullOr(fields.labelAt)),
+  colour: Schema.optional(Schema.NullOr(colour)),
+  width: Schema.optional(Schema.NullOr(fields.width)),
+  dash: Schema.optional(Schema.NullOr(fields.dash)),
+  line: Schema.optional(Schema.NullOr(fields.line)),
+  fromHead: Schema.optional(Schema.NullOr(fields.fromHead)),
+  toHead: Schema.optional(Schema.NullOr(fields.toHead)),
+  labelSize: Schema.optional(Schema.NullOr(fields.labelSize)),
+  labelColour: Schema.optional(Schema.NullOr(colour)),
   /** Only the labels that change. Null stands for a label that is not there. */
-  moreLabels: listOf(record({ id: labelId, is: lineLabel.nullable() }))
-    .refine((list) => list.length > 0)
-    .optional(),
-  flow: fields.flow.nullable().optional(),
-  labelFill: ground.nullable().optional(),
-  opacity: seeThrough.nullable().optional(),
+  moreLabels: Schema.optional(
+    listOf(record({ id: labelId, is: Schema.NullOr(lineLabel) })).check(Schema.makeFilter((list) => list.length > 0)),
+  ),
+  flow: Schema.optional(Schema.NullOr(fields.flow)),
+  labelFill: Schema.optional(Schema.NullOr(ground)),
+  opacity: Schema.optional(Schema.NullOr(seeThrough)),
 })
-export type Patch = z.output<typeof patch>
+export type Patch = typeof patch.Type
 
-const place = record({ x: z.number(), y: z.number() })
-export const endInput = z
-  .union([record({ id: z.string(), side: side.optional() }), place])
-  .describe('A side of a frame, where auto picks the best one as frames move, or a point on the board')
-export const bendsInput = listOf(place).describe(
-  'Points on the board that the line passes through, in order. Empty lets it find its own way',
-)
-export const connectorIds = z.array(z.string()).min(1).max(1000).readonly()
-const colourInput = z.string().regex(hex, 'Use a colour such as #1f5eff')
-const sizeInput = (most: number) => z.number().positive().max(most).nullable().optional()
-const headInput = z.enum(heads).nullable().optional(),
+const place = record({ x: Schema.Finite, y: Schema.Finite })
+export const endInput = Schema.Union([record({ id: Schema.String, side: Schema.optional(side) }), place]).annotate({
+  description: 'A side of a frame, where auto picks the best one as frames move, or a point on the board',
+})
+export const bendsInput = listOf(place).annotate({
+  description: 'Points on the board that the line passes through, in order. Empty lets it find its own way',
+})
+export const connectorIds = Schema.Array(Schema.String)
+  .check(Schema.isMinLength(1), Schema.isMaxLength(1000))
+  .annotate({ readOnly: true })
+const colourInput = Schema.String.check(Schema.isPattern(hex, { message: 'Use a colour such as #1f5eff' }))
+const sizeInput = (most: number) =>
+  Schema.optional(Schema.NullOr(Schema.Finite.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(most))))
+const headInput = Schema.optional(Schema.NullOr(Schema.Literals(heads))),
   headsSay =
     'Open heads are hollow, bars is two bars. one, many, zeroOrOne, oneOrMany and zeroOrMany are the crow’s feet of entity diagrams: each says how many of the thing at its own end there are'
 export const lookInput = {
-  colour: colourInput.nullable().optional(),
-  width: sizeInput(widest).describe('Of the line, in board units. Usually 2'),
-  dash: z.enum(dashes).nullable().optional(),
-  opacity: z.number().min(0).max(1).nullable().optional().describe('Of the line and its heads, from 0 to 1. Usually 1'),
-  line: z.enum(lines).nullable().optional().describe('Usually elbow, which goes round frames'),
-  fromHead: headInput.describe(`What the line starts with. Usually none. ${headsSay}`),
-  toHead: headInput.describe(`What the line ends with. Usually triangle. ${headsSay}`),
+  colour: Schema.optional(Schema.NullOr(colourInput)),
+  width: sizeInput(widest).annotate({ description: 'Of the line, in board units. Usually 2' }),
+  dash: Schema.optional(Schema.NullOr(Schema.Literals(dashes))),
+  opacity: Schema.optional(
+    Schema.NullOr(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(1))).annotate({
+      description: 'Of the line and its heads, from 0 to 1. Usually 1',
+    }),
+  ),
+  line: Schema.optional(
+    Schema.NullOr(Schema.Literals(lines)).annotate({ description: 'Usually elbow, which goes round frames' }),
+  ),
+  fromHead: headInput.annotate({ description: `What the line starts with. Usually none. ${headsSay}` }),
+  toHead: headInput.annotate({ description: `What the line ends with. Usually triangle. ${headsSay}` }),
   labelSize: sizeInput(largestLabel),
-  labelColour: colourInput.nullable().optional(),
-  labelFill: z
-    .union([z.literal('none'), colourInput])
-    .nullable()
-    .optional()
-    .describe('Behind its labels: a colour, or none. Usually the colour of the board, close around the letters'),
-  flow: z
-    .enum(flows)
-    .nullable()
-    .optional()
-    .describe('Dots that move along the line, from its start to its end. In pictures and files they stand still'),
+  labelColour: Schema.optional(Schema.NullOr(colourInput)),
+  labelFill: Schema.optional(
+    Schema.NullOr(Schema.Union([Schema.Literal('none'), colourInput])).annotate({
+      description: 'Behind its labels: a colour, or none. Usually the colour of the board, close around the letters',
+    }),
+  ),
+  flow: Schema.optional(
+    Schema.NullOr(Schema.Literals(flows)).annotate({
+      description: 'Dots that move along the line, from its start to its end. In pictures and files they stand still',
+    }),
+  ),
 }
-export const alongInput = z
-  .number()
-  .min(0)
-  .max(1)
-  .nullable()
-  .optional()
-  .describe('Where along the line the label is, from 0 at its start to 1 at its end')
-export const moreLabelsInput = z
-  .array(record({ text: z.string().min(1).max(32767), at: z.number().min(0).max(1) }))
-  .max(mostLabels)
-  .readonly()
-  .describe('Labels after the first one, each with its place along the line, from 0 to 1')
+export const alongInput = Schema.optional(
+  Schema.NullOr(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(1))).annotate({
+    description: 'Where along the line the label is, from 0 at its start to 1 at its end',
+  }),
+)
+export const moreLabelsInput = Schema.Array(
+  record({
+    text: Schema.String.check(Schema.isMinCodePoints(1), isUpTo(32767)),
+    at: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(1)),
+  }),
+)
+  .check(Schema.isMaxLength(mostLabels))
+  .annotate({ readOnly: true })
+  .annotate({ description: 'Labels after the first one, each with its place along the line, from 0 to 1' })
 const looks = record(lookInput)
-export type Look = z.output<typeof looks>
+export type Look = typeof looks.Type
 export interface LabelChange {
   readonly id: string
   readonly is: { readonly text: string; readonly at: number } | null
 }
 export interface Revision extends Look {
-  readonly from?: z.output<typeof endInput> | undefined
-  readonly to?: z.output<typeof endInput> | undefined
+  readonly from?: typeof endInput.Type | undefined
+  readonly to?: typeof endInput.Type | undefined
   readonly label?: string | undefined
   readonly labelAt?: number | null | undefined
   readonly bends?: readonly Point[] | undefined
@@ -200,7 +220,7 @@ export interface Revision extends Look {
   readonly moreLabels?: readonly LabelChange[] | undefined
 }
 
-type FrameId = z.output<typeof objectId>
+type FrameId = typeof objectId.Type
 export const frameOf = (place: End): FrameId | undefined => ('id' in place ? place.id : undefined)
 /** The frames a connector is attached to: none, one or two. */
 export const framesOf = ({ from, to }: Pick<Connector, 'from' | 'to'>) =>
@@ -242,12 +262,13 @@ export function patched(
   const { moreLabels, ...rest } = change,
     said = Object.entries(rest).filter(([, value]) => value !== undefined),
     all = { ...edge, ...Object.fromEntries(said), moreLabels: relabelled(edge, moreLabels) }
-  const next = connector.safeParse(
+  const next = readAs(
+    connector,
     Object.fromEntries(
       Object.entries(all).filter(([name, value]) => value !== null && !(name === 'opacity' && value === 1)),
     ),
   )
-  return next.success ? next.data : refuse('invalid', problemWith(next.error))
+  return Result.isSuccess(next) ? next.success : refuse('invalid', problemWith(next.failure))
 }
 /** Runs the other way. What it says where stays in its place on the board. */
 export function turned(edge: Connector): Connector | Refusal<'invalid'> {
@@ -271,29 +292,33 @@ export function relocated(
 ): Connector | undefined {
   const at = (place: End) =>
     'id' in place ? { ...place, id: idOf(place.id) } : { x: place.x + by.x, y: place.y + by.y }
-  return connector.safeParse({ ...edge, from: at(edge.from), to: at(edge.to) }).data
+  return ifReads(connector, { ...edge, from: at(edge.from), to: at(edge.to) })
 }
 /** A connector after a change said in points on the board. Its bends stay where they are when an end moves. */
+const bothEnds = Schema.Struct({ from: end, to: end })
 export function revised(
   edge: Connector,
   { from, to, bends, ...rest }: Revision,
   boxOf: BoxOf,
 ): Connector | Refusal<'invalid' | 'deleted'> {
   if (from === undefined && to === undefined && bends === undefined) return patched(edge, rest)
-  const ends = z.object({ from: end, to: end }).safeParse({ from: sided(from) ?? edge.from, to: sided(to) ?? edge.to })
-  if (!ends.success) return refuse('invalid', 'Supply valid endpoint IDs')
+  const ends = readAs(bothEnds, {
+    from: sided(from) ?? edge.from,
+    to: sided(to) ?? edge.to,
+  })
+  if (Result.isFailure(ends)) return refuse('invalid', 'Supply valid endpoint IDs')
   const base = ({ from, to }: Pick<Connector, 'from' | 'to'>) => {
     const start = boxAt(from, boxOf),
       finish = boxAt(to, boxOf)
     return start === undefined || finish === undefined ? undefined : bendsFrom(start, finish)
   }
   const old = base(edge),
-    now = base(ends.data)
+    now = base(ends.success)
   if (old === undefined || now === undefined) return refuse('deleted', 'Choose existing frames to connect')
   const passed = bends ?? edge.via?.map(({ x, y }) => ({ x: x + old.x, y: y + old.y })) ?? []
   return patched(edge, {
     ...rest,
-    ...ends.data,
+    ...ends.success,
     via: passed.length === 0 ? null : passed.map(({ x, y }) => ({ x: x - now.x, y: y - now.y })),
   })
 }
@@ -304,6 +329,6 @@ export function connected(
   { id, from, to, label = '', ...rest }: Revision & { readonly id: string },
   boxOf: BoxOf,
 ): Connector | Refusal<'invalid' | 'deleted'> {
-  const plain = connector.safeParse({ id, from: sided(from), to: sided(to), label })
-  return plain.success ? revised(plain.data, rest, boxOf) : refuse('invalid', 'Supply valid endpoint IDs')
+  const plain = readAs(connector, { id, from: sided(from), to: sided(to), label })
+  return Result.isSuccess(plain) ? revised(plain.success, rest, boxOf) : refuse('invalid', 'Supply valid endpoint IDs')
 }

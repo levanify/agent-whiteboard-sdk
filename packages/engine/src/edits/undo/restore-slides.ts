@@ -1,24 +1,25 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { type NonEmpty, record } from '../../kernel/define/ids.ts'
+import { oneBy } from '../../kernel/define/one-by.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
+import { mustBe } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import { type Board, type BoardReader, type Frame, frame } from '../../model/frame.ts'
 import { slideOrder, speakerNotes } from '../../model/slide.ts'
 import { objectId } from '../../model/spatial-index.ts'
 
-const place = slideOrder.nullable()
-const script = record({ notes: speakerNotes.nullable(), staged: z.boolean() })
+const place = Schema.NullOr(slideOrder)
+const script = record({ notes: Schema.NullOr(speakerNotes), staged: Schema.Boolean })
 export const newOrder = record({
-  kind: z.literal('order'),
-  moves: z
-    .array(record({ id: objectId, before: place, after: place }))
-    .min(1)
-    .readonly(),
+  kind: Schema.Literal('order'),
+  moves: Schema.Array(record({ id: objectId, before: place, after: place }))
+    .check(Schema.isMinLength(1))
+    .annotate({ readOnly: true }),
 })
-export const newScript = record({ kind: z.literal('script'), id: objectId, before: script, after: script })
-const slideChange = z.discriminatedUnion('kind', [newOrder, newScript])
-type SlideChange = z.output<typeof slideChange>
+export const newScript = record({ kind: Schema.Literal('script'), id: objectId, before: script, after: script })
+const slideChange = oneBy('kind', [newOrder, newScript])
+type SlideChange = typeof slideChange.Type
 
 export const scriptOf = (item: Frame) => ({ notes: item.speakerNotes ?? null, staged: item.staged ?? false })
 
@@ -45,7 +46,7 @@ type Settings = { readonly [Name in 'slide' | 'speakerNotes' | 'staged']?: strin
 function put(state: Board, id: Frame['id'], settings: Settings): void {
   // Without its undefined fields, a frame with no slide settings is saved as it always was.
   const fields = Object.entries({ ...state.frames.get(id), ...settings }).filter(([, value]) => value !== undefined)
-  state.put(frame.parse(Object.fromEntries(fields)))
+  state.put(mustBe(frame, Object.fromEntries(fields)))
 }
 function apply(state: Board, change: SlideChange) {
   if (change.kind === 'order') {

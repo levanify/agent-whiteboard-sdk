@@ -1,4 +1,5 @@
 import type { FontBook } from '../drawing/fonts/font-book.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { cardLayout } from '../layout/card.ts'
 import { formulaProblem } from '../layout/formula.ts'
 import { areaOf, meet } from '../layout/free-place.ts'
@@ -113,7 +114,7 @@ function roomier(view: PlacedBoard, fonts: FontBook, frame: Placed): NonNullable
   }
   return undefined
 }
-const sizeOf = (size: number) => styles.unwrap().shape.size.parse(size)
+const sizeOf = (size: number) => mustBe(styles.fields.size, size)
 
 /** Where the letters of a label are drawn. */
 function written(frame: Placed, fonts: FontBook): Region {

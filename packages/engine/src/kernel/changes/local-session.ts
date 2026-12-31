@@ -1,5 +1,7 @@
+import { Result } from 'effect'
 import type { Context, InputOf, RawEdit } from '../define/edit.ts'
 import { editBatch, version } from '../define/fields.ts'
+import { readAs } from '../define/read-as.ts'
 import { type Refusal, refuse } from '../define/refusal.ts'
 import type { ArtifactType } from '../define/type.ts'
 import type { Recorded } from './change.ts'
@@ -87,7 +89,8 @@ export class LocalSession<Reader, Writer extends Reader, Edit extends RawEdit> {
   readonly edit = (edits: readonly Edit[]): SessionEvent | Refusal => this.applyBatch(edits)
   readonly editAt = (baseRevision: number, edits: readonly Edit[]): SessionEvent | Refusal => {
     if (this.disposed) return closed()
-    if (!version.safeParse(baseRevision).success) return refuse('invalid', 'Supply a nonnegative revision number')
+    if (Result.isFailure(readAs(version, baseRevision)))
+      return refuse('invalid', 'Supply a nonnegative revision number')
     if (baseRevision !== this.#revision)
       return refuse('changed_since', 'Inspect the current revision before submitting this batch')
     return this.applyBatch(edits)
@@ -100,12 +103,12 @@ export class LocalSession<Reader, Writer extends Reader, Edit extends RawEdit> {
   }
   applyBatch(edits: readonly RawEdit[]): SessionEvent | Refusal {
     if (this.#opened === undefined || this.#host === undefined) return closed()
-    const batch = editBatch.safeParse(edits)
-    if (!batch.success) return refuse('invalid', 'Supply between one and 1,000 named edits')
+    const batch = readAs(editBatch, edits)
+    if (Result.isFailure(batch)) return refuse('invalid', 'Supply between one and 1,000 named edits')
     const context = this.#host.context()
     return this.#record(
       'edit',
-      this.#opened.request(batch.data, context, { now: context.now, fresh: 'no' }, this.#host.guard),
+      this.#opened.request(batch.success, context, { now: context.now, fresh: 'no' }, this.#host.guard),
     )
   }
   #reverse(kind: 'undo' | 'redo', stack: readonly Recorded[]): SessionEvent | Refusal {

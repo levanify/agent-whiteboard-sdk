@@ -1,7 +1,8 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { readMermaid } from '../../import/mermaid/read.ts'
 import { mostLetters } from '../../import/mermaid/source.ts'
 import { type Context, defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal } from '../../kernel/define/refusal.ts'
 import { drawnMermaid } from '../../layout/drawn-mermaid.ts'
@@ -14,7 +15,11 @@ import { flowChange } from '../undo/restore-flow.ts'
 export const fromMermaid = {
   ...flowChange,
   role: 'editor',
-  input: record({ source: z.string().min(1).max(mostLetters), x: z.number(), y: z.number() }),
+  input: record({
+    source: Schema.String.check(Schema.isMinCodePoints(1), isUpTo(mostLetters)),
+    x: Schema.Finite,
+    y: Schema.Finite,
+  }),
   stored: imported,
   resolve: (
     state: BoardReader,

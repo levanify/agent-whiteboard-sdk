@@ -1,7 +1,7 @@
 import { AccessError, type Identity, type People, type Principal, type Share } from '@agent-access/client'
 import type { Sql } from '@agent-kit/database'
-import { atLeast, type Member, type Role } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { atLeast, type Member, mustBe, type Role } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 
 /** As long as an identity is remembered, so that everything about one person changes within a minute. */
 const fresh = 60_000
@@ -9,8 +9,8 @@ const fresh = 60_000
 const near = 30_000
 
 /** What is kept of somebody who writes a private note: under which name, and what let them in. */
-export const Writer = z.object({ name: z.string(), principals: z.array(z.string()) })
-type Writer = z.infer<typeof Writer>
+export const Writer = Schema.Struct({ name: Schema.String, principals: Schema.Array(Schema.String) })
+type Writer = typeof Writer.Type
 
 export interface OneOfThem extends Member {
   readonly role: Role
@@ -80,7 +80,7 @@ export class Crowd {
        ORDER BY number DESC LIMIT 1`,
       [board, person],
     )
-    return row === undefined ? null : Writer.parse(JSON.parse(row.writer))
+    return row === undefined ? null : mustBe(Writer, JSON.parse(row.writer))
   }
   async #writers(board: string, sql = this.#db): Promise<readonly string[]> {
     const rows = await sql.all<{ person: string }>('SELECT DISTINCT person FROM drafts WHERE board = $1', [board])

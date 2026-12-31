@@ -1,29 +1,29 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { lastingId, lastingText, record } from '../kernel/define/ids.ts'
 import { colour } from './style.ts'
 
 export const branchId = lastingId('Branch', 'n_')
-const title = lastingText('BranchLabel', 2048, /\S/).refine((text) => text.isWellFormed())
+const title = lastingText('BranchLabel', 2048, /\S/).check(Schema.makeFilter((text) => text.isWellFormed()))
 const branch = record({
   id: branchId,
-  parent: branchId.nullable(),
+  parent: Schema.NullOr(branchId),
   label: title,
   /** What hangs on it is not drawn. */
-  collapsed: z.literal(true).optional(),
+  collapsed: Schema.optional(Schema.Literal(true)),
   /** Also for what hangs on it and has none of its own. */
-  colour: colour.optional(),
-  bold: z.literal(true).optional(),
+  colour: Schema.optional(colour),
+  bold: Schema.optional(Schema.Literal(true)),
 })
-export type Branch = z.output<typeof branch>
+export type Branch = typeof branch.Type
 
 export const mapLayouts = ['right', 'left', 'both', 'down'] as const
 export const mapLines = ['elbow', 'curved', 'straight'] as const
 /** Which way a mind map grows, and its lines. To the right and with elbows is the usual one, which is not kept. */
 export const mapStyle = record({
-  layout: z.enum(mapLayouts).exclude(['right']).optional(),
-  line: z.enum(mapLines).exclude(['elbow']).optional(),
+  layout: Schema.optional(Schema.Literals(['left', 'both', 'down'])),
+  line: Schema.optional(Schema.Literals(['curved', 'straight'])),
 })
-export type MapStyle = z.output<typeof mapStyle>
+export type MapStyle = typeof mapStyle.Type
 
 export function branchTree(items: readonly Branch[]) {
   const groups = new Map<Branch['parent'], Branch[]>()
@@ -93,11 +93,12 @@ export function withoutBranch(list: readonly Branch[], id: string): readonly Bra
   return list.filter((branch) => !gone.has(branch.id))
 }
 
-export const branches = z
-  .array(branch)
-  .min(1)
-  .max(1000)
-  .readonly()
-  .refine(
-    (items) => new Set(items.map((item) => item.id)).size === items.length && branchTree(items).length === items.length,
+export const branches = Schema.Array(branch)
+  .check(Schema.isMinLength(1), Schema.isMaxLength(1000))
+  .annotate({ readOnly: true })
+  .check(
+    Schema.makeFilter(
+      (items) =>
+        new Set(items.map((item) => item.id)).size === items.length && branchTree(items).length === items.length,
+    ),
   )

@@ -1,7 +1,8 @@
-import type { z } from 'zod'
+import { Result } from 'effect'
 import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { listOf, type NonEmpty, record } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
+import { mustBe, readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../../kernel/define/refusal.ts'
 import {
   type Connector,
@@ -18,8 +19,8 @@ import { endsUsed, heldEnds } from './restore-connector.ts'
 
 /** Only the properties that change, so that two people can change different ones at the same time. */
 export const patches = record({ changes: listOf(record({ id: edgeId, before: patch, after: patch })) })
-type Patches = z.output<typeof patches>
-const names = Object.keys(patch.unwrap().shape) as readonly (keyof Patch)[]
+type Patches = typeof patches.Type
+const names = Object.keys(patch.fields) as readonly (keyof Patch)[]
 const said = (change: Patch) => names.filter((name) => change[name] !== undefined)
 /** What a connector has of the properties, and of the labels after its first one, that a change names. */
 const pick = (edge: Connector, keys: readonly (keyof Patch)[], labels: readonly string[]) =>
@@ -40,11 +41,11 @@ export function changing(
   asked: readonly string[],
   next: (edge: Connector) => Connector | Problem,
 ): Patches | Problem {
-  const changes: z.input<typeof patches>['changes'][number][] = []
+  const changes: (typeof patches.Encoded)['changes'][number][] = []
   for (const id of ids) {
-    const key = edgeId.safeParse(id)
-    if (!key.success) return refuse('invalid', 'Supply connector IDs, e_...')
-    const edge = state.edges.get(key.data)
+    const key = readAs(edgeId, id)
+    if (Result.isFailure(key)) return refuse('invalid', 'Supply connector IDs, e_...')
+    const edge = state.edges.get(key.success)
     if (edge === undefined) return refuse('deleted', 'Choose an existing connector')
     const after = next(edge)
     if (isRefusal(after)) return after
@@ -64,7 +65,7 @@ export function changing(
     if (keys.length === 0) return refuse('invalid', 'Name at least one property to change')
     changes.push({ id: edge.id, before: pick(edge, keys, labels), after: pick(after, keys, labels) })
   }
-  return patches.parse({ changes })
+  return mustBe(patches, { changes })
 }
 /** The same change to each of these connectors. */
 export const revising = (state: BoardReader, ids: readonly string[], change: Revision) =>
@@ -87,7 +88,7 @@ function after(state: BoardReader, { id, before, after }: Patches['changes'][num
   const labels = labelsNamed(before)
   if (keys.length === 0 || keys.join() !== said(after).join() || labels.join() !== labelsNamed(after).join())
     return refuse('invalid', 'Name the same properties before and after')
-  const now: Patch = patch.parse(pick(edge, keys, labels))
+  const now: Patch = mustBe(patch, pick(edge, keys, labels))
   if (keys.some((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key])))
     return refuse('changed_since', 'Inspect the current connector')
   return { edge, next: patched(edge, after) }

@@ -1,7 +1,10 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { mustBe, readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
+import { trimmed } from '../../kernel/define/rewriting.ts'
 import { type Board, type BoardReader, frame } from '../../model/frame.ts'
 import { freshId, laid } from '../../model/kanban.ts'
 import { ownId } from '../../model/own-id.ts'
@@ -11,7 +14,7 @@ import { laneSizes } from '../../model/swimlanes.ts'
 import { usualLook } from '../../model/theme-look.ts'
 import { frameChange } from '../undo/restore-frame.ts'
 
-const name = z.string().trim().min(1).max(200)
+const name = trimmed.check(Schema.isMinCodePoints(1), isUpTo(200))
 export const addSwimlanes = defineEdit<BoardReader, Board>()({
   ...frameChange,
   name: 'addSwimlanes',
@@ -20,42 +23,55 @@ export const addSwimlanes = defineEdit<BoardReader, Board>()({
   stored: rework,
   input: record({
     id: ownId,
-    x: z.number(),
-    y: z.number(),
-    title: z.string().max(200),
-    direction: z
-      .enum(['across', 'down'])
-      .optional()
-      .describe(
-        'across: lanes below one another, for a flow to the right. down: lanes side by side. Without it: across',
-      ),
-    lanes: z
-      .array(z.union([name, record({ id: ownId, title: name })]))
-      .min(1)
-      .max(50)
-      .readonly()
-      .describe('From the top down, or from left to right. Give IDs of your own to fill them in the same batch'),
-    length: z.number().min(200).max(100_000).optional().describe('How long all lanes are'),
+    x: Schema.Finite,
+    y: Schema.Finite,
+    title: Schema.String.check(isUpTo(200)),
+    direction: Schema.optional(
+      Schema.Literals(['across', 'down']).annotate({
+        description:
+          'across: lanes below one another, for a flow to the right. down: lanes side by side. Without it: across',
+      }),
+    ),
+    lanes: Schema.Array(Schema.Union([name, record({ id: ownId, title: name })]))
+      .check(Schema.isMinLength(1), Schema.isMaxLength(50))
+      .annotate({ readOnly: true })
+      .annotate({
+        description: 'From the top down, or from left to right. Give IDs of your own to fill them in the same batch',
+      }),
+    length: Schema.optional(
+      Schema.Finite.check(Schema.isGreaterThanOrEqualTo(200), Schema.isLessThanOrEqualTo(100_000)).annotate({
+        description: 'How long all lanes are',
+      }),
+    ),
   }),
   example: { x: 0, y: 0, title: 'Orders', lanes: ['Customer', { id: 'b_sales', title: 'Sales' }, 'Warehouse'] },
   resolve: (state, { id, x, y, title, direction: way = 'across', lanes, length }, context) => {
     const fresh = () => freshId(context.ids.next),
       size = { ...laneSizes[way], ...(length && { [way === 'across' ? 'width' : 'height']: length }) },
       common = { ...size, clip: false, locked: false }
-    const board = frame.safeParse({
+    const board = readAs(frame, {
       ...{ ...common, id: id ?? fresh(), parent: null, x, y, label: title },
       style: firstStyle('section', state.theme),
     })
-    if (!board.success) return refuse('invalid', 'Supply finite board positions')
+    if (Result.isFailure(board)) return refuse('invalid', 'Supply finite board positions')
     const columns = lanes.map((one) => {
       const { id, title } = typeof one === 'string' ? { id: undefined, title: one } : one,
         style = usualLook('lane', state.theme)
       return {
-        frame: frame.parse({ ...common, id: id ?? fresh(), parent: null, x: 0, y: 0, label: title, lane: way, style }),
+        frame: mustBe(frame, {
+          ...common,
+          id: id ?? fresh(),
+          parent: null,
+          x: 0,
+          y: 0,
+          label: title,
+          lane: way,
+          style,
+        }),
         cards: [],
       }
     })
-    const all = laid({ board: board.data, way, columns })
+    const all = laid({ board: board.success, way, columns })
     if (new Set(all.map((one) => one.id)).size < all.length || all.some((one) => state.frames.has(one.id)))
       return refuse('invalid', 'Use IDs that are not on the board yet, each of them once')
     return reworking(state, all)

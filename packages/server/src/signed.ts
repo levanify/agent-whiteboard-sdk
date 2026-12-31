@@ -1,33 +1,38 @@
 import {
   type BoardReader,
   type Frame,
+  ifReads,
+  loosely,
   type Member,
   mentionsIn,
+  mustBe,
+  orElse,
   type Refusal,
   type Role,
+  readAs,
   refuse,
   type StoredEdit,
 } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 
-const written = z.looseObject({ by: z.string(), byName: z.string() })
-const part = z.looseObject({ comment: z.string(), part: z.string() })
-const mentioning = z.looseObject({
-  text: z.string(),
-  mentions: z.array(z.object({ id: z.string(), name: z.string() })),
+const written = loosely({ by: Schema.String, byName: Schema.String })
+const part = loosely({ comment: Schema.String, part: Schema.String })
+const mentioning = loosely({
+  text: Schema.String,
+  mentions: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
 })
-const owner = z.string().nullable()
-const note = z.looseObject({
-  kind: z.literal('note'),
-  before: z.looseObject({ owner }),
-  after: z.looseObject({ owner }),
+const owner = Schema.NullOr(Schema.String)
+const note = loosely({
+  kind: Schema.Literal('note'),
+  before: loosely({ owner }),
+  after: loosely({ owner }),
 })
-const reaction = z.looseObject({ emoji: z.string(), by: z.string(), byName: z.string() })
-const signature = z.union([
-  z.looseObject({ id: z.string(), noteOwner: z.string() }),
-  z.looseObject({ id: z.string(), reactions: z.array(z.unknown()) }),
+const reaction = loosely({ emoji: Schema.String, by: Schema.String, byName: Schema.String })
+const signature = Schema.Union([
+  loosely({ id: Schema.String, noteOwner: Schema.String }),
+  loosely({ id: Schema.String, reactions: Schema.Array(Schema.Unknown) }),
 ])
-const reacted = z.looseObject({ by: z.string(), byName: z.string(), on: z.boolean() })
+const reacted = loosely({ by: Schema.String, byName: Schema.String, on: Schema.Boolean })
 interface Me {
   readonly id: string
   readonly name: string
@@ -40,7 +45,7 @@ function framesNaming(recorded: unknown): readonly Record<string, unknown>[] {
     rest = [recorded]
   for (let one = rest.pop(); one !== undefined; one = rest.pop()) {
     if (typeof one !== 'object' || one === null) continue
-    if (signature.safeParse(one).success) found.push(one as Record<string, unknown>)
+    if (Result.isSuccess(readAs(signature, one))) found.push(one as Record<string, unknown>)
     for (const [name, value] of Object.entries(one)) if (name !== 'gone' && value !== undefined) rest.push(value)
   }
   return found
@@ -50,15 +55,11 @@ function namesAnother(board: BoardReader, frame: Record<string, unknown>, me: Me
   const { id, noteOwner = me.id, reactions = [] } = frame,
     now = board.frames.get(id as Frame['id'])
   if (noteOwner !== me.id && noteOwner !== now?.noteOwner) return true
-  return z
-    .array(reaction)
-    .catch([])
-    .parse(reactions)
-    .some(
-      ({ emoji, by, byName }) =>
-        (by !== me.id || byName !== me.name) &&
-        now?.reactions?.some((one) => one.emoji === emoji && one.by === by && one.byName === byName) !== true,
-    )
+  return mustBe(orElse(Schema.Array(reaction), []), reactions).some(
+    ({ emoji, by, byName }) =>
+      (by !== me.id || byName !== me.name) &&
+      now?.reactions?.some((one) => one.emoji === emoji && one.by === by && one.byName === byName) !== true,
+  )
 }
 
 /** A browser works its edits out by itself, so the names it puts in them have to be checked. */
@@ -71,28 +72,28 @@ export function signedByAnother(
 ): Refusal | undefined {
   for (const { edit, recorded } of edits) {
     if (edit === 'addComment' || edit === 'replyToComment') {
-      const { success, data } = written.safeParse(recorded)
-      if (!success || data.by !== me.id || data.byName !== me.name) return others()
+      const data = ifReads(written, recorded)
+      if (data === undefined || data.by !== me.id || data.byName !== me.name) return others()
     }
     if (edit === 'reactToFrame' || edit === 'reactToComment') {
-      const { success, data } = reacted.safeParse(recorded)
+      const data = ifReads(reacted, recorded)
       // Somebody with a new name still takes back what the old one put there.
-      if (!success || data.by !== me.id || (data.on && data.byName !== me.name)) return others()
+      if (data === undefined || data.by !== me.id || (data.on && data.byName !== me.name)) return others()
     }
     if (edit === 'editComment' || (edit === 'deleteComment' && role !== 'owner')) {
-      const { success, data } = part.safeParse(recorded)
-      const comment = success ? board.margin.comments.find((one) => one.id === data.comment) : undefined
+      const data = ifReads(part, recorded)
+      const comment = data ? board.margin.comments.find((one) => one.id === data.comment) : undefined
       const words = [comment, ...(comment?.replies ?? [])].find((one) => one?.id === data?.part)
       if (words !== undefined && words.by !== me.id)
         return refuse('not_allowed', `${words.byName} wrote this comment. Only they can change it`)
     }
-    const named = mentioning.safeParse(recorded).data
+    const named = ifReads(mentioning, recorded)
     if (named !== undefined) {
       const there = mentionsIn(named.text, members).flatMap(({ people }) => people)
       if (!named.mentions.every(({ id, name }) => there.some((one) => one.id === id && one.name === name)))
         return refuse('not_allowed', 'Only people who can open this board can be mentioned')
     }
-    const claim = note.safeParse(recorded).data
+    const claim = ifReads(note, recorded)
     if (claim !== undefined && claim.before.owner !== claim.after.owner) {
       const mine = claim.after.owner === me.id || (claim.after.owner === null && claim.before.owner === me.id)
       if (!mine) return others()

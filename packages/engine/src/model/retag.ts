@@ -1,6 +1,7 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { listOf, type NonEmpty, record } from '../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { mustBe } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { roomForTags } from '../layout/card.ts'
 import { ancestry, Board, type BoardReader, type Frame, type FrameId, frame, heldBy } from './frame.ts'
@@ -11,14 +12,14 @@ import { colour } from './style.ts'
 import { mostTags, type Tag, tagName } from './tag.ts'
 
 /** The colour that a tag has on a frame before and after. Null is for a tag that is not on it. */
-const step = record({ id: objectId, name: tagName, before: colour.nullable(), after: colour.nullable() })
+const step = record({ id: objectId, name: tagName, before: Schema.NullOr(colour), after: Schema.NullOr(colour) })
 export const retag = record({
-  kind: z.literal('tags'),
-  steps: z.array(step).min(1).max(20_000).readonly(),
+  kind: Schema.Literal('tags'),
+  steps: Schema.Array(step).check(Schema.isMinLength(1), Schema.isMaxLength(20_000)).annotate({ readOnly: true }),
   /** On the way back: how the cards were before they made room, for a kanban that nobody changed since. */
-  room: record({ rows: listOf(row), moved: listOf(update) }).optional(),
+  room: Schema.optional(record({ rows: listOf(row), moved: listOf(update) })),
 })
-type Retag = z.output<typeof retag>
+type Retag = typeof retag.Type
 
 const isAsLeft = (state: BoardReader, { rows, moved }: NonNullable<Retag['room']>): boolean =>
   moved.every((one) => isAt(state.frames.get(one.id), one)) &&
@@ -50,13 +51,13 @@ function retagged(state: BoardReader, { steps, room }: Retag): ReadonlyMap<Frame
     const { tags = [], ...rest } = item,
       others: readonly Tag[] = tags.filter((tag) => tag.name !== name),
       next = colour === null ? others : [...others, { name, colour }]
-    after.set(id, frame.parse(next.length === 0 ? rest : { ...rest, tags: next }))
+    after.set(id, mustBe(frame, next.length === 0 ? rest : { ...rest, tags: next }))
   }
   const grown = [...after.values()].filter((item) => {
     const before = state.frames.get(item.id),
       height = before === undefined ? 0 : item.height + roomForTags(item) - roomForTags(before)
     if (height === item.height || height <= 0) return false
-    after.set(item.id, frame.parse({ ...item, height }))
+    after.set(item.id, mustBe(frame, { ...item, height }))
     return true
   })
   const seated = grown.filter(({ id }) => kanbanOf(state, id) !== undefined)
@@ -110,18 +111,18 @@ export function retagTouches(state: BoardReader, edit: Retag): NonEmpty<Touch> {
   return [first, ...rest]
 }
 export function applyRetag(state: Board, edit: Retag): Retag {
-  const moved: z.output<typeof update>[] = []
+  const moved: (typeof update.Type)[] = []
   for (const item of retagged(state, edit).values()) {
     const now = state.frames.get(item.id),
       made = now && differing(now, item)
-    if (made !== undefined) moved.push(update.parse({ id: item.id, before: made.after, after: made.before }))
+    if (made !== undefined) moved.push(mustBe(update, { id: item.id, before: made.after, after: made.before }))
     state.put(item)
   }
   const back = edit.steps.map(({ before, after, ...step }) => ({ ...step, before: after, after: before }))
   // Tags that took no room only come off again.
   return moved.every(({ before }) => Object.keys(before).join() === 'tags')
     ? { kind: 'tags', steps: back }
-    : retag.parse({
+    : mustBe(retag, {
         kind: 'tags',
         steps: back,
         room: {

@@ -1,5 +1,7 @@
+import { Result } from 'effect'
 import { pictureSize } from '../drawing/pictures/picture-size.ts'
 import { freshIds } from '../edits/frames/insert-frames.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { frame } from '../model/frame.ts'
 import { pictureHeight } from '../model/media.ts'
@@ -35,7 +37,7 @@ export function pagesOf(pages: readonly PageShown[], next: () => string): Import
       tallest = 0
     }
     const height = pictureHeight(size, width),
-      made = frame.safeParse({
+      made = readAs(frame, {
         ...{ id: `b_${index + 1}`, parent: null, x, y, width, height, clip: true, locked: false },
         label: label.slice(0, 200).toWellFormed(),
         artwork: {
@@ -43,8 +45,8 @@ export function pagesOf(pages: readonly PageShown[], next: () => string): Import
           ...(alt === '' ? {} : { alt }),
         },
       })
-    if (!made.success) return refuse('invalid', 'A page is not a picture that a board can show')
-    frames.push(made.data)
+    if (Result.isFailure(made)) return refuse('invalid', 'A page is not a picture that a board can show')
+    frames.push(made.success)
     x += width + gap
     tallest = Math.max(tallest, height)
   }

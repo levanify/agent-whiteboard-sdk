@@ -1,7 +1,11 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit, defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { listOf, type NonEmpty, record } from '../../kernel/define/ids.ts'
+import { oneBy } from '../../kernel/define/one-by.ts'
 import type { Touch } from '../../kernel/define/place.ts'
+import { ifReads, mustBe, readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { cardHeight } from '../../layout/card.ts'
 import { redescribe } from '../../model/about.ts'
@@ -28,7 +32,7 @@ import { joinedRuns, runsBetween, type WrittenRun, wordsOf } from '../../model/r
 import { cardWords, chartTitles, find, patternOf } from '../../read/find.ts'
 import { edgesChange, patches, revising } from '../undo/restore-connectors.ts'
 
-const rewording = z.discriminatedUnion('kind', [
+const rewording = oneBy('kind', [
   rename,
   rewrite,
   replaceTable,
@@ -40,19 +44,18 @@ const rewording = z.discriminatedUnion('kind', [
   replaceChart,
   redescribe,
 ])
-type Rewording = z.output<typeof rewording>
+type Rewording = typeof rewording.Type
 const most = 4_000
 const rewordings = record({
-  frames: listOf(rewording).refine((list) => list.length <= most),
+  frames: listOf(rewording).check(Schema.makeFilter((list) => list.length <= most)),
   /** The labels of lines, if there are any. */
-  edges: patches
-    .unwrap()
-    .shape.changes.refine((list) => list.length > 0 && list.length <= most)
-    .optional(),
+  edges: Schema.optional(
+    patches.fields.changes.check(Schema.makeFilter((list) => list.length > 0 && list.length <= most)),
+  ),
   /** What cards say below their title, and the room that they take, also in their kanban. */
-  cards: rework.optional(),
+  cards: Schema.optional(rework),
 })
-type Rewordings = z.output<typeof rewordings>
+type Rewordings = typeof rewordings.Type
 /** Each new word looks like the start of the one it stands for. */
 function reworded(runs: readonly WrittenRun[], pattern: RegExp, by: string): readonly WrittenRun[] {
   const text = wordsOf(runs),
@@ -107,8 +110,8 @@ const change = Object.freeze({
   apply: (state: Board, { frames, edges, cards }: Rewordings) => {
     if (edges !== undefined) edgesChange.apply(state, { changes: edges })
     return undoWith(restoreText, {
-      ...(cards && { cards: rework.parse(applyFrame(state, cards)) }),
-      frames: frames.map((one) => rewording.parse(applyFrame(state, one))),
+      ...(cards && { cards: mustBe(rework, applyFrame(state, cards)) }),
+      frames: frames.map((one) => mustBe(rewording, applyFrame(state, one))),
       ...(edges && { edges: edges.map(({ id, before, after }) => ({ id, before: after, after: before })) }),
     })
   },
@@ -123,23 +126,21 @@ export const replaceText = defineEdit<BoardReader, Board>()({
   name: 'replaceText',
   role: 'editor',
   says: 'Find words everywhere on the board, or in some frames, and write other words in their place: labels of frames and connectors, table texts, chart titles, tasks, cards, mind map branches, code, links and descriptions. Comments, tags, numbers, what is locked and a link that would no longer be an address stay as they are',
-  input: z.strictObject({
-    find: z.string().min(1).max(500),
-    by: z.string().max(2_000),
-    matchCase: z.boolean().optional(),
-    ids: z
-      .array(z.string())
-      .min(1)
-      .max(1_000)
-      .optional()
-      .describe('Only in these frames and connectors. Left out, everywhere'),
-    at: z
-      .string()
-      .max(300)
-      .optional()
-      .describe(
-        'Only in this one text: the ID of a frame or connector for its label, or that and the ID of a part of it, as in "b_1/r_1/c_1" for a cell, "b_1/c_1" for a heading and "b_1/title" for the title of a chart',
-      ),
+  input: exactly({
+    find: Schema.String.check(Schema.isMinCodePoints(1), isUpTo(500)),
+    by: Schema.String.check(isUpTo(2_000)),
+    matchCase: Schema.optional(Schema.Boolean),
+    ids: Schema.optional(
+      Schema.Array(Schema.String)
+        .check(Schema.isMinLength(1), Schema.isMaxLength(1_000))
+        .annotate({ description: 'Only in these frames and connectors. Left out, everywhere' }),
+    ),
+    at: Schema.optional(
+      Schema.String.check(isUpTo(300)).annotate({
+        description:
+          'Only in this one text: the ID of a frame or connector for its label, or that and the ID of a part of it, as in "b_1/r_1/c_1" for a cell, "b_1/c_1" for a heading and "b_1/title" for the title of a chart',
+      }),
+    ),
   }),
   example: { find: 'Q3', by: 'Q4' },
   resolve: (state, { find: text, by, matchCase, ids, at }) => {
@@ -165,7 +166,7 @@ export const replaceText = defineEdit<BoardReader, Board>()({
       const { label, matrix, calendar, branches, link, artwork, chart, alt } = item,
         face = pictureFaceOf(item),
         // Other words can make an address that nobody could open.
-        linked = link && (webLink.safeParse(written(`${id}/link`, link)).data ?? link),
+        linked = link && (ifReads(webLink, written(`${id}/link`, link)) ?? link),
         address = artwork?.kind === 'link' ? artwork.address : undefined,
         addressed =
           address !== undefined && keys.has(`${id}/address`)
@@ -184,16 +185,16 @@ export const replaceText = defineEdit<BoardReader, Board>()({
         return now
       }
       if (item.card !== undefined) {
-        const next = frame.safeParse({
+        const next = readAs(frame, {
           ...item,
           runs: undefined,
           label: written(id, label),
           card: kept(item.card, cardWords),
         })
-        if (!next.success || next.data.card === undefined)
+        if (Result.isFailure(next) || next.success.card === undefined)
           return refuse('invalid', `The words would be too long for ${id}`)
-        const { card } = next.data
-        cards.push(frame.parse({ ...item, card, height: cardHeight(item, { ...next.data, card }) }))
+        const { card } = next.success
+        cards.push(mustBe(frame, { ...item, card, height: cardHeight(item, { ...next.success, card }) }))
       }
       const parts = [
         relabel(item, written(id, label), item.runs && keys.has(id) ? reworded(item.runs, pattern, by) : item.runs),
@@ -238,13 +239,13 @@ export const replaceText = defineEdit<BoardReader, Board>()({
       ]
       for (const part of parts) {
         if (JSON.stringify(part.before) === JSON.stringify(part.after)) continue
-        const next = rewording.safeParse({ ...part, id })
-        if (!next.success) return refuse('invalid', `The words would be too long for ${id}`)
-        frames.push(next.data)
+        const next = readAs(rewording, { ...part, id })
+        if (Result.isFailure(next)) return refuse('invalid', `The words would be too long for ${id}`)
+        frames.push(next.success)
       }
     }
     const lines = [...state.edges.values()].filter(({ id }) => places.has(id)),
-      edges: z.output<typeof patches>['changes'][number][] = []
+      edges: (typeof patches.Type)['changes'][number][] = []
     for (const { id, label, moreLabels = [] } of lines) {
       const keys = places.get(id),
         others = moreLabels.flatMap(({ id: which, at, text }) => {

@@ -1,16 +1,16 @@
 import { createHash } from 'node:crypto'
 import type { Sql } from '@agent-kit/database'
-import { Change } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { Change, mustBe } from '@agent-whiteboard/engine'
+import { Schema, Struct } from 'effect'
 
-const recorded = Change.unwrap().shape.recorded.unwrap()
+const recorded = Change.fields.recorded
 /** What plays a change again, and what takes it back. */
-const forward = recorded.pick({ edits: true, results: true }),
-  backward = recorded.pick({ undo: true, resultsBefore: true })
+const forward = Schema.Struct(Struct.pick(recorded.fields, ['edits', 'results'])),
+  backward = Schema.Struct(Struct.pick(recorded.fields, ['undo', 'resultsBefore']))
 /** A change with the places it touched, but without what it did there, which can be large pictures. */
-const past = Change.unwrap().extend({ recorded: recorded.pick({ touched: true }) })
-export type Past = z.output<typeof past>
-const said = Change.unwrap().omit({ recorded: true, changeId: true, session: true })
+const past = Schema.Struct({ ...Change.fields, recorded: Schema.Struct(Struct.pick(recorded.fields, ['touched'])) })
+export type Past = typeof past.Type
+const said = Schema.Struct(Struct.omit(Change.fields, ['recorded', 'changeId', 'session']))
 /** Without what was done and then undone again: the board is as if that had never been. */
 export function lasting(changes: readonly Past[]): readonly Past[] {
   const gone = new Set<string>(),
@@ -57,7 +57,10 @@ interface Whole {
 }
 function changeIn(row: Whole): Change {
   const { recorded, ...about } = JSON.parse(row.about)
-  return Change.parse({ ...about, recorded: { ...recorded, ...JSON.parse(row.forward), ...JSON.parse(row.backward) } })
+  return mustBe(Change, {
+    ...about,
+    recorded: { ...recorded, ...JSON.parse(row.forward), ...JSON.parse(row.backward) },
+  })
 }
 
 export async function changeAfter(sql: Sql, board: string, revision: number): Promise<Change | undefined> {
@@ -72,6 +75,7 @@ export async function changeWith(sql: Sql, board: string, id: string): Promise<C
   return row && changeIn(row)
 }
 /** The change that a person made with this ID of theirs, with the agent that asked for it and what it asked for. */
+const asking = Schema.Struct({ asked: Schema.optional(Schema.String) })
 export async function changeSentAs(sql: Sql, board: string, person: string, changeId: string) {
   const row = await sql.one<Whole & { connection: string | null }>(
     `SELECT ${whole}, o.connection FROM changes c
@@ -80,7 +84,7 @@ export async function changeSentAs(sql: Sql, board: string, person: string, chan
     [board, person, changeId],
   )
   if (row === undefined) return undefined
-  const { asked } = z.object({ asked: z.string().optional() }).parse(JSON.parse(row.about))
+  const { asked } = mustBe(asking, JSON.parse(row.about))
   return { change: changeIn(row), agent: row.connection, asked }
 }
 export async function changesSince(sql: Sql, board: string, revision: number): Promise<readonly Past[]> {
@@ -88,7 +92,7 @@ export async function changesSince(sql: Sql, board: string, revision: number): P
     'SELECT about FROM changes WHERE board = $1 AND revision > $2 ORDER BY revision',
     [board, revision],
   )
-  return rows.map(({ about }) => past.parse(JSON.parse(about)))
+  return rows.map(({ about }) => mustBe(past, JSON.parse(about)))
 }
 
 export interface HistoryPart {
@@ -109,7 +113,7 @@ export async function historyOf(
      ORDER BY revision DESC LIMIT $5`,
     [board, before, author?.by ?? null, author?.byName ?? null, limit],
   )
-  return rows.map(({ about }) => said.parse(JSON.parse(about)))
+  return rows.map(({ about }) => mustBe(said, JSON.parse(about)))
 }
 
 /** So many changes are read at once, and fewer if they are large. One can have 40 MB of pictures. */
@@ -136,7 +140,7 @@ export async function* stepsBetween(sql: Sql, board: string, from: number, to: n
     for (const { revision, step } of rows) {
       at = isForward ? revision : revision - 1
       const read: unknown = JSON.parse(step)
-      yield isForward ? { at, forward: forward.parse(read) } : { at, backward: backward.parse(read) }
+      yield isForward ? { at, forward: mustBe(forward, read) } : { at, backward: mustBe(backward, read) }
     }
   }
 }

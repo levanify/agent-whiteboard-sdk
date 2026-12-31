@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { written } from '../../model/formula/formulas.ts'
@@ -14,9 +14,9 @@ export const setBoardCell = defineEdit<BoardReader, Board>()({
   says: 'Write text, a number or a formula in one cell of a table. null empties it. A formula names cells by letter and number: A1 is the first column and the first row below the column names. It has + - * / ^ & % and comparisons, and SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, IF, AND, OR and CONCAT',
   stored: replaceTable,
   input: record({
-    id: z.string().describe('The frame that holds the table'),
-    row: z.string().describe('The ID of the row, r_..., as read_board gives it'),
-    column: z.string().describe('The ID of the column, c_...'),
+    id: Schema.String.annotate({ description: 'The frame that holds the table' }),
+    row: Schema.String.annotate({ description: 'The ID of the row, r_..., as read_board gives it' }),
+    column: Schema.String.annotate({ description: 'The ID of the column, c_...' }),
     value: inputValue,
   }),
   example: { id: 'b_1', row: 'r_1', column: 'c_1', value: 'West' },

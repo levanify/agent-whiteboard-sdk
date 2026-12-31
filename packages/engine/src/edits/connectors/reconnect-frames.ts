@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { olderShape } from '../../kernel/define/older-shape.ts'
@@ -12,7 +12,7 @@ export const reconnectFrames = defineEdit<BoardReader, Board>()({
   version: 2,
   role: 'editor',
   says: 'Move one or both ends of a connector to another frame, another side or a point on the board. An end you leave out stays',
-  input: record({ id: z.string(), from: endInput.optional(), to: endInput.optional() }),
+  input: record({ id: Schema.String, from: Schema.optional(endInput), to: Schema.optional(endInput) }),
   stored: patches,
   older: [
     olderShape({

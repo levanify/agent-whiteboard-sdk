@@ -14,6 +14,7 @@ import {
   themes,
   vector,
 } from '../../index.ts'
+import { mustBe } from '../../kernel/define/read-as.ts'
 import { contentMarks } from '../../layout/content.ts'
 import { paletteOf } from '../../layout/palette.ts'
 import { contrastOf } from '../../model/contrast.ts'
@@ -147,7 +148,7 @@ test('the words in a table have the colour of its text, and are turned round on 
 test('in every theme all that is inside can be read, and neighbours in a chart can be told apart', () => {
   for (const theme of themeNames) {
     const { text, paper } = themes[theme],
-      look = paletteOf(style.parse(firstStyle('rect', themes[theme])))
+      look = paletteOf(mustBe(style, firstStyle('rect', themes[theme])))
     for (const fill of [look.heading, look.bar.fill, look.branch.fill, paper])
       expect(contrastOf(text, fill), `${theme} ${fill}`).toBeGreaterThanOrEqual(4.5)
     expect(contrastOf(look.soft, paper), theme).toBeGreaterThanOrEqual(4.5)

@@ -1,5 +1,7 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
+import { mustBe, readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { lock } from '../../model/frame-change.ts'
@@ -12,13 +14,13 @@ export const lockFrame = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Lock a frame, so that nobody can move or change it or what is in it, or unlock it',
   stored: lock,
-  input: z.strictObject({ id: z.string(), locked: z.boolean() }),
+  input: exactly({ id: Schema.String, locked: Schema.Boolean }),
   example: { id: 'b_1', locked: true },
   resolve: (state, input) => {
-    const id = objectId.safeParse(input.id)
-    if (!id.success) return refuse('invalid', 'Supply a frame ID')
-    const item = state.frames.get(id.data)
+    const id = readAs(objectId, input.id)
+    if (Result.isFailure(id)) return refuse('invalid', 'Supply a frame ID')
+    const item = state.frames.get(id.success)
     if (item === undefined) return refuse('deleted', 'Choose an existing frame')
-    return lock.parse({ kind: 'locked', id: item.id, before: item.locked, after: input.locked })
+    return mustBe(lock, { kind: 'locked', id: item.id, before: item.locked, after: input.locked })
   },
 })

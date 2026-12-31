@@ -42,8 +42,16 @@ export { LocalCopy, type Lost, type Waiting } from './kernel/changes/local-copy.
 export type { EditCommand } from './kernel/changes/local-session.ts'
 export { type Attempt, type Guard, OpenArtifact } from './kernel/changes/open-artifact.ts'
 export type { Context, RawEdit } from './kernel/define/edit.ts'
+export { among, exactly, loosely, named } from './kernel/define/exactly.ts'
+export { isBase64, isUpTo } from './kernel/define/formats.ts'
+export { problemsInFull, problemsOf } from './kernel/define/input-problem.ts'
+export { jsonSchema } from './kernel/define/json-schema.ts'
+export { oneBy } from './kernel/define/one-by.ts'
+export { ifReads, mustBe, NotReadable, readAs, Unread } from './kernel/define/read-as.ts'
 export { isRefusal, type Refusal, refuse } from './kernel/define/refusal.ts'
+export { byDefault, madeFirst, orElse, trimmed, turnedInto } from './kernel/define/rewriting.ts'
 export { atLeast, type Role, roles } from './kernel/define/role.ts'
+export { fieldNames } from './kernel/define/schema-parts.ts'
 export type { FileHost, FileView } from './kernel/messages/file-host.ts'
 export { Change, LiveEvent, SentChange, SentUndo } from './kernel/messages/live.ts'
 export {
@@ -113,7 +121,6 @@ export {
 } from './layout/presentation.ts'
 export { preview } from './layout/preview.ts'
 export {
-  connectorAt,
   counts,
   lookOf,
   loosened,
@@ -164,6 +171,7 @@ export type { Board } from './model/frame.ts'
 export {
   ancestry,
   type BoardReader,
+  connectorAt,
   type Frame,
   type FramePreview,
   frameInWorld,

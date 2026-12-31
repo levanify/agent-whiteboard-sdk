@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -15,12 +15,17 @@ export const insertBoardColumn = defineEdit<BoardReader, Board>()({
   says: 'Add a column to a table before another column, or at the end',
   stored: replaceTable,
   input: record({
-    id: z.string(),
-    column: z.string().optional().describe('Your own ID for it, c_...'),
-    label: z.string(),
-    before: z.string().nullable().optional(),
-    width: z.number().optional(),
-    cells: z.array(inputValue).max(mostRows).readonly().optional().describe('From top to bottom. The rest stays empty'),
+    id: Schema.String,
+    column: Schema.optional(Schema.String.annotate({ description: 'Your own ID for it, c_...' })),
+    label: Schema.String,
+    before: Schema.optional(Schema.NullOr(Schema.String)),
+    width: Schema.optional(Schema.Finite),
+    cells: Schema.optional(
+      Schema.Array(inputValue)
+        .check(Schema.isMaxLength(mostRows))
+        .annotate({ readOnly: true })
+        .annotate({ description: 'From top to bottom. The rest stays empty' }),
+    ),
   }),
   example: { id: 'b_1', label: 'Remark', before: null },
   resolve: (state, { id, column, label, before = null, width = 120, cells = [] }) =>

@@ -1,4 +1,6 @@
+import { Result } from 'effect'
 import { isTurned } from '../drawing/pictures/is-turned.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { Board, type BoardReader, type Frame } from '../model/frame.ts'
 import { type Picture, pictureSource, shownPart } from '../model/media.ts'
 import { base64, fromBase64 } from '../xml/base64.ts'
@@ -57,13 +59,13 @@ async function cut({ crop, data, ...picture }: Picture): Promise<Picture | undef
   const pixels = await pixelsOf(picture.type, bytes, part)
   if (pixels === undefined) return undefined
   const isPhoto = picture.type === 'image/jpeg',
-    made = pictureSource.safeParse({
+    made = readAs(pictureSource, {
       type: isPhoto ? 'image/jpeg' : 'image/png',
       across: part.width,
       down: part.height,
       data: base64(isPhoto ? jpegOf(pixels) : await pngOf(pixels)),
     })
-  return made.success ? { ...picture, ...made.data } : undefined
+  return Result.isSuccess(made) ? { ...picture, ...made.success } : undefined
 }
 async function pixelsOf(type: Picture['type'], bytes: Uint8Array, part: Area): Promise<Pixels | undefined> {
   if (type === 'image/jpeg') return isTurned(bytes) ? undefined : jpegPixels(bytes, part)

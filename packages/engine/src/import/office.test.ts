@@ -20,6 +20,7 @@ import { fromBase64 } from '../xml/base64.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 import { box, packed, paragraph, presentation, wordDocument, words, workbook, xy } from './office/made-files.ts'
 import { Zip } from './office/unzip.ts'
+import { readOffice as readOfficeUntil } from './office.ts'
 
 let fonts: FontBook
 beforeAll(async () => {
@@ -386,6 +387,20 @@ test('files that are broken, locked, old or made to do harm get a clear answer',
   expect(why(await read(open))).toBe('There is nothing in these cells')
 })
 
+test('reading stops after 15 seconds, wherever it is, and says so', async () => {
+  const file = await presentation([{ shapes: box(2, 'A', 0, 0, 90, 60) }, { shapes: box(2, 'B', 0, 0, 90, 60) }])
+  const readFor = async (seconds: number, looks: number) => {
+    let count = 0
+    return readOfficeUntil(
+      file,
+      {},
+      { fonts, next, picture: async (picture) => picture, now: () => (++count > looks ? seconds * 1_000 : 0) },
+    )
+  }
+  expect(await readFor(15, 1)).toMatchObject({ kind: 'pptx' })
+  const said = await Promise.all(Array.from({ length: 12 }, (_, looks) => readFor(16, looks + 1)))
+  for (const one of said) expect(why(one)).toBe('This file takes longer than 15 seconds to read. Choose less of it')
+})
 test('a part cannot be reached outside of the file, and one that points to itself does not go on for ever', async () => {
   const outside = await packed('word', 'word/document.xml', { 'word/document.xml': '<w:document/>' }, [
     ['word/document.xml', 'sty', 'styles', '../../../../etc/passwd'],

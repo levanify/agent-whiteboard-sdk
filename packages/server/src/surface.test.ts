@@ -1,8 +1,9 @@
 import { afterAll, expect, test, vi } from 'vitest'
 import { crew } from './crew.ts'
+import { addressesOf } from './edge/addresses.testing.ts'
+import { version } from './edge/version.ts'
 import { opened } from './opened.testing.ts'
 import { inOrder } from './schema-record.testing.ts'
-import { version } from './version.ts'
 
 /**
  * What programs and agents see of a server, written out in ../fixtures/surface: all tools, the description of the HTTP
@@ -56,9 +57,9 @@ test('the description of the HTTP API is as it was', async () => {
 })
 
 /** The only place here that knows how routes are written. */
-const routes = [
-  ...new Set(app.routes.filter(({ method }) => method !== 'ALL').map(({ method, path }) => `${method} ${path}`)),
-].toSorted()
+const routes = addressesOf(origin)
+  .filter((route) => !route.startsWith('ALL '))
+  .toSorted()
 const paths = [...new Set(routes.map((route) => route.slice(route.indexOf(' ') + 1)))],
   elsewhere = [
     '/',

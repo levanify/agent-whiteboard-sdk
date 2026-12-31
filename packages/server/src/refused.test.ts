@@ -1,7 +1,7 @@
 import { AccessError } from '@agent-access/client'
 import { boardFileLimit } from '@agent-whiteboard/engine'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
-import { actions } from './actions.ts'
+import { actions } from './actions/index.ts'
 import { crew, said } from './crew.ts'
 import { opened } from './opened.testing.ts'
 
@@ -271,7 +271,7 @@ test('a program is told what is wrong with its key, its body and its fields, in 
   ])
   expect(Object.keys(await table(posts, withKey(key, '{ not JSON')))).toEqual(['400 invalid: Send JSON'])
   const forReading = new Set(
-    actions.flatMap(({ method, reads, path }) => (reads && method === 'POST' ? [`POST /v1${path}`] : [])),
+    actions.flatMap(({ method, scope, path }) => (scope === 'read' && method === 'POST' ? [`POST /v1${path}`] : [])),
   )
   for (const [answer, routes] of Object.entries(await table(posts, withKey(readKey, '{"none":1}'))))
     for (const route of routes) {

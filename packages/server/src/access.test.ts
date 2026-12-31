@@ -1,10 +1,11 @@
 import type { Database } from '@agent-kit/database'
-import { atLeast, board as boardType, type Role, refuse, roles } from '@agent-whiteboard/engine'
+import { atLeast, board as boardType, type Role, roles } from '@agent-whiteboard/engine'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
-import { type ActionName, actions } from './actions.ts'
+import { type ActionName, actions } from './actions/index.ts'
 import { crew, said } from './crew.ts'
+import { refusals } from './data/refusals.ts'
+import { addressesOf } from './edge/addresses.testing.ts'
 import { opened } from './opened.testing.ts'
-import { statusOf } from './refusals.ts'
 import type { Place } from './store.ts'
 
 /** The database behind the server, to look at all that is in it. */
@@ -22,6 +23,11 @@ const origin = 'http://localhost:4400',
   staff = crew(origin),
   { app, close } = await opened({ origin, people: staff.people })
 afterAll(close)
+
+/** MCP says a refusal in words. This is the status that the HTTP API has for it. */
+const statuses: ReadonlyMap<string, number> = new Map(
+  refusals.map((One) => new One({ message: '' })).map(({ code, status }) => [code, status]),
+)
 
 type Needs = 'nobody' | 'person' | 'keeper' | Role
 interface Where {
@@ -197,7 +203,7 @@ async function askThroughMcp(name: string, key: string, given: object): Promise<
     [, refused, message] = /^Refused \((\w+)\): (.*)$/s.exec(result.content.at(-1).text) ?? []
   return refused === undefined
     ? Response.json(result, { status: result.isError === true ? 400 : 200 })
-    : Response.json({ refused, message }, { status: statusOf(refuse(refused, message ?? '')) })
+    : Response.json({ refused, message }, { status: statuses.get(refused) ?? 400 })
 }
 const owner = (): Person => {
   const person = people.get('owner')
@@ -267,9 +273,7 @@ async function windowOf(who: Person | undefined, board: string) {
   return { connection, leave }
 }
 
-const served = [...new Set(app.routes.map(({ method, path }) => `${method} ${path}`))].filter(
-  (route) => !route.startsWith('ALL '),
-)
+const served = addressesOf(origin).filter((route) => !route.startsWith('ALL '))
 test('every route, every action and every edit has a rule about who may use it', () => {
   const agents = actions.map(({ method, path }) => `${method} /v1${path}`)
   expect(served.filter((route) => !agents.includes(route)).toSorted()).toEqual(Object.keys(routes).toSorted())
@@ -344,12 +348,12 @@ test('an organization cannot see or change anything of another, whatever it asks
         await ask(filled(at, { ...where, board: one }), method, zoe, body?.({ ...where, connection })),
       ])
   }
-  for (const { name, method, path: at, isTool } of actions) {
+  for (const { name, method, path: at, tool } of actions) {
     const [, body] = tools[name],
       inPath = { board, template: where.template, note: 'b_none', object: 'b_1', change: where.change },
       named = Object.fromEntries(Object.entries(inPath).filter(([field]) => at.includes(`:${field}`)))
     answers.push([name, await askWithKey(filled(at, where), method, zoe.key, body?.(where))])
-    if (isTool !== false) answers.push([name, await askThroughMcp(name, zoe.key, { ...named, ...body?.(where) })])
+    if (tool !== false) answers.push([name, await askThroughMcp(name, zoe.key, { ...named, ...body?.(where) })])
   }
   // On a board of her own she can use nothing of theirs either, and she can make none for them.
   const { template, folder } = where,
@@ -413,8 +417,8 @@ test.each(['HTTP', 'MCP'])(
     timeout: 60_000,
   },
   async (way) => {
-    for (const { name, method, path, reads, isTool } of actions) {
-      if (way === 'MCP' && isTool === false) continue
+    for (const { name, method, path, scope, tool } of actions) {
+      if (way === 'MCP' && tool === false) continue
       const [needs, body] = tools[name]
       const where = await place(),
         inPath = Object.fromEntries(
@@ -430,7 +434,7 @@ test.each(['HTTP', 'MCP'])(
       for (const role of everybody) {
         key = people.get(role)?.readKey ?? ''
         expect(await isRefused(await asked()), `${name} as ${role} with a key for reading`).toBe(
-          !reads || !may(role, needs),
+          scope === 'write' || !may(role, needs),
         )
         key = people.get(role)?.key ?? ''
         const reply = await asked()

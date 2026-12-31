@@ -132,12 +132,23 @@ import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
 
 const origin = 'http://localhost:4400'
 const people = readPeople(process.env, peopleOf(origin))
-const { app, close } = createWhiteboard({ database: 'whiteboard.db', origin, people })
+const { app, close } = await createWhiteboard({ database: 'whiteboard', origin, people })
 serve({ fetch: app.fetch, port: 4400 })
 ```
 
 `app` is a [Hono](https://hono.dev) app with `/api`, `/v1`, `/mcp`, `/access`, `/fonts` and `/healthz`. It has
-no pages: [`app`](../app) adds them. Wait for `close()` before the process ends.
+no pages: [`app`](../app) adds them. Wait for `close()` before the process ends: it saves what is still on its way.
+
+`database` is a Postgres server (`postgres://…`), a folder for the database that is built in, or `memory:`. The SQLite
+file of version 0.7 or earlier works too, and moves by itself. Other settings:
+
+| | |
+| --- | --- |
+| `pool` | The most connections to the server at once. 5 if not set |
+| `sqliteFile` | The SQLite file of version 0.7 or earlier, to fill a new database on a server from |
+| `bucket` | Where the contents of boards are kept: `bucketFrom(process.env)` of `@agent-kit/database`. Without one, in the database |
+
+One process at a time does all the work on a database.
 
 ## Other languages
 

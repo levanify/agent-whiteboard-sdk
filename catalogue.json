@@ -1304,6 +1304,8 @@
       "app/src/page/offline.test.ts: when the browser refuses storage, changes last as long as the page and the person is asked before it closes"
     ],
     "server createWhiteboard": [
+      "packages/server/src/saving.test.ts: changes sent at the same moment are saved one after the other, and memory and database say the same",
+      "packages/server/src/architecture.test.ts: a file of every earlier step moves to Postgres with all it holds, and stays as it was",
       "packages/server/src/versions.test.ts: a database from before Agent Access is refused, and stays as it is"
     ],
     "server peopleOf": ["packages/server/src/private-notes.test.ts: a key for reading writes and reveals nothing"]
@@ -1311,7 +1313,8 @@
   "commands": {
     "pnpm start": [
       "app/src/start.test.ts: a server without settings makes a key that only its owner can read, lets them in and keeps their boards",
-      "app/src/start.test.ts: a server that is stopped tells Agent Access first what agents did"
+      "app/src/start.test.ts: a server that is stopped tells Agent Access first what agents did",
+      "app/src/start.test.ts: the file of an earlier version moves by itself at the first start"
     ]
   },
   "panels": {

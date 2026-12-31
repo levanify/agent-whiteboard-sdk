@@ -23,6 +23,6 @@
     "packages/react/src/editor/selecting.test.ts": 696,
     "packages/react/src/editor/table-on-board.tsx": 693,
     "packages/react/src/live-board.ts": 798,
-    "packages/server/src/boards.ts": 658
+    "packages/server/src/boards.ts": 653
   }
 }

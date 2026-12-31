@@ -173,14 +173,15 @@ echo "OWNER_KEY=$(openssl rand -base64 18)" >> .env
 docker compose up --detach
 ```
 
-Everything is in one SQLite file, in the `data` volume. Set `OWNER_KEY` to use it alone, or connect
-[Agent Access](#set-up-agent-access) to use it with others.
+Everything is in a Postgres database that is built in, in the `data` volume. To use a Postgres server, set
+`DATABASE_URL`. Set `OWNER_KEY` to use it alone, or connect [Agent Access](#set-up-agent-access) to use it with others.
 
 | Setting | |
 | --- | --- |
 | `ORIGIN` | The address people open, such as `https://boards.example.com`. Put a proxy that ends TLS in front |
 | `PORT`, `HOST` | Where it listens. 4400 and 127.0.0.1, or 0.0.0.0 in Docker |
-| `DATABASE` | The SQLite file |
+| `DATABASE_URL` | A Postgres server, such as `postgres://user:password@host/whiteboard`. Without it, the database is built in |
+| `DATABASE` | The folder of the database that is built in |
 | `OWNER_KEY`, `AGENT_ACCESS_…` or `HOST_APP_…` | [Who your people are](docs/running-a-server.md#who-your-people-are). Exactly one of them |
 
 Before you let others in, read [Running a server](docs/running-a-server.md). In short:
@@ -191,9 +192,9 @@ Before you let others in, read [Running a server](docs/running-a-server.md). In 
 
 ## Status
 
-This is version 0.7 and has not had production use.
+This is version 0.8 and has not had production use.
 
-Not there yet: more than one server for the same boards.
+Not there yet: more than one process for the same boards. Open boards are held in the memory of one.
 
 ## How it is built
 
@@ -201,7 +202,7 @@ Not there yet: more than one server for the same boards.
 | --- | --- |
 | [`packages/engine`](packages/engine) | What a board is, and every edit it takes. Runs in browsers and on servers |
 | [`packages/react`](packages/react) | The editor, and the live connection to a server |
-| [`packages/server`](packages/server) | Sharing, live changes, MCP and HTTP, on SQLite |
+| [`packages/server`](packages/server) | Sharing, live changes, MCP and HTTP, on Postgres |
 | [`app`](app) | The app that puts them together |
 
 [Agent Tables](https://github.com/levanify/agent-tables-sdk) and

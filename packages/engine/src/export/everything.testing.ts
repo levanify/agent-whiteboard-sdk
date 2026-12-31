@@ -240,7 +240,7 @@ export function everythingEdits(): readonly (readonly RawEdit[])[] {
     inside('b_full'),
   ])
   const charts = section('b_charts', 'Charts', ({ x, y, inside }) =>
-    plotKind.options.flatMap((kind, at) => {
+    plotKind.literals.flatMap((kind, at) => {
       const id = `b_chart${at}`,
         labels = isScattered(kind) ? 'c_2' : 'c_1',
         values = isSingle(kind) ? ['c_2'] : isScattered(kind) ? ['c_3'] : ['c_2', 'c_3']

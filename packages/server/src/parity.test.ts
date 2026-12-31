@@ -1,11 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { board as boardType } from '@agent-whiteboard/engine'
-import { afterAll, expect, test } from 'vitest'
-import { z } from 'zod'
-import { actions } from './actions.ts'
-import { crew } from './crew.ts'
-import { opened } from './opened.testing.ts'
+import { board as boardType, jsonSchema } from '@agent-whiteboard/engine'
+import { expect, test } from 'vitest'
+import { actions } from './actions/index.ts'
+import { addressesOf } from './edge/addresses.testing.ts'
 
 /** Why something has no equal on the other side. */
 interface Except {
@@ -129,20 +127,15 @@ const sources = new Map(
       .map((file) => [join(folder, file), read(join(folder, file))] as const),
   ),
 )
-const { app, close } = await opened({
-  ...{ origin: 'http://localhost:4400' },
-  people: crew('http://localhost:4400').people,
-})
-afterAll(close)
 const names: readonly string[] = actions.map(({ name }) => name),
   named = (table: Table) =>
     Object.values(table).flatMap((one) => (typeof one === 'object' && 'except' in one ? [] : one))
 
 test('for everything a page asks of the server there is an action, or a reason why only people do it', () => {
   const ofAgents = new Set(actions.map(({ method, path }) => `${method} /v1${path}`))
-  const missing = app.routes
-    .map(({ method, path }) => `${method} ${path}`)
-    .filter((route) => !route.startsWith('ALL ') && !ofAgents.has(route) && routes[route] === undefined)
+  const missing = addressesOf('http://localhost:4400').filter(
+    (route) => !route.startsWith('ALL ') && !ofAgents.has(route) && routes[route] === undefined,
+  )
   expect(
     missing.map((route) => `${route}: name the action that does this in "routes", or say why only people do it`),
   ).toEqual([])
@@ -168,7 +161,7 @@ test('people can make every edit with all that it takes, or there is a reason wh
       missing.push(`${name}: no file of the interface makes this edit. Build it, or say why not in "editsWithout"`)
     if (makers.length > 0 && why !== undefined) needless.push(name)
     if (makers.length === 0) continue
-    for (const field of Object.keys(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }).properties ?? {})) {
+    for (const field of Object.keys(jsonSchema(input, 'input').properties ?? {})) {
       const key = `${name}.${field}`,
         isGiven = makers.some((text) => new RegExp(`\\b${field}\\b`).test(text))
       if (!isGiven && fieldsWithout[key] === undefined)
@@ -182,7 +175,7 @@ test('people can make every edit with all that it takes, or there is a reason wh
 test('the page about agents names every action, its path and every edit', () => {
   const says = read('docs/agents.md')
   const all = [
-    ...actions.flatMap(({ name, method, path, isTool }) => [...(isTool === false ? [] : [name]), `${method} ${path}`]),
+    ...actions.flatMap(({ name, method, path, tool }) => [...(tool === false ? [] : [name]), `${method} ${path}`]),
     ...boardType.edits.map(({ name }) => name),
   ]
   expect(all.filter((one) => !says.includes(`\`${one}\``)).map((one) => `Add ${one} to docs/agents.md`)).toEqual([])

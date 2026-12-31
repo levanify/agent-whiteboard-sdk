@@ -1,7 +1,9 @@
+import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
 import { type Context, defineEdit, defineInverse, undoWith } from '../define/edit.ts'
+import { exactly } from '../define/exactly.ts'
 import { Amount, ChangeId, Revision, record, UserText } from '../define/ids.ts'
+import { mustBe } from '../define/must-be.ts'
 import { placeFrom } from '../define/place.ts'
 import { refuse } from '../define/refusal.ts'
 import { defineType } from '../define/type.ts'
@@ -38,7 +40,7 @@ class Page implements Reader {
     return before
   }
 }
-const Put = record({ key: UserText, value: Amount.nullable() })
+const Put = record({ key: UserText, value: Schema.NullOr(Amount) })
 const put = defineInverse<Reader, Page>()({
   name: 'put',
   version: 1,
@@ -48,23 +50,19 @@ const put = defineInverse<Reader, Page>()({
   touches: (_s, e) => [{ writes: placeFrom(e.key), what: 'content' }],
   apply: (state, e) => change(state, e.key, e.value),
 })
-function change(
-  state: Page,
-  key: UserText,
-  value: number | null,
-): ReturnType<typeof undoWith<Page, z.infer<typeof Put>>> {
+function change(state: Page, key: UserText, value: number | null): ReturnType<typeof undoWith<Page, typeof Put.Type>> {
   const before = state.put(key, value)
-  return undoWith(put, { key, value: before === undefined ? null : Amount.parse(before) })
+  return undoWith(put, { key, value: before === undefined ? null : mustBe(Amount, before) })
 }
 const write = defineEdit<Reader, Page>()({
   name: 'write',
   version: 1,
   role: 'editor',
   says: 'Writes a number',
-  input: z.strictObject({ key: z.string(), value: z.number() }),
+  input: exactly({ key: Schema.String, value: Schema.Finite }),
   stored: Put,
   refuses: ['deleted'],
-  resolve: (_s, i) => ({ key: UserText.parse(i.key), value: Amount.parse(i.value) }),
+  resolve: (_s, i) => ({ key: mustBe(UserText, i.key), value: mustBe(Amount, i.value) }),
   check: (state, e) =>
     state.values.get('closed') === 1 && e.key !== 'closed' ? refuse('deleted', 'Closed') : undefined,
   touches: (_s, e) => [{ writes: placeFrom(e.key), what: 'content' }],
@@ -76,26 +74,27 @@ const keepTotal = defineEdit<Reader, Page>()({
   version: 1,
   role: 'editor',
   says: 'Writes the total as a number',
-  input: z.strictObject({ key: z.string() }),
+  input: exactly({ key: Schema.String }),
   stored: Put,
   refuses: [],
-  resolve: (state, { key }) => ({ key: UserText.parse(key), value: Amount.parse(state.total) }),
+  resolve: (state, { key }) => ({ key: mustBe(UserText, key), value: mustBe(Amount, state.total) }),
   check: () => undefined,
   touches: (_s, e) => [{ writes: placeFrom(e.key), what: 'content' }],
   apply: (state, e) => change(state, e.key, e.value),
   example: { key: 'a' },
 })
 const sum = ({ values }: Reader): number => [...values.values()].reduce((a, b) => a + b, 0)
-const Total = z.number()
+const Total = Schema.Finite
 const page = defineType<Reader, Page>()({
   name: 'page',
   edits: [write, keepTotal],
   inverses: [put],
   empty: () => new Uint8Array(),
   open: (bytes) => {
-    const [values, total] = z
-      .tuple([z.array(z.tuple([z.string(), z.number()])), z.number()])
-      .parse(JSON.parse(new TextDecoder().decode(bytes)))
+    const [values, total] = mustBe(
+      Schema.Tuple([Schema.Array(Schema.Tuple([Schema.String, Schema.Finite])), Schema.Finite]),
+      JSON.parse(new TextDecoder().decode(bytes)),
+    )
     return new Page(new Map(values), total)
   },
   save: (state) =>
@@ -107,7 +106,7 @@ const page = defineType<Reader, Page>()({
     return { before, after, count: 1 }
   },
   putResults: (state, results) => {
-    state.putTotal(Total.parse(results))
+    state.putTotal(mustBe(Total, results))
   },
   midway: {
     behind: (state) => state.total !== sum(state),
@@ -117,7 +116,7 @@ const page = defineType<Reader, Page>()({
       count: early.length,
     }),
     putEarlier: (state, results, editsBefore) => {
-      if (editsBefore === 0) state.putTotal(Total.parse(results))
+      if (editsBefore === 0) state.putTotal(mustBe(Total, results))
     },
     settlingFirst: (state, settleNow) => ({
       values: state.values,
@@ -145,8 +144,8 @@ const context: Context = {
 }
 const settle = { now: context.now, fresh: 'no' } as const
 const accepted = (recorded: Recorded, revision: number, changeId: string): Change => ({
-  id: ChangeId.parse(`h_${revision}`),
-  revision: Revision.parse(revision),
+  id: mustBe(ChangeId, `h_${revision}`),
+  revision: mustBe(Revision, revision),
   changeId,
   by: 'x',
   byName: 'X',

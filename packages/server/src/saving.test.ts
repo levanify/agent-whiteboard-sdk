@@ -1,13 +1,10 @@
-import type { Database, Files } from '@agent-kit/database'
 import { type Change, isRefusal, mostPrivateNotes, type RawEdit } from '@agent-whiteboard/engine'
+import { Effect } from 'effect'
 import { afterEach, expect, test, vi } from 'vitest'
-import type { Boards } from './boards.ts'
 import { crew } from './crew.ts'
-import { Meetings } from './meetings.ts'
 import { lastingDatabase, opened, openedBoards } from './opened.testing.ts'
-import type { Actor } from './people.ts'
-import { Shelf } from './shelf.ts'
-import { SavedTemplates } from './templates.ts'
+import type { PromisedBoards } from './promised.testing.ts'
+import type { Actor } from './rules/people.ts'
 
 /** What happens at the same moment, and while something is on its way to the database. */
 const origin = 'http://localhost:4400',
@@ -22,11 +19,11 @@ async function start() {
   return all
 }
 const box = (id: string, x = 0): RawEdit => ({ edit: 'addFrame', id, x, y: 0, width: 80, height: 60, label: id })
-const add = (boards: Boards, actor: Actor, board: string, name: string, x = 0) =>
+const add = (boards: PromisedBoards, actor: Actor, board: string, name: string, x = 0) =>
   boards.edit(actor, board, { changeId: `add-${name}`, says: 'Add', edits: [box(`b_${name}`, x)], baseRevision: 0 })
 const inOrder = (count: number) => Array.from({ length: count }, (_, at) => at + 1)
 const revisions = (changes: readonly unknown[]) => changes.map((one) => (one as Change).revision).sort((a, b) => a - b)
-const stateOf = async (boards: Boards, id: string) => {
+const stateOf = async (boards: PromisedBoards, id: string) => {
   const { reader, revision, snapshot } = await boards.read(id)
   return { revision, frames: reader.frames.size, contents: Buffer.from(snapshot()).toString() }
 }
@@ -40,12 +37,12 @@ function gate() {
 }
 
 test('changes sent at the same moment are saved one after the other, and memory and database say the same', async () => {
-  const { boards, boardsOn, ann, id } = await start()
+  const { boards, another, ann, id } = await start()
   const made = await Promise.all(inOrder(30).map((at) => add(boards, ann, id, String(at), at * 100)))
   expect(revisions(made)).toEqual(inOrder(30))
   const now = await stateOf(boards, id)
   expect(now).toMatchObject({ revision: 30, frames: 30 })
-  expect(await stateOf(boardsOn(), id)).toEqual(now)
+  expect(await stateOf((await another()).boards, id)).toEqual(now)
   // Each was told and saved in the order in which it happened.
   expect((await boards.history(id)).map(({ revision }) => revision)).toEqual(inOrder(30).reverse())
 })
@@ -58,8 +55,8 @@ test('one request that arrives several times at once is one change', async () =>
 })
 
 test('two servers that overlap for a moment take turns, and both end up with the same board', async () => {
-  const { boards, boardsOn, ann, id } = await start(),
-    other = boardsOn()
+  const { boards, another, ann, id } = await start(),
+    other = (await another()).boards
   const made = await Promise.all(
     inOrder(20).map((at) => add(at % 2 === 0 ? boards : other, ann, id, String(at), at * 100)),
   )
@@ -73,7 +70,7 @@ test('two servers that overlap for a moment take turns, and both end up with the
 })
 
 test('a change that cannot be saved is not on the board either, and the next one can be', async () => {
-  const { db, boards, boardsOn, ann, id } = await start(),
+  const { db, boards, another, ann, id } = await start(),
     heard: string[] = []
   boards.listen((_board, { kind }) => heard.push(kind))
   await add(boards, ann, id, 'first')
@@ -82,31 +79,32 @@ test('a change that cannot be saved is not on the board either, and the next one
   await db.run('ALTER TABLE boards ADD CONSTRAINT stuck CHECK (revision < 2)')
   await expect(add(boards, ann, id, 'second', 100)).rejects.toThrow('stuck')
   expect(await stateOf(boards, id)).toEqual(before)
-  expect(await stateOf(boardsOn(), id)).toEqual(before)
+  expect(await stateOf((await another()).boards, id)).toEqual(before)
   expect(heard).toEqual(['changed'])
   await db.run('ALTER TABLE boards DROP CONSTRAINT stuck')
   expect(await add(boards, ann, id, 'second', 100)).toMatchObject({ revision: 2 })
-  expect(await stateOf(boardsOn(), id)).toEqual(await stateOf(boards, id))
+  expect(await stateOf((await another()).boards, id)).toEqual(await stateOf(boards, id))
 })
 
 test('nobody sees a change before it is saved, and whoever opens the board meanwhile gets it whole', async () => {
-  const { db, boardsOn, ann, id } = await start(),
+  const { another, ann, id } = await start(),
     { wait, open } = gate()
   let isWritten = (): void => undefined
   const written = new Promise<void>((resolve) => {
     isWritten = resolve
   })
-  const slow: Database = {
-    ...db,
-    transaction: (work, options) =>
-      db.transaction(async (sql) => {
-        const done = await work(sql)
-        isWritten()
-        await wait
-        return done
-      }, options),
-  }
-  const boards = boardsOn(slow)
+  const { boards } = await another({
+    db: (db) => ({
+      ...db,
+      transaction: (work, options) => {
+        const slow = Effect.tap(work, () => {
+          isWritten()
+          return Effect.promise(() => wait)
+        })
+        return db.transaction(slow, options)
+      },
+    }),
+  })
   const saving = add(boards, ann, id, 'slow')
   await written
   // It is in memory as it was, and the next change waits behind the one that is being saved.
@@ -121,24 +119,22 @@ test('nobody sees a change before it is saved, and whoever opens the board meanw
 })
 
 test('snapshots are made in the background, one at a time, and one that fails is made later', async () => {
-  const { db, files, boardsOn, ann, id } = await start(),
+  const { db, another, ann, id } = await start(),
     { wait, open } = gate()
   let running = 0,
     most = 0,
     uploads = 0
-  const slow: Files = {
-    ...files,
-    upload: async (bytes) => {
-      uploads++
-      running++
-      most = Math.max(most, running)
-      await wait
-      running--
-      if (uploads === 1) throw new Error('The bucket is away')
-      return files.upload(bytes)
-    },
-  }
-  const boards = boardsOn(db, slow),
+  const slow = Effect.promise(async () => {
+    uploads++
+    running++
+    most = Math.max(most, running)
+    await wait
+    running--
+    if (uploads === 1) throw new Error('The bucket is away')
+  })
+  const { boards } = await another({
+      files: (files) => ({ ...files, upload: (bytes) => Effect.andThen(slow, files.upload(bytes)) }),
+    }),
     logged = vi.spyOn(console, 'error').mockImplementation(() => undefined),
     savedAt = async () => (await db.one<{ revision: number }>('SELECT revision FROM snapshots'))?.revision
   // Changes go on while the storage does not answer, and nothing piles up in front of it.
@@ -154,7 +150,7 @@ test('snapshots are made in the background, one at a time, and one that fails is
   expect([uploads, most, await savedAt()]).toEqual([2, 1, 130])
   // The one before is gone, and what was saved opens at each revision.
   expect(await db.all('SELECT key FROM files')).toEqual([{ key: `${id}/130/0` }])
-  const again = boardsOn()
+  const { boards: again } = await another()
   expect(await stateOf(again, id)).toEqual(await stateOf(boards, id))
   const old = await again.at(id, 40)
   expect(isRefusal(old) ? old : old.reader.frames.size).toBe(40)
@@ -190,10 +186,7 @@ test('a server that stops saves what it was asked for before', async () => {
 })
 
 test('a limit holds when several things are added at once', async () => {
-  const { db, boards, ann, id } = await start(),
-    shelf = new Shelf(db, boards),
-    templates = new SavedTemplates(db, boards),
-    meetings = new Meetings(db, boards),
+  const { db, boards, shelf, templates, meetings, ann, id } = await start(),
     { id: person } = ann.person
   await add(boards, ann, id, 'kept')
   await db.run("INSERT INTO folders SELECT 'f_' || at, $1, 'Old' FROM generate_series(1, 199) AS at", [person])
@@ -231,8 +224,7 @@ test('two owners who take each other off a board at once leave one of them', asy
 })
 
 test('a private note written during the reveal is either revealed or still private, and never lost', async () => {
-  const { db, boards, ann, id } = await start(),
-    meetings = new Meetings(db, boards)
+  const { db, boards, meetings, ann, id } = await start()
   await Promise.all(inOrder(3).map(() => meetings.notes.start(ann, id)))
   expect(await db.one('SELECT count(*) AS count FROM rounds')).toEqual({ count: 1 })
   const round = String(await meetings.notes.idOf(ann, id)),
@@ -249,8 +241,7 @@ test('a private note written during the reveal is either revealed or still priva
 })
 
 test('several votes started at once leave one, and a ballot counts only for the one that it is about', async () => {
-  const { db, boards, ann, id } = await start(),
-    meetings = new Meetings(db, boards)
+  const { db, boards, meetings, ann, id } = await start()
   await add(boards, ann, id, 'pear')
   const asked = { frames: ['b_pear'], each: 1 }
   await Promise.all(inOrder(4).map(() => meetings.startVote(ann, id, asked)))

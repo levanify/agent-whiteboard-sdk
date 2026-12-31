@@ -1,4 +1,6 @@
+import { Result } from 'effect'
 import { expect, test } from 'vitest'
+import { readAs } from '../define/read-as.ts'
 import { coloursOf, type Here, Here as HereShape, joined, movedOn, type PersonHere, viewOf } from './presence.ts'
 
 const camera = { x: 100, y: 50, zoom: 2, width: 800, height: 600 }
@@ -35,7 +37,7 @@ test('laser points are passed on and not kept, and no message grows without end'
   expect(movedOn({ chosen: ['b_1'] }, { pointer: null, laser: points })).toEqual({ chosen: ['b_1'], pointer: null })
   const both = joined({ laser: points, chosen: ['b_1'] }, { laser: points, pointer: { x: 1, y: 1 } })
   expect(both).toMatchObject({ chosen: ['b_1'], pointer: { x: 1, y: 1 } })
-  expect(HereShape.safeParse(both).success).toBe(true)
+  expect(Result.isSuccess(readAs(HereShape, both))).toBe(true)
 })
 
 test('each person on a board has a colour of their own, and newcomers change nobody', () => {

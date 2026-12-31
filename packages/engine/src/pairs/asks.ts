@@ -1,6 +1,7 @@
-import { z } from 'zod'
+import type { Schema } from 'effect'
 import { board } from '../index.ts'
 import type { RawEdit } from '../kernel/define/edit.ts'
+import { jsonSchema } from '../kernel/define/json-schema.ts'
 
 interface Shape {
   readonly type?: string
@@ -9,7 +10,7 @@ interface Shape {
   readonly anyOf?: readonly Shape[]
   readonly properties?: Readonly<Record<string, Shape>>
 }
-const shapeOf = (input: z.ZodType): Shape => z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' }) as Shape
+const shapeOf = (input: Schema.Codec<unknown, unknown>): Shape => jsonSchema(input, 'input') as Shape
 /** What somebody could give for this. */
 function choices(shape: Shape): readonly unknown[] {
   if (shape.anyOf !== undefined) return shape.anyOf.flatMap(choices)

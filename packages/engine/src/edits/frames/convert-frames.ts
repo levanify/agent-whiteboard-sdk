@@ -1,5 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import { dateText } from '../../layout/mark.ts'
 import { wrapped } from '../../layout/measure.ts'
@@ -24,9 +27,9 @@ function withoutCard(whole: Frame, to: Preset, theme: Theme | undefined): Frame 
   const label = [item.label, description, status, person, due && `Due ${dateText(due)}`]
       .filter((part) => part)
       .join('\n'),
-    style = styles.parse(asKind(whole, to, theme))
+    style = mustBe(styles, asKind(whole, to, theme))
   const lines = wrapped(label, item.width * 0.85, Infinity, style.size, style.bold).length
-  return frame.parse({
+  return mustBe(frame, {
     ...item,
     label,
     height: Math.max(item.height, Math.ceil((lines * style.size * 1.25) / 0.85)),
@@ -39,7 +42,7 @@ function withoutCards(state: BoardReader, items: readonly Frame[], to: Preset) {
     items.map((item) => [
       item.id,
       item.card === undefined
-        ? frame.parse({ ...item, style: asKind(item, to, state.theme) })
+        ? mustBe(frame, { ...item, style: asKind(item, to, state.theme) })
         : withoutCard(item, to, state.theme),
     ]),
   )
@@ -59,14 +62,17 @@ export const convertFrames = defineEdit<BoardReader, Board>()({
   name: 'convertFrames',
   role: 'editor',
   says: 'Turn notes, shapes, plain texts, sections and cards into one another. They keep their text, size, lines and comments, and every part of their style that somebody has changed. What is written on a card goes into the label. For a note into a card use setCard',
-  input: z.strictObject({ ids: z.array(z.string()).min(1).max(1000), to: written.preset }),
-  stored: z.union([restyleParts, rework]),
+  input: exactly({
+    ids: Schema.Array(Schema.String).check(Schema.isMinLength(1), Schema.isMaxLength(1000)),
+    to: written.preset,
+  }),
+  stored: Schema.Union([restyleParts, rework]),
   example: { ids: ['b_1', 'b_2'], to: 'note' },
   resolve: (state, { ids, to }) => {
     const items: Frame[] = []
     for (const key of ids) {
-      const id = objectId.safeParse(key),
-        item = id.success ? state.frames.get(id.data) : undefined
+      const id = readAs(objectId, key),
+        item = Result.isSuccess(id) ? state.frames.get(id.success) : undefined
       if (item === undefined) return refuse('deleted', `Choose an existing frame instead of ${key.slice(0, 80)}`)
       if (!isConvertible(item))
         return refuse(
@@ -86,6 +92,6 @@ export const convertFrames = defineEdit<BoardReader, Board>()({
       )
       return { id: item.id, before, after }
     })
-    return restyleParts.parse({ kind: 'restyle', frames })
+    return mustBe(restyleParts, { kind: 'restyle', frames })
   },
 })

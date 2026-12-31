@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { type NonEmpty, record } from '../kernel/define/ids.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { faceBounds } from './face.ts'
 import {
@@ -20,25 +22,29 @@ import { isSeated } from './kanban.ts'
 import { objectId } from './spatial-index.ts'
 import { degrees } from './style.ts'
 
-const axis = z.enum(['x', 'y'])
-const mode = z.enum(['start', 'center', 'end', 'distribute'])
-export const selection = record({ ids: z.array(z.string()).min(2).max(1000).readonly(), axis, mode })
+const axis = Schema.Literals(['x', 'y'])
+const mode = Schema.Literals(['start', 'center', 'end', 'distribute'])
+export const selection = record({
+  ids: Schema.Array(Schema.String).check(Schema.isMinLength(2), Schema.isMaxLength(1000)).annotate({ readOnly: true }),
+  axis,
+  mode,
+})
 const coordinates = record({ x: distance, y: distance })
 const member = record({
   id: objectId,
-  parent: objectId.nullable(),
+  parent: Schema.NullOr(objectId),
   width: extent,
   height: extent,
-  degrees: degrees.optional(),
-  offset: coordinates.optional(),
+  degrees: Schema.optional(degrees),
+  offset: Schema.optional(coordinates),
 })
 const translation = record({ id: objectId, before: coordinates, after: coordinates })
 export const arrangement = record({
-  kind: z.literal('arrange'),
-  moves: z.array(translation).min(2).max(1000).readonly(),
-  members: z.array(member).readonly(),
+  kind: Schema.Literal('arrange'),
+  moves: Schema.Array(translation).check(Schema.isMinLength(2), Schema.isMaxLength(1000)).annotate({ readOnly: true }),
+  members: Schema.Array(member).annotate({ readOnly: true }),
 })
-type Arrangement = z.output<typeof arrangement>
+type Arrangement = typeof arrangement.Type
 const twice = () => refuse('invalid', 'Choose each frame once, and leave out what is inside another one of them')
 const invalid = () => refuse('invalid', 'Arrange these frames closer to the middle of the board')
 const stale = () => refuse('changed_since', 'Refresh the selected groups before arranging')
@@ -46,7 +52,7 @@ const stale = () => refuse('changed_since', 'Refresh the selected groups before 
 function collect(state: BoardReader, ids: readonly FrameId[]) {
   const seen = new Set<FrameId>(),
     roots = new Set(ids)
-  const members = new Map<FrameId, z.output<typeof member>>(),
+  const members = new Map<FrameId, typeof member.Type>(),
     groups = []
   for (const id of ids) {
     const root = state.frames.get(id)
@@ -81,7 +87,7 @@ function collect(state: BoardReader, ids: readonly FrameId[]) {
       if (item.hidden) return refuse('invalid', `${called(item)} is hidden. Show it first, or leave it out`)
       members.set(
         item.id,
-        member.parse({
+        mustBe(member, {
           id: item.id,
           parent: item.parent,
           width: item.width,
@@ -101,10 +107,11 @@ function together<T extends { readonly root: Frame }>(roots: readonly T[]): read
   const units = Object.values(Object.groupBy(roots, ({ root }) => root.group ?? root.id)).map((unit) => unit ?? [])
   return units.length === 1 ? roots.map((root) => [root]) : units
 }
-export function arrange(state: BoardReader, input: z.output<typeof selection>) {
-  const keys = z.array(objectId).safeParse(input.ids)
-  if (!keys.success) return refuse('invalid', 'Use the IDs of frames, b_...')
-  const selected = collect(state, keys.data)
+const frameIds = Schema.Array(objectId)
+export function arrange(state: BoardReader, input: typeof selection.Type) {
+  const keys = readAs(frameIds, input.ids)
+  if (Result.isFailure(keys)) return refuse('invalid', 'Use the IDs of frames, b_...')
+  const selected = collect(state, keys.success)
   if (isRefusal(selected)) return selected
   if (selected.groups.some(({ root }) => isSeated(state, root)))
     return refuse('invalid', 'A kanban gives its columns and cards their places. Leave them out, or use moveCard')
@@ -144,8 +151,8 @@ export function arrange(state: BoardReader, input: z.output<typeof selection>) {
     if (delta !== 0 && (target === root[axis] || at[axis] + target === at[axis] + root[axis])) return invalid()
     moves.push({ id: root.id, before, after: { ...before, [axis]: target } })
   }
-  const result = arrangement.safeParse({ kind: 'arrange', moves, members: selected.members })
-  return result.success ? result.data : invalid()
+  const result = readAs(arrangement, { kind: 'arrange', moves, members: selected.members })
+  return Result.isSuccess(result) ? result.success : invalid()
 }
 
 export function checkArrangement(state: BoardReader, edit: Arrangement) {

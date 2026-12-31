@@ -28,8 +28,10 @@ async function agentAccess(principals = ['person:usr_1', 'member:org_1:usr_1']) 
     everybody = { principals, signedOutAt: null }
   const who = {
     ...everybody,
-    person: { id: 'usr_1', name: 'Ann', email: 'ann@example.com', image: null },
-    organizations: [{ id: 'org_1', name: 'Studio', role: 'admin', groups: [] }],
+    person: { id: 'usr_1', name: 'Ann', email: 'ann@example.com', confirmed: true },
+    organizations: [
+      { id: 'org_1', name: 'Studio', role: 'admin', rules: { shareOutside: true, sharePublicly: false } },
+    ],
     ...{ agent: { id: 'con_1', name: 'Claude' }, organization: 'org_1', scopes: ['read', 'write'] },
   }
   const server = serve({

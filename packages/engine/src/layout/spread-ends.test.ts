@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { type Connector, connector } from '../model/connector.ts'
 import type { FrameId } from '../model/frame.ts'
 import { corners, shapeIn, shapeKinds } from '../model/shape.ts'
@@ -15,7 +16,7 @@ const box = (id: string, x: number, y: number, more: object = {}): Placed => ({
   ...more,
 })
 const line = (id: string, from: string, to: string, more: object = {}): Connector =>
-  connector.parse({
+  mustBe(connector, {
     id: `e_${id}`,
     from: { id: `b_${from}`, side: 'auto' },
     to: { id: `b_${to}`, side: 'auto' },

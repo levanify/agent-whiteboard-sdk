@@ -3,12 +3,14 @@ import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { FILES_STEP, openFiles } from '@agent-kit/database'
+import { FILES_STEP } from '@agent-kit/database'
+import { Database, Files } from '@agent-kit/database/effect'
 import { testDatabase } from '@agent-kit/database/testing'
+import { Effect, Layer } from 'effect'
 import { afterEach, expect, test } from 'vitest'
 import { crew, mcp } from './crew.ts'
 import { createWhiteboard } from './index.ts'
-import { Snapshots } from './snapshots.ts'
+import { Snapshots } from './services/snapshots.ts'
 import { first, steps as sqliteSteps } from './sqlite-steps.ts'
 import { openStore, steps } from './store.ts'
 
@@ -31,25 +33,25 @@ const fileIn = (name: string) => {
 
 /** Who writes to a table keeps its rules, such as that a board always has an owner. Any other file asks this one. */
 const ownerOf = {
-  boards: 'boards.ts',
-  snapshots: 'snapshots.ts',
-  shares: 'boards.ts',
-  changes: 'boards.ts',
-  board_outcomes: 'boards.ts',
-  timers: 'meetings.ts',
-  votes: 'meetings.ts',
-  ballots: 'meetings.ts',
-  rounds: 'private-notes.ts',
-  drafts: 'private-notes.ts',
-  templates: 'templates.ts',
-  folders: 'shelf.ts',
-  filed: 'shelf.ts',
-  seen_comments: 'seen-comments.ts',
-  versions: 'versions.ts',
-  previews: 'previews.ts',
+  boards: 'services/boards.ts',
+  snapshots: 'services/snapshots.ts',
+  shares: 'services/boards.ts',
+  changes: 'services/change-log.ts',
+  board_outcomes: 'services/change-log.ts',
+  timers: 'services/meetings.ts',
+  votes: 'services/meetings.ts',
+  ballots: 'services/meetings.ts',
+  rounds: 'services/private-notes.ts',
+  drafts: 'services/private-notes.ts',
+  templates: 'services/templates.ts',
+  folders: 'services/shelf.ts',
+  filed: 'services/shelf.ts',
+  seen_comments: 'services/seen-comments.ts',
+  versions: 'services/versions.ts',
+  previews: 'services/previews.ts',
 }
 test('each table is written by one file', () => {
-  const found = readdirSync(import.meta.dirname)
+  const found = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' })
     .filter(
       (file) =>
         file.endsWith('.ts') &&
@@ -73,7 +75,7 @@ test('each table is written by one file', () => {
 })
 
 /** A database out there has run these. Add the digest of a new step when it is released, and never change one. */
-const released: readonly string[] = [],
+const released: readonly string[] = ['f2112f219e592127'],
   releasedForSqlite = ['a0f862fc700b19b5', '793900c356885504', '3d255f3db0378f8c', '5d87139bbc968912']
 test('a step that was released never changes', () => {
   const digest = (step: string) => createHash('sha256').update(step).digest('hex').slice(0, 16)
@@ -102,7 +104,9 @@ test('a file of every earlier step moves to Postgres with all it holds, and stay
     old.close()
     const before = readFileSync(file)
     const db = await openStore(await placeFor(file)),
-      { bytes, revision } = (await new Snapshots(db, openFiles(db)).read('a_1')) ?? {}
+      snapshots = Snapshots.layer.pipe(Layer.provide(Files.layer()), Layer.provide(Database.layerFrom(db))),
+      read = Effect.flatMap(Snapshots, (one) => one.read('a_1')).pipe(Effect.provide(snapshots)),
+      { bytes, revision } = (await Effect.runPromise(read)) ?? {}
     expect([Buffer.from(bytes ?? []).toString(), revision], `after step ${done}`).toEqual(['{}', 0])
     expect(await db.all('SELECT id, organization, title, deleted FROM boards')).toEqual([
       { id: 'a_1', organization: 'o_1', title: 'Plan', deleted: null },

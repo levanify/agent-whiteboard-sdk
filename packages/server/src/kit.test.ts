@@ -1,9 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { checkContract } from '@agent-kit/product/check'
-import { board as boardType } from '@agent-whiteboard/engine'
+import { board as boardType, jsonSchema } from '@agent-whiteboard/engine'
 import { afterAll, expect, test } from 'vitest'
-import { z } from 'zod'
-import { actions } from './actions.ts'
+import { actions } from './actions/index.ts'
 import { crew, mcp } from './crew.ts'
 import { opened } from './opened.testing.ts'
 
@@ -23,12 +22,12 @@ test('what Agent Kit offers sends nobody to a tool that it leaves out', async ()
   const inputs = boardType.edits.map(({ name }) => agent.call('list_edits', { names: [name] }))
   const texts = [
     ...actions
-      .filter(({ kit }) => kit !== undefined)
-      .map(({ says, input }) => says + JSON.stringify(z.toJSONSchema(input, { unrepresentable: 'any', io: 'input' }))),
+      .filter(({ kit }) => kit !== false)
+      .map(({ description, input }) => description + JSON.stringify(jsonSchema(input, 'input'))),
     ...(await Promise.all(inputs)).map((reply) => JSON.stringify(reply)),
   ]
   const missing = actions.filter(
-    ({ name, kit }) => kit === undefined && texts.some((text) => new RegExp(`\\b${name}\\b`).test(text)),
+    ({ name, kit }) => kit === false && texts.some((text) => new RegExp(`\\b${name}\\b`).test(text)),
   )
   expect(missing.map(({ name }) => name).toSorted()).toEqual([
     // Only a side note of cropping a picture.

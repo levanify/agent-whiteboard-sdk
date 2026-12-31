@@ -1,13 +1,15 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { record } from '../kernel/define/ids.ts'
+import { jsonIn, readAs, type Unread } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 
 const camera = record({
-  center: record({ x: z.number(), y: z.number() }),
-  zoom: z.number().positive(),
-  width: z.number().positive(),
-  height: z.number().positive(),
+  center: record({ x: Schema.Finite, y: Schema.Finite }),
+  zoom: Schema.Finite.check(Schema.isGreaterThan(0)),
+  width: Schema.Finite.check(Schema.isGreaterThan(0)),
+  height: Schema.Finite.check(Schema.isGreaterThan(0)),
 })
+type Read = Result.Result<typeof camera.Type, Unread>
 export interface WorldPoint {
   readonly space: 'world'
   readonly x: number
@@ -26,7 +28,7 @@ export interface Region {
 }
 export interface Viewport {
   readonly request: { readonly what: 'object'; readonly place: string }
-  readonly camera: z.output<typeof camera>
+  readonly camera: typeof camera.Type
   readonly region: Region
   readonly project: (point: WorldPoint) => PixelPoint | Refusal
   readonly unproject: (point: PixelPoint) => WorldPoint | Refusal
@@ -54,23 +56,16 @@ const prefix = 'board.viewport:'
 export function viewportAt(place: string | undefined): Viewport | Refusal | undefined {
   if (place === undefined || !place.startsWith(prefix)) return undefined
   if (place.length > 2000) return invalid()
-  let result: ReturnType<typeof camera.safeParse>
-  try {
-    result = camera.safeParse(JSON.parse(place.slice(prefix.length)))
-  } catch (error) {
-    if (error instanceof SyntaxError) return invalid()
-    throw error
-  }
-  return fromCamera(result)
+  return fromCamera(readAs(camera, jsonIn(place.slice(prefix.length))))
 }
 
-export function viewport(input: z.input<typeof camera>): Viewport | Refusal {
-  return fromCamera(camera.safeParse(input))
+export function viewport(input: typeof camera.Encoded): Viewport | Refusal {
+  return fromCamera(readAs(camera, input))
 }
 
-function fromCamera(result: ReturnType<typeof camera.safeParse>): Viewport | Refusal {
-  if (!result.success) return invalid()
-  const { center, width, height, zoom } = result.data
+function fromCamera(result: Read): Viewport | Refusal {
+  if (Result.isFailure(result)) return invalid()
+  const { center, width, height, zoom } = result.success
   const cx = width / 2,
     cy = height / 2
   const left = center.x - cx / zoom,
@@ -90,9 +85,9 @@ function fromCamera(result: ReturnType<typeof camera.safeParse>): Viewport | Ref
     viewport({ width, height, center: { x: center.x + dx, y: center.y + dy }, zoom: scale })
   const view: Viewport = {
     get request(): Viewport['request'] {
-      return { what: 'object', place: prefix + JSON.stringify(result.data) }
+      return { what: 'object', place: prefix + JSON.stringify(result.success) }
     },
-    camera: result.data,
+    camera: result.success,
     region: Object.freeze({ left, right, top, bottom }),
     project: (p) =>
       inSpace(p, 'world')

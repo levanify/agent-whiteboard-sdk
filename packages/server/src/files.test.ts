@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
-import { loadFonts } from '@agent-whiteboard/engine'
+import { loadFonts, mustBe, named } from '@agent-whiteboard/engine'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
+import { Schema } from 'effect'
 import { afterEach, expect, test } from 'vitest'
-import { z } from 'zod'
 import { crew } from './crew.ts'
 import { opened } from './opened.testing.ts'
-import { fontAt } from './picture.ts'
+import { fontAt } from './rules/font-at.ts'
 
 const origin = 'http://localhost:4400'
 const closing: (() => unknown)[] = []
@@ -34,16 +34,17 @@ function program(app: App, by: Person, edits = true) {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    return { status: response.status, body: z.record(z.string(), z.unknown()).parse(await response.json()) }
+    return { status: response.status, body: mustBe(named(Schema.String, Schema.Unknown), await response.json()) }
   }
 }
 async function start() {
   const { app, close } = await opened({ origin, people: staff.people })
   closing.push(close)
   const ann = person(app, 'ann')
-  const { id } = z
-    .object({ id: z.string() })
-    .parse(await (await ann('POST', '/api/boards', { title: 'Plan: ž' })).json())
+  const { id } = mustBe(
+    Schema.Struct({ id: Schema.String }),
+    await (await ann('POST', '/api/boards', { title: 'Plan: ž' })).json(),
+  )
   return { app, ann, board: id }
 }
 const table = { kind: 'table', source: 'City,People\nEast,12', label: 'Cities' }
@@ -159,7 +160,10 @@ test('someone who may only look takes files but brings nothing in, and strangers
   expect((await reads('POST', '/board-files', { file: saved })).status).not.toBe(200)
   expect((await reads('POST', `/boards/${board}/imports`, table)).status).not.toBe(200)
 
-  const other = z.object({ id: z.string() }).parse(await (await ann('POST', '/api/boards', { title: 'Own' })).json())
+  const other = mustBe(
+    Schema.Struct({ id: Schema.String }),
+    await (await ann('POST', '/api/boards', { title: 'Own' })).json(),
+  )
   expect((await bob('POST', `/api/boards/${other.id}/file`, { format: 'pdf' })).status).toBe(404)
   expect((await app.request(`/api/boards/${board}/file`, { method: 'POST', headers: { Origin: origin } })).status).toBe(
     401,
@@ -180,7 +184,7 @@ test('an agent takes the hidden part of a cropped picture off the board, and can
   const put = await edit(0, [
     { edit: 'insertPicture', upload: body['upload'], x: 0, y: 0, width: 200, label: 'Photo', alt: 'Two halves' },
   ])
-  const [made] = z.array(z.string()).parse(put.body['made'])
+  const [made] = mustBe(Schema.Array(Schema.String), put.body['made'])
   const remove = (revision: number) => script('POST', `/boards/${board}/hidden-parts/remove`, { revision, frame: made })
   expect(await remove(1)).toMatchObject({ status: 400, body: { message: expect.stringContaining('not cropped') } })
   await edit(1, [{ edit: 'setPicture', id: made, crop: { x: 20, y: 0, width: 20, height: 20 } }])
@@ -205,13 +209,13 @@ test('a file has no private notes and says so, while a file of chosen things has
   const { app, ann, board } = await start(),
     script = program(app, ann)
   const made = await script('POST', `/boards/${board}/imports`, table),
-    ids = z.array(z.string()).parse(made.body['made'])
+    ids = mustBe(Schema.Array(Schema.String), made.body['made'])
   await script('POST', `/boards/${board}/private-notes`, {})
   const says = 'Private notes. They are in a file once they are revealed'
   const leftOut = async (asked: object) => {
     const response = await ann('POST', `/api/boards/${board}/file`, asked)
     expect(await response.text()).not.toContain('PLUM')
-    return z.array(z.string()).parse(JSON.parse(decodeURIComponent(response.headers.get('X-Left-Out') ?? '')))
+    return mustBe(Schema.Array(Schema.String), JSON.parse(decodeURIComponent(response.headers.get('X-Left-Out') ?? '')))
   }
   expect(await leftOut({ format: 'svg' })).toEqual([])
   await script('POST', `/boards/${board}/private-notes/note`, { x: 0, y: -300, words: 'PLUM' })

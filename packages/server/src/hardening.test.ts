@@ -7,14 +7,14 @@ import {
   refuse,
   type StoredEdit,
 } from '@agent-whiteboard/engine'
+import { Effect, Exit, Option, type SchemaAST, Scope, Stream } from 'effect'
 import { afterEach, expect, test } from 'vitest'
-import type { z } from 'zod'
 import { agentFor, crew, said } from './crew.ts'
-import { Line } from './line.ts'
-import { Looks } from './looks.ts'
+import { Looks } from './looks.testing.ts'
 import { opened, openedBoards } from './opened.testing.ts'
-import type { Actor } from './people.ts'
-import { signedByAnother } from './signed.ts'
+import type { Actor } from './rules/people.ts'
+import { signedByAnother } from './rules/signed.ts'
+import { makeLine } from './services/line.ts'
 
 const origin = 'http://localhost:4400'
 const closing: (() => unknown)[] = []
@@ -27,23 +27,21 @@ const named = (id: string) => ({
 })
 /** Where the stored form of an edit holds whole frames, such as ["made", "0"]. */
 function framePlaces(
-  type: z.core.$ZodType | undefined,
+  type: SchemaAST.AST | undefined,
   at: readonly string[] = [],
   above: readonly unknown[] = [],
 ): readonly string[][] {
-  const shape = type as z.core.$ZodTypes | undefined,
-    def = shape?._zod.def
-  if (def === undefined || above.includes(shape)) return []
-  const within = (part: z.core.$ZodType, name?: string) =>
-    framePlaces(part, name === undefined ? at : [...at, name], [...above, shape])
-  if (def.type === 'object') {
-    if ('noteOwner' in def.shape) return [[...at]]
-    return Object.entries(def.shape).flatMap(([name, part]) => within(part, name))
+  if (type === undefined || above.includes(type)) return []
+  const within = (part: SchemaAST.AST, name?: string) =>
+    framePlaces(part, name === undefined ? at : [...at, name], [...above, type])
+  if (type.encoding !== undefined) return type.encoding.flatMap(({ to }) => within(to))
+  if (type._tag === 'Objects') {
+    const fields = type.propertySignatures.map((field) => [String(field.name), field.type] as const)
+    if (fields.some(([name]) => name === 'noteOwner')) return [[...at]]
+    return fields.flatMap(([name, part]) => within(part, name))
   }
-  if (def.type === 'array') return within(def.element, '0')
-  if (def.type === 'union') return def.options.flatMap((part) => within(part))
-  if (def.type === 'pipe') return within(def.in)
-  return 'innerType' in def ? within(def.innerType) : []
+  if (type._tag === 'Arrays') return type.elements.length > 0 ? [] : type.rest.flatMap((part) => within(part, '0'))
+  return type._tag === 'Union' ? type.types.flatMap((part) => within(part)) : []
 }
 const nested = (names: readonly string[], value: unknown): unknown =>
   names.reduceRight((inner, name) => (name === '0' ? [inner] : { [name]: inner }), value)
@@ -55,7 +53,7 @@ test('no edit that holds whole frames can sign them with the name of somebody el
   const refused = (edit: string, recorded: unknown) =>
     signedByAnother(reader, [{ edit, version: 1, recorded } as StoredEdit], signOf, 'editor', [])?.refused
   for (const { name } of boardType.edits)
-    for (const place of framePlaces(boardType.listed(name)?.stored)) {
+    for (const place of framePlaces(boardType.listed(name)?.stored.ast)) {
       if (name === 'deleteFrame' || place.includes('gone')) continue
       tried.add(name)
       const forged = [
@@ -346,9 +344,21 @@ test('no file, copy or earlier version makes a board larger than a board can be,
   expect(await frames()).toMatchObject([{ label: 'Short' }])
 })
 
+/** Reads a line event by event, and gives nothing if none comes. */
+async function readLine(changeAfter: (after: number) => Change | undefined) {
+  const { put, events } = makeLine(0, (after) => Effect.sync(() => changeAfter(after))),
+    scope = Scope.makeUnsafe(),
+    pull = await Effect.runPromise(Scope.provide(Stream.toPull(events), scope))
+  closing.push(() => Effect.runPromise(Scope.close(scope, Exit.void)))
+  const next = async (patience: number): Promise<LiveEvent | undefined> => {
+    const came = await Effect.runPromiseExit(Effect.timeoutOption(pull, patience + 1))
+    return Exit.isSuccess(came) ? Option.getOrUndefined(came.value)?.[0] : undefined
+  }
+  return { put, next }
+}
 test('a window that reads slowly or starts far behind keeps no changes waiting in memory', async () => {
   let asked = 0
-  const line = new Line(0, async (after) => {
+  const line = await readLine((after) => {
     asked++
     return after < 500 ? changeNo(after + 1) : undefined
   })

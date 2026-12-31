@@ -1,4 +1,3 @@
-import type { z } from 'zod'
 import type { inputValue } from '../matrix.ts'
 import { type Grid, holdCells, nameCells } from './references.ts'
 
@@ -11,7 +10,7 @@ const isFormula = (text: string): boolean => /^=\s*\S/.test(text),
   isQuoted = (text: string): boolean => /^'+=\s*\S/.test(text)
 
 /** What somebody wrote, as a cell. A formula still names its cells by letter and number. */
-export function written(value: z.output<typeof inputValue>): Typed | Formula {
+export function written(value: typeof inputValue.Type): Typed | Formula {
   if (typeof value === 'object' && value !== null)
     return { formula: value.formula.startsWith('=') ? value.formula : `=${value.formula}` }
   if (typeof value !== 'string') return value

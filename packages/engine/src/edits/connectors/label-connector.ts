@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import {
   alongInput,
@@ -20,12 +22,14 @@ export const labelConnector = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Write on a connector, move a label along it, or both. A line can have several labels: which names another one than the first. A labelAt of null puts the label back in its usual place. labelFill is behind all labels of the connector',
   input: record({
-    id: z.string(),
-    which: z
-      .string()
-      .optional()
-      .describe('A label after the first one, such as w_1. A new ID adds a label, and an empty label takes it away'),
-    label: z.string().max(32767).optional(),
+    id: Schema.String,
+    which: Schema.optional(
+      Schema.String.annotate({
+        description:
+          'A label after the first one, such as w_1. A new ID adds a label, and an empty label takes it away',
+      }),
+    ),
+    label: Schema.optional(Schema.String.check(isUpTo(32767))),
     labelAt: alongInput,
     labelFill: lookInput.labelFill,
   }),
@@ -46,7 +50,7 @@ function relabel(
   which: string,
   { label, labelAt, labelFill }: Pick<Revision, 'label' | 'labelAt' | 'labelFill'>,
 ) {
-  if (!labelId.safeParse(which).success)
+  if (Result.isFailure(readAs(labelId, which)))
     return refuse('invalid', 'Name a label of a connector w_ and then letters or digits, such as w_1')
   const now = edge.moreLabels?.find(({ id }) => id === which),
     text = label ?? now?.text

@@ -1,20 +1,23 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { lastingId, record } from '../kernel/define/ids.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import type { Region, Viewport } from './viewport.ts'
 
 export const objectId = lastingId('BoardObject', 'b_')
 const bounds = record({
   id: objectId,
-  x: z.number(),
-  y: z.number(),
-  width: z.number().positive(),
-  height: z.number().positive(),
-}).refine(
-  (o) =>
-    Number.isFinite(o.x + o.width) && o.x + o.width > o.x && Number.isFinite(o.y + o.height) && o.y + o.height > o.y,
+  x: Schema.Finite,
+  y: Schema.Finite,
+  width: Schema.Finite.check(Schema.isGreaterThan(0)),
+  height: Schema.Finite.check(Schema.isGreaterThan(0)),
+}).check(
+  Schema.makeFilter(
+    (o) =>
+      Number.isFinite(o.x + o.width) && o.x + o.width > o.x && Number.isFinite(o.y + o.height) && o.y + o.height > o.y,
+  ),
 )
-export type Bounds = z.output<typeof bounds>
+export type Bounds = typeof bounds.Type
 type Sized = Pick<Bounds, 'id'> & Readonly<Record<'x' | 'y' | 'width' | 'height', number>>
 interface Entry<Item extends Sized = Bounds> {
   readonly item: Item
@@ -83,12 +86,13 @@ export function collect<Item extends Sized>(tile: Tile<Item>, region: Region, ad
   } else for (const part of tile.tiles) collect(part, region, add)
 }
 
-export function spatialIndex(objects: readonly z.input<typeof bounds>[]): SpatialIndex | Refusal {
-  const result = z.array(bounds).safeParse(objects)
-  if (!result.success || new Set(result.data.map((o) => o.id)).size !== result.data.length) {
+const allBounds = Schema.Array(bounds)
+export function spatialIndex(objects: readonly (typeof bounds.Encoded)[]): SpatialIndex | Refusal {
+  const result = readAs(allBounds, objects)
+  if (Result.isFailure(result) || new Set(result.success.map((o) => o.id)).size !== result.success.length) {
     return refuse('invalid', 'Supply distinct board IDs and finite positive bounds')
   }
-  return placeIndex(result.data)
+  return placeIndex(result.success)
 }
 /** The same for what is known to have good places, such as the frames of a board. */
 export function placeIndex<Item extends Sized>(items: readonly Item[]): SpatialIndex<Item> {

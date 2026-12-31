@@ -1,6 +1,9 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
 import { problemWith } from '../../kernel/define/input-problem.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
+import { ifReads, readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../../kernel/define/refusal.ts'
 import { loosened, routeEach } from '../../layout/routes.ts'
 import { branches, branchId } from '../../model/branches.ts'
@@ -24,13 +27,10 @@ import { objectId } from '../../model/spatial-index.ts'
 import { dressed } from '../../model/theme-look.ts'
 import { flowChange, mostConnectors, mostFrames } from '../undo/restore-flow.ts'
 
-export const frameGroup = z.strictObject({
-  frames: z.array(frame).readonly(),
-  connectors: z.array(connector).readonly(),
-  tables: z
-    .array(z.strictObject({ id: objectId, matrix }))
-    .readonly()
-    .optional(),
+export const frameGroup = exactly({
+  frames: Schema.Array(frame).annotate({ readOnly: true }),
+  connectors: Schema.Array(connector).annotate({ readOnly: true }),
+  tables: Schema.optional(Schema.Array(exactly({ id: objectId, matrix })).annotate({ readOnly: true })),
 })
 export interface FrameGroup {
   readonly frames: readonly Frame[]
@@ -62,7 +62,7 @@ export function groupOf(state: BoardReader, ids: readonly string[]): FrameGroup 
     inside.add(id)
     frames.push(
       isRoot
-        ? { ...withStatus(item, columnOf(state, item)), parent: null, x: distance.parse(x), y: distance.parse(y) }
+        ? { ...withStatus(item, columnOf(state, item)), parent: null, x: mustBe(distance, x), y: mustBe(distance, y) }
         : item,
     )
   }
@@ -99,11 +99,11 @@ export function freshIds(
     ...frames.flatMap((item) => [item.id, item.group ?? '', ...(item.branches ?? []).map((branch) => branch.id)]),
     ...connectors.map((edge) => edge.id),
   ])
-  const fresh = <Id extends string>(prefix: string, shape: z.ZodType<Id, string>): Id | undefined => {
-    const { data } = shape.safeParse(prefix + next().replace(/[^a-zA-Z0-9]/g, ''))
-    if (data === undefined || taken.has(data)) return undefined
-    taken.add(data)
-    return data
+  const fresh = <Id extends string>(prefix: string, shape: Schema.Codec<Id, string>): Id | undefined => {
+    const id = ifReads(shape, prefix + next().replace(/[^a-zA-Z0-9]/g, ''))
+    if (id === undefined || taken.has(id)) return undefined
+    taken.add(id)
+    return id
   }
   const ids = new Map<FrameId, FrameId>()
   for (const { id } of frames) {
@@ -111,7 +111,7 @@ export function freshIds(
     if (given === undefined) return invalid()
     ids.set(id, given)
   }
-  const groups = new Map<string, z.output<typeof groupId>>()
+  const groups = new Map<string, typeof groupId.Type>()
   const copies: Frame[] = []
   for (const item of frames) {
     const id = ids.get(item.id),
@@ -135,15 +135,16 @@ export function freshIds(
       if (given === undefined) return invalid()
       nodes.set(branch.id, given)
     }
-    const renamed = branches.safeParse(
+    const renamed = readAs(
+      branches,
       item.branches.map((branch) => ({
         ...branch,
         id: nodes.get(branch.id),
         parent: branch.parent === null ? null : nodes.get(branch.parent),
       })),
     )
-    if (!renamed.success) return invalid()
-    copies.push({ ...copy, branches: renamed.data })
+    if (Result.isFailure(renamed)) return invalid()
+    copies.push({ ...copy, branches: renamed.success })
   }
   const edges: Connector[] = []
   for (const edge of connectors) {
@@ -164,7 +165,7 @@ export function placed({ frames, connectors }: FrameGroup, x: number, y: number)
       ...connectors.flatMap(({ from, to }) => [from, to].flatMap((end) => ('id' in end ? [] : [end]))),
     ],
     by = { x: x - Math.min(...points.map((point) => point.x)), y: y - Math.min(...points.map((point) => point.y)) }
-  const change = imported.safeParse({
+  const change = readAs(imported, {
     insert: true,
     frames: frames.map((item) => ({
       ...detached(item),
@@ -173,37 +174,41 @@ export function placed({ frames, connectors }: FrameGroup, x: number, y: number)
     })),
     edges: connectors.map((edge) => relocated(edge, (id) => id, by)),
   })
-  return change.success ? change.data : refuse('invalid', 'Choose a place on the board that numbers can reach')
+  return Result.isSuccess(change)
+    ? change.success
+    : refuse('invalid', 'Choose a place on the board that numbers can reach')
 }
 
 /** Agents read bends as points on the board, but they are stored from the middle between the two ends. */
-const sentConnector = z.strictObject({ ...connector.unwrap().shape, bends: bendsInput.optional() })
-type Sent = Omit<z.input<typeof connector>, 'via'> & {
-  readonly via?: z.input<typeof connector>['via']
-  readonly bends?: z.input<typeof bendsInput> | undefined
+const sentConnector = exactly({ ...connector.fields, bends: Schema.optional(bendsInput) })
+type Sent = Omit<typeof connector.Encoded, 'via'> & {
+  readonly via?: (typeof connector.Encoded)['via']
+  readonly bends?: typeof bendsInput.Encoded | undefined
 }
 function stored(group: BoardReader, { bends, ...rest }: Sent) {
-  const edge = connector.safeParse(rest)
-  if (!edge.success) return refuse('invalid', problemWith(edge.error))
-  return bends === undefined ? edge.data : revised(edge.data, { bends }, (id) => frameInWorld(group, id))
+  const edge = readAs(connector, rest)
+  if (Result.isFailure(edge)) return refuse('invalid', problemWith(edge.failure))
+  return bends === undefined ? edge.success : revised(edge.success, { bends }, (id) => frameInWorld(group, id))
 }
 
-const input: z.ZodType<{
-  readonly frames: readonly z.input<typeof frame>[]
-  readonly connectors: readonly Sent[]
-  readonly x: number
-  readonly y: number
-}> = z.strictObject({
-  frames: z
-    .array(frame)
-    .readonly()
-    .describe('Whole frames with new IDs. A parent is another frame here, or null. x and y in it are from its corner'),
-  connectors: z
-    .array(sentConnector)
-    .readonly()
-    .describe('Lines between these frames or standing alone, with new IDs. Give bends as read_board does, not via'),
-  x: z.number().describe('Where the left edge of the group goes'),
-  y: z.number().describe('Where the top edge of the group goes'),
+const input: Schema.Codec<
+  {
+    readonly frames: readonly (typeof frame.Encoded)[]
+    readonly connectors: readonly Sent[]
+    readonly x: number
+    readonly y: number
+  },
+  unknown
+> = exactly({
+  frames: Schema.Array(frame).annotate({ readOnly: true }).annotate({
+    description:
+      'Whole frames with new IDs. A parent is another frame here, or null. x and y in it are from its corner',
+  }),
+  connectors: Schema.Array(sentConnector).annotate({ readOnly: true }).annotate({
+    description: 'Lines between these frames or standing alone, with new IDs. Give bends as read_board does, not via',
+  }),
+  x: Schema.Finite.annotate({ description: 'Where the left edge of the group goes' }),
+  y: Schema.Finite.annotate({ description: 'Where the top edge of the group goes' }),
 })
 export const insertFrames = defineEdit<BoardReader, Board>()({
   ...flowChange,
@@ -232,7 +237,7 @@ export const insertFrames = defineEdit<BoardReader, Board>()({
     y: 0,
   },
   resolve: (state, { frames, connectors, x, y }) => {
-    const items = frames.map((item) => frame.parse(item)),
+    const items = frames.map((item) => mustBe(frame, item)),
       group = new Board('', items),
       edges: Connector[] = []
     for (const sent of connectors) {

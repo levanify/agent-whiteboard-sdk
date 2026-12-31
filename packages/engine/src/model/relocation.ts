@@ -1,4 +1,3 @@
-import type { z } from 'zod'
 import { listOf, record } from '../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
@@ -8,7 +7,7 @@ import { objectId } from './spatial-index.ts'
 const point = record({ x: distance, y: distance })
 /** Many frames that go to other places in one step. */
 export const relocations = listOf(record({ id: objectId, before: point, after: point }))
-export type Relocations = z.output<typeof relocations>
+export type Relocations = typeof relocations.Type
 
 export function checkRelocations(state: BoardReader, moves: Relocations) {
   if (new Set(moves.map((move) => move.id)).size !== moves.length) return refuse('invalid', 'Move each frame once')

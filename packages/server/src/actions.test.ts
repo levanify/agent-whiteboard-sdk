@@ -1,10 +1,20 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, expect, test, vi } from 'vitest'
-import { type ActionName, actions } from './actions.ts'
-import { Boards } from './boards.ts'
+import { type ActionName, actions } from './actions/index.ts'
 import { crew, mcp } from './crew.ts'
 import { add, any, type Call, containing, type Example, examples, photo } from './examples.testing.ts'
 import { opened } from './opened.testing.ts'
+
+const breaks = vi.hoisted(() => ({ now: false }))
+vi.mock(import('./rules/tokens.ts'), async (original) => {
+  const { newId } = await original()
+  return {
+    newId: (prefix) => {
+      if (breaks.now) throw new Error('No answer from 10.0.0.7')
+      return newId(prefix)
+    },
+  }
+})
 
 const origin = 'http://localhost:4400',
   { people, join } = crew(origin),
@@ -68,22 +78,26 @@ async function prepare({ first }: Example) {
 
 test('every action that changes something is asked about afterwards', () => {
   const nothingStays: readonly ActionName[] = ['show_reaction', 'show_place']
-  const silent = actions.filter(({ name, reads }) => !reads && examples[name].leaves === undefined)
+  const silent = actions.filter(({ name, scope }) => scope === 'write' && examples[name].leaves === undefined)
   expect(silent.map(({ name }) => name).toSorted()).toEqual(nothingStays.toSorted())
 })
 
-const ways = actions.flatMap(({ name, isTool }) => [
-  ...(isTool === false ? [] : [{ name, way: 'MCP', over: overMcp }]),
+const ways = actions.flatMap(({ name, tool }) => [
+  ...(tool === false ? [] : [{ name, way: 'MCP', over: overMcp }]),
   { name, way: 'HTTP', over: overHttp },
 ])
 test.each(ways)('$name does what it says over $way, also when it is sent twice', async ({ name, over }) => {
   const example = examples[name],
     { key, ask, world } = await prepare(example),
     call = over(key),
-    input = example.input(world)
+    input = example.input(world),
+    logged = vi.spyOn(console, 'error')
   const started = people.actions.length,
     given = await call(name, input)
   expect(given).toMatchObject(example.gives(world))
+  // Such as that its answer is not as its schema says.
+  expect(logged.mock.calls).toEqual([])
+  logged.mockRestore()
   // Told once, with nothing that somebody wrote.
   const item = 'board' in input ? world.board : (given.board ?? null)
   expect(people.actions.slice(started)).toEqual([
@@ -128,8 +142,8 @@ test.each([
   }
 })
 test('Agent Access hears of an action that broke, and the agent does not hear what is behind it', async () => {
-  const broken = vi.spyOn(Boards.prototype, 'create').mockRejectedValue(new Error('No answer from 10.0.0.7')),
-    logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  breaks.now = true
   const key = people.allow(join('eve').id),
     asked = { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: '{"title":"New"}' },
     failed = containing({ action: 'create_board', outcome: 'failed', item: null })
@@ -141,7 +155,7 @@ test('Agent Access hears of an action that broke, and the agent does not hear wh
   })
   expect(heard).toEqual([failed, failed])
   expect(JSON.stringify(logged.mock.calls.map(String))).toContain('10.0.0.7')
-  broken.mockRestore()
+  breaks.now = false
   logged.mockRestore()
 })
 test('the server waits until Agent Access knows what agents did, and then has stopped', async () => {

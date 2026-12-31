@@ -1,22 +1,23 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { lastingNumber, record } from '../kernel/define/ids.ts'
+import { oneBy } from '../kernel/define/one-by.ts'
 
-export const entity = z.enum(['class', 'er', 'sequence'])
-export const cardinality = z.enum(['one', 'zeroOrOne', 'oneOrMany', 'zeroOrMany'])
-export const semantic = z.discriminatedUnion('kind', [
-  record({ kind: z.literal('inheritance') }),
-  record({ kind: z.literal('association') }),
-  record({ kind: z.literal('er'), from: cardinality, to: cardinality }),
+export const entity = Schema.Literals(['class', 'er', 'sequence'])
+export const cardinality = Schema.Literals(['one', 'zeroOrOne', 'oneOrMany', 'zeroOrMany'])
+export const semantic = oneBy('kind', [
+  record({ kind: Schema.Literal('inheritance') }),
+  record({ kind: Schema.Literal('association') }),
+  record({ kind: Schema.Literal('er'), from: cardinality, to: cardinality }),
   record({
-    kind: z.literal('message'),
-    order: lastingNumber('MessageOrder').refine((n) => Number.isInteger(n) && n >= 0 && n < 1000),
+    kind: Schema.Literal('message'),
+    order: lastingNumber('MessageOrder').check(Schema.makeFilter((n) => Number.isInteger(n) && n >= 0 && n < 1000)),
   }),
 ])
 
 export function compatible(
-  link: z.output<typeof semantic> | undefined,
-  from: z.output<typeof entity> | undefined,
-  to: z.output<typeof entity> | undefined,
+  link: typeof semantic.Type | undefined,
+  from: typeof entity.Type | undefined,
+  to: typeof entity.Type | undefined,
 ) {
   if (link === undefined) return true
   const expected = link.kind === 'message' ? 'sequence' : link.kind === 'er' ? 'er' : 'class'

@@ -3,7 +3,7 @@ import { type Browser as Chromium, chromium, type FrameLocator } from 'playwrigh
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { box, shared } from './bench.testing.ts'
 import { mcp, type Said } from './crew.ts'
-import { panel } from './panel.ts'
+import { panel } from './edge/panel.ts'
 
 /** The panel in a real browser, inside a stand-in for the chat app. */
 let chromiumHere: Chromium

@@ -1,5 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
 import { imported } from '../../model/flow.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
@@ -34,17 +37,28 @@ export const insertNotes = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: `Add up to ${mostFrames} sticky notes at once, one for each text, in rows from the top left`,
   stored: imported,
-  input: z.strictObject({
-    notes: z.array(z.string().max(32767)).min(1).max(mostFrames),
-    x: z.number().describe('The left edge of the first note'),
-    y: z.number().describe('The top edge of the first note'),
-    columns: z.int().min(1).max(mostFrames).optional().describe('Notes in a row. Without it, about as many as rows'),
-    fill: z.string().optional().describe('A hex colour. Without it they are yellow, or have the colour of the theme'),
+  input: exactly({
+    notes: Schema.Array(Schema.String.check(isUpTo(32767))).check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(mostFrames),
+    ),
+    x: Schema.Finite.annotate({ description: 'The left edge of the first note' }),
+    y: Schema.Finite.annotate({ description: 'The top edge of the first note' }),
+    columns: Schema.optional(
+      Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(mostFrames)).annotate({
+        description: 'Notes in a row. Without it, about as many as rows',
+      }),
+    ),
+    fill: Schema.optional(
+      Schema.String.annotate({
+        description: 'A hex colour. Without it they are yellow, or have the colour of the theme',
+      }),
+    ),
   }),
   example: { notes: ['Faster search', 'Dark mode', 'Fewer clicks'], x: 0, y: 0, columns: 3 },
   resolve: (state, { notes, x, y, columns = noteColumns(notes.length), fill }, context) => {
     const step = noteGrid.side + noteGrid.gap
-    const change = imported.safeParse({
+    const change = readAs(imported, {
       insert: true,
       frames: notes.map((label, i) => {
         const id = `b_${context.ids.next().replace(/[^a-zA-Z0-9]/g, '')}`,
@@ -53,8 +67,8 @@ export const insertNotes = defineEdit<BoardReader, Board>()({
       }),
       edges: [],
     })
-    return change.success
-      ? change.data
+    return Result.isSuccess(change)
+      ? change.success
       : refuse('invalid', 'Choose a place on the board that numbers can reach, and a hex colour such as #c4dcfb')
   },
 })

@@ -2,13 +2,18 @@ import {
   besideAll,
   byteLimit,
   type Imported,
+  ifReads,
   inserting,
   isRefusal,
+  loosely,
+  mustBe,
+  named,
   type RawEdit,
   type Refusal,
+  readAs,
 } from '@agent-whiteboard/engine'
 import { boardPicture, type LiveBoard, phrase, reasonOf } from '@agent-whiteboard/react'
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { made, ServerError, whyNot } from './server.ts'
 
 export interface Wish {
@@ -24,7 +29,7 @@ export interface Taken {
   readonly leftOut: readonly string[]
 }
 
-const lines = z.array(z.string())
+const lines = Schema.Array(Schema.String)
 async function send(path: string, body: string): Promise<Response> {
   const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(
     () => {
@@ -41,7 +46,7 @@ export async function takeFile(board: string, wish: Wish): Promise<Taken> {
   const response = await send(`/api/boards/${board}/file`, JSON.stringify(wish)),
     name = /filename\*=UTF-8''(.*)$/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? phrase('Board'),
     leftOut = decodeURIComponent(response.headers.get('X-Left-Out') ?? '[]')
-  return { file: await response.blob(), name: decodeURIComponent(name), leftOut: lines.parse(JSON.parse(leftOut)) }
+  return { file: await response.blob(), name: decodeURIComponent(name), leftOut: mustBe(lines, JSON.parse(leftOut)) }
 }
 /** A page may show it like this. Another address is not allowed here. */
 export const addressOf = (svg: string): string => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
@@ -100,7 +105,7 @@ export async function openBoardFile(
   where: { readonly organization?: string; readonly beside?: string },
 ): Promise<string> {
   const path = `/api/board-files?${new URLSearchParams({ ...where })}`
-  return made.parse(await (await send(path, await file.text())).json()).id
+  return mustBe(made, await (await send(path, await file.text())).json()).id
 }
 
 export const newId = (): string => crypto.randomUUID().replaceAll('-', '')
@@ -134,14 +139,14 @@ export async function putPicture(board: LiveBoard, file: File, at = besideAll(bo
 }
 
 const mostTogether = 8 * 1024 * 1024
-const drawing = z.looseObject({ files: z.record(z.string(), z.unknown()) })
-const held = z.looseObject({ dataURL: z.string() })
+const drawing = loosely({ files: named(Schema.String, Schema.Unknown) })
+const held = loosely({ dataURL: Schema.String })
 /** Turns the pictures in a drawing into ones that a board can hold, and that fit into one change together. */
 export async function withBoardPictures(source: string): Promise<string> {
-  const read = drawing.safeParse(parsed(source))
-  if (!read.success) return source
-  const pictures = Object.entries(read.data.files).flatMap(([id, one]) => {
-    const file = held.safeParse(one).data,
+  const read = readAs(drawing, parsed(source))
+  if (Result.isFailure(read)) return source
+  const pictures = Object.entries(read.success.files).flatMap(([id, one]) => {
+    const file = ifReads(held, one),
       [, type, data] = /^data:([\w/+.-]+);base64,([\s\S]*)$/.exec(file?.dataURL ?? '') ?? []
     if (type === undefined || data === undefined) return []
     try {
@@ -152,7 +157,7 @@ export async function withBoardPictures(source: string): Promise<string> {
   })
   const all = pictures.reduce((sum, { file }) => sum + file.size, 0),
     each = all > mostTogether ? Math.min(byteLimit, mostTogether / pictures.length) : byteLimit
-  const files: Record<string, unknown> = { ...read.data.files }
+  const files: Record<string, unknown> = { ...read.success.files }
   for (const { id, file } of pictures) {
     const picture = await boardPicture(file, each)
     if (picture === undefined) continue
@@ -161,7 +166,7 @@ export async function withBoardPictures(source: string): Promise<string> {
     // The reader looks at the bytes and not at this name.
     files[id] = { dataURL: `data:image/png;base64,${btoa(letters)}` }
   }
-  return JSON.stringify({ ...read.data, files })
+  return JSON.stringify({ ...read.success, files })
 }
 function parsed(source: string): unknown {
   try {
@@ -170,5 +175,5 @@ function parsed(source: string): unknown {
     return undefined
   }
 }
-export const isBoardFile = (source: string): boolean =>
-  z.object({ format: z.literal('agent-whiteboard') }).safeParse(parsed(source)).success
+const marked = Schema.Struct({ format: Schema.Literal('agent-whiteboard') })
+export const isBoardFile = (source: string): boolean => Result.isSuccess(readAs(marked, parsed(source)))

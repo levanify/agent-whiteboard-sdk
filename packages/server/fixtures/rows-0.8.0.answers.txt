@@ -1,0 +1,997 @@
+list_boards {}
+{
+ "boards": [
+  {
+   "id": "a_a644c3d8fb7539bd3d072ef9",
+   "title": "Copy",
+   "created": "2026-12-31T16:57:52.143Z",
+   "updated": "2026-12-31T16:57:52.143Z",
+   "revision": 0,
+   "role": "owner",
+   "starred": false,
+   "folder": null,
+   "address": "http://localhost:4400/#a_a644c3d8fb7539bd3d072ef9"
+  },
+  {
+   "id": "a_0b4a30292b2108599a5698c0",
+   "title": "From 0.8",
+   "created": "2026-12-31T16:57:49.588Z",
+   "updated": "2026-12-31T16:57:51.270Z",
+   "revision": 6,
+   "role": "owner",
+   "starred": true,
+   "folder": "f_c0ecb5e68e1bca4e7c47b5d4",
+   "address": "http://localhost:4400/#a_0b4a30292b2108599a5698c0"
+  }
+ ],
+ "count": 2,
+ "folders": [
+  {
+   "id": "f_c0ecb5e68e1bca4e7c47b5d4",
+   "name": "Work"
+  }
+ ]
+}
+read_board {"board":"a_0b4a30292b2108599a5698c0","version":0}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 0,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [],
+ "connectors": [],
+ "comments": []
+}
+read_board {"board":"a_0b4a30292b2108599a5698c0","version":1}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 1,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [
+  {
+   "id": "b_1",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "Start",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_2",
+   "parent": null,
+   "x": 400,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "End",
+   "locked": false,
+   "clip": false
+  }
+ ],
+ "connectors": [
+  {
+   "id": "e_1",
+   "from": {
+    "id": "b_1",
+    "side": "right"
+   },
+   "to": {
+    "id": "b_2",
+    "side": "left"
+   },
+   "label": "then"
+  }
+ ],
+ "comments": []
+}
+read_board {"board":"a_0b4a30292b2108599a5698c0","version":2}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 2,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [
+  {
+   "id": "b_1",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "Begin",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_2",
+   "parent": null,
+   "x": 400,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "End",
+   "locked": false,
+   "clip": false
+  }
+ ],
+ "connectors": [
+  {
+   "id": "e_1",
+   "from": {
+    "id": "b_1",
+    "side": "right"
+   },
+   "to": {
+    "id": "b_2",
+    "side": "left"
+   },
+   "label": "then"
+  }
+ ],
+ "comments": []
+}
+read_board {"board":"a_0b4a30292b2108599a5698c0","version":3}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 3,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [
+  {
+   "id": "b_1",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "Begin",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_2",
+   "parent": null,
+   "x": 440,
+   "y": 30,
+   "width": 200,
+   "height": 120,
+   "label": "End",
+   "locked": false,
+   "clip": false
+  }
+ ],
+ "connectors": [
+  {
+   "id": "e_1",
+   "from": {
+    "id": "b_1",
+    "side": "right"
+   },
+   "to": {
+    "id": "b_2",
+    "side": "left"
+   },
+   "label": "then"
+  }
+ ],
+ "comments": []
+}
+read_board {"board":"a_0b4a30292b2108599a5698c0","version":4}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 4,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [
+  {
+   "id": "b_1",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "Begin",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_2",
+   "parent": null,
+   "x": 400,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "End",
+   "locked": false,
+   "clip": false
+  }
+ ],
+ "connectors": [
+  {
+   "id": "e_1",
+   "from": {
+    "id": "b_1",
+    "side": "right"
+   },
+   "to": {
+    "id": "b_2",
+    "side": "left"
+   },
+   "label": "then"
+  }
+ ],
+ "comments": []
+}
+read_board {"board":"a_0b4a30292b2108599a5698c0","version":5}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 5,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [
+  {
+   "id": "b_1",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "Begin",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_2",
+   "parent": null,
+   "x": 400,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "End",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_9df64c5049c4bbebd8219801",
+   "parent": null,
+   "x": 680,
+   "y": 0,
+   "width": 128,
+   "height": 84,
+   "label": "Orders",
+   "locked": false,
+   "table": {
+    "columns": [
+     {
+      "id": "c_c43fe6c510b3d8baa36cac02",
+      "label": "Region",
+      "width": 64
+     },
+     {
+      "id": "c_a0297043ffe80045eda5766b",
+      "label": "Orders",
+      "width": 64
+     }
+    ],
+    "rows": [
+     {
+      "id": "r_c006f0ca0c81e91b108fc8d7",
+      "height": 28,
+      "cells": [
+       "East",
+       12
+      ]
+     },
+     {
+      "id": "r_5dd785bc641f5c760e2cfc83",
+      "height": 28,
+      "cells": [
+       "West",
+       30
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "connectors": [
+  {
+   "id": "e_1",
+   "from": {
+    "id": "b_1",
+    "side": "right"
+   },
+   "to": {
+    "id": "b_2",
+    "side": "left"
+   },
+   "label": "then"
+  }
+ ],
+ "comments": []
+}
+read_board {"board":"a_0b4a30292b2108599a5698c0","version":6}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 6,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [
+  {
+   "id": "b_1",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "Begin",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_2",
+   "parent": null,
+   "x": 400,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "End",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_9df64c5049c4bbebd8219801",
+   "parent": null,
+   "x": 680,
+   "y": 0,
+   "width": 128,
+   "height": 84,
+   "label": "Orders",
+   "locked": false,
+   "table": {
+    "columns": [
+     {
+      "id": "c_c43fe6c510b3d8baa36cac02",
+      "label": "Region",
+      "width": 64
+     },
+     {
+      "id": "c_a0297043ffe80045eda5766b",
+      "label": "Orders",
+      "width": 64
+     }
+    ],
+    "rows": [
+     {
+      "id": "r_c006f0ca0c81e91b108fc8d7",
+      "height": 28,
+      "cells": [
+       "East",
+       12
+      ]
+     },
+     {
+      "id": "r_5dd785bc641f5c760e2cfc83",
+      "height": 28,
+      "cells": [
+       "West",
+       30
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "connectors": [
+  {
+   "id": "e_1",
+   "from": {
+    "id": "b_1",
+    "side": "right"
+   },
+   "to": {
+    "id": "b_2",
+    "side": "left"
+   },
+   "label": "then"
+  }
+ ],
+ "comments": [
+  {
+   "id": "m_a133876c4655574b3f69d994",
+   "at": "b_1",
+   "by": "usr_0002",
+   "byName": "Claude for ann",
+   "when": "2026-12-31T16:57:51.265Z",
+   "text": "Too early?",
+   "open": true,
+   "replies": [],
+   "x": 100,
+   "y": 60
+  }
+ ]
+}
+list_comments {"board":"a_0b4a30292b2108599a5698c0"}
+{
+ "revision": 6,
+ "comments": [
+  {
+   "id": "m_a133876c4655574b3f69d994",
+   "at": "b_1",
+   "by": "usr_0002",
+   "byName": "Claude for ann",
+   "when": "2026-12-31T16:57:51.265Z",
+   "text": "Too early?",
+   "open": true,
+   "replies": [],
+   "on": "“Begin”",
+   "x": 100,
+   "y": 60
+  }
+ ]
+}
+list_versions {"board":"a_0b4a30292b2108599a5698c0"}
+{
+ "revision": 6,
+ "versions": [
+  {
+   "revision": 1,
+   "name": "Agreed",
+   "byName": "Claude for ann",
+   "at": "2026-12-31T16:57:51.327Z"
+  }
+ ]
+}
+read_meeting {"board":"a_0b4a30292b2108599a5698c0"}
+{
+ "timer": {
+  "byName": "Claude for ann",
+  "length": 300000,
+  "left": 299981,
+  "running": false
+ },
+ "vote": {
+  "state": "open",
+  "id": "v_397f78ae0cddb4a61d5e0c7f",
+  "byName": "Claude for ann",
+  "frames": [
+   "b_1",
+   "b_2"
+  ],
+  "each": 2,
+  "voted": 1
+ },
+ "privateNotes": {
+  "id": "r_1840e3655422d3cec7fe3327",
+  "byName": "Claude for ann",
+  "notes": [
+   {
+    "id": "b_0d5b2e68cc7c01bc028c0a56",
+    "byName": "Claude for ann",
+    "x": 0,
+    "y": 400
+   }
+  ]
+ }
+}
+list_people {"board":"a_0b4a30292b2108599a5698c0"}
+{
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann",
+   "role": "owner",
+   "isHere": false
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob",
+   "role": "editor",
+   "isHere": false
+  }
+ ],
+ "count": 2
+}
+compare_versions {"board":"a_0b4a30292b2108599a5698c0","from":0,"to":6}
+{
+ "from": 0,
+ "to": 6,
+ "count": 5,
+ "changes": [
+  {
+   "id": "b_1",
+   "kind": "added",
+   "says": "Added “Begin”"
+  },
+  {
+   "id": "b_2",
+   "kind": "added",
+   "says": "Added “End”"
+  },
+  {
+   "id": "b_9df64c5049c4bbebd8219801",
+   "kind": "added",
+   "says": "Added “Orders”"
+  },
+  {
+   "id": "e_1",
+   "kind": "added",
+   "says": "Connected “Begin” to “End”"
+  },
+  {
+   "id": "m_a133876c4655574b3f69d994",
+   "kind": "added",
+   "says": "Added the comment “Too early?” by Claude for ann on “Begin”"
+  }
+ ]
+}
+list_boards {"text":"West"}
+{
+ "boards": [
+  {
+   "id": "a_a644c3d8fb7539bd3d072ef9",
+   "title": "Copy",
+   "created": "2026-12-31T16:57:52.143Z",
+   "updated": "2026-12-31T16:57:52.143Z",
+   "revision": 0,
+   "role": "owner",
+   "starred": false,
+   "folder": null,
+   "found": "West",
+   "address": "http://localhost:4400/#a_a644c3d8fb7539bd3d072ef9"
+  },
+  {
+   "id": "a_0b4a30292b2108599a5698c0",
+   "title": "From 0.8",
+   "created": "2026-12-31T16:57:49.588Z",
+   "updated": "2026-12-31T16:57:51.270Z",
+   "revision": 6,
+   "role": "owner",
+   "starred": true,
+   "folder": "f_c0ecb5e68e1bca4e7c47b5d4",
+   "found": "West",
+   "address": "http://localhost:4400/#a_0b4a30292b2108599a5698c0"
+  }
+ ],
+ "count": 2,
+ "folders": [
+  {
+   "id": "f_c0ecb5e68e1bca4e7c47b5d4",
+   "name": "Work"
+  }
+ ]
+}
+list_templates {}
+{
+ "ready": [
+  {
+   "template": "kanban",
+   "title": "Kanban board",
+   "says": "Cards that move from to do to done"
+  },
+  {
+   "template": "retrospective",
+   "title": "Retrospective",
+   "says": "What went well, what did not, and what to do about it"
+  },
+  {
+   "template": "swot",
+   "title": "SWOT analysis",
+   "says": "Strengths, weaknesses, opportunities and threats"
+  },
+  {
+   "template": "business-model",
+   "title": "Business model canvas",
+   "says": "How a business works, on one page"
+  },
+  {
+   "template": "user-journey",
+   "title": "User journey",
+   "says": "What somebody does, thinks and feels, step by step"
+  },
+  {
+   "template": "flowchart",
+   "title": "Flowchart",
+   "says": "Steps and decisions of a process"
+  },
+  {
+   "template": "swimlane",
+   "title": "Swimlane process",
+   "says": "Who does which step of a process"
+  },
+  {
+   "template": "org-chart",
+   "title": "Org chart",
+   "says": "Who works with whom"
+  },
+  {
+   "template": "mind-map",
+   "title": "Mind map",
+   "says": "One topic and what belongs to it"
+  },
+  {
+   "template": "brainstorm",
+   "title": "Brainstorm",
+   "says": "One question and room for many ideas"
+  },
+  {
+   "template": "affinity-map",
+   "title": "Affinity map",
+   "says": "Sort many notes into groups and name them"
+  },
+  {
+   "template": "impact-effort",
+   "title": "Impact and effort matrix",
+   "says": "Choose what to do first"
+  },
+  {
+   "template": "weekly-plan",
+   "title": "Weekly plan",
+   "says": "A card for each thing to do, day by day"
+  },
+  {
+   "template": "project-plan",
+   "title": "Project plan",
+   "says": "What happens when, and what waits for what"
+  },
+  {
+   "template": "project-status",
+   "title": "Project status",
+   "says": "How far the work is, with a chart that follows the numbers"
+  },
+  {
+   "template": "timeline",
+   "title": "Timeline",
+   "says": "Milestones in the order they happen"
+  },
+  {
+   "template": "meeting-notes",
+   "title": "Meeting notes",
+   "says": "Agenda, notes, decisions and who does what"
+  }
+ ],
+ "kept": [
+  {
+   "template": "t_6af225fe8b4df8d320505866",
+   "title": "Kept",
+   "created": "2026-12-31T16:57:51.373Z"
+  }
+ ]
+}
+list_trash {}
+{
+ "boards": [
+  {
+   "id": "a_c305e10f7009ffbb20b5b2b9",
+   "title": "Old",
+   "deleted": "2026-12-31T16:57:52.271Z"
+  }
+ ],
+ "count": 1
+}
+GET /api/boards/a_0b4a30292b2108599a5698c0
+{"title":"From 0.8","role":"editor","revision":6,"snapshot":"{\"version\":1,\"title\":\"From 0.8\",\"comments\":[{\"id\":\"m_a133876c4655574b3f69d994\",\"at\":\"b_1\",\"by\":\"usr_0002\",\"byName\":\"Claude for ann\",\"when\":\"2026-12-31T16:57:51.265Z\",\"text\":\"Too early?\",\"open\":true,\"replies\":[]}],\"frames\":[{\"id\":\"b_1\",\"parent\":null,\"x\":0,\"y\":0,\"width\":200,\"height\":120,\"label\":\"Begin\",\"clip\":false,\"locked\":false},{\"id\":\"b_2\",\"parent\":null,\"x\":400,\"y\":0,\"width\":200,\"height\":120,\"label\":\"End\",\"clip\":false,\"locked\":false},{\"id\":\"b_9df64c5049c4bbebd8219801\",\"parent\":null,\"x\":680,\"y\":0,\"width\":128,\"height\":84,\"label\":\"Orders\",\"clip\":true,\"locked\":false,\"matrix\":{\"columns\":[{\"id\":\"c_c43fe6c510b3d8baa36cac02\",\"label\":\"Region\",\"width\":64},{\"id\":\"c_a0297043ffe80045eda5766b\",\"label\":\"Orders\",\"width\":64}],\"rows\":[{\"id\":\"r_c006f0ca0c81e91b108fc8d7\",\"height\":28,\"cells\":[\"East\",12]},{\"id\":\"r_5dd785bc641f5c760e2cfc83\",\"height\":28,\"cells\":[\"West\",30]}]}}],\"edges\":[{\"id\":\"e_1\",\"from\":{\"id\":\"b_1\",\"side\":\"right\"},\"to\":{\"id\":\"b_2\",\"side\":\"left\"},\"label\":\"then\"}]}"}
+GET /api/boards/a_0b4a30292b2108599a5698c0/seen-comments
+{"ids":["m_a133876c4655574b3f69d994"]}
+board_history {"board":"a_0b4a30292b2108599a5698c0"}
+{
+ "changes": [
+  {
+   "id": "h_4918ec9a3325d820ca11117f",
+   "revision": 6,
+   "by": "usr_0002",
+   "byName": "Claude for ann",
+   "via": "agent",
+   "at": "2026-12-31T16:57:51.270Z",
+   "undoes": [],
+   "says": "A question"
+  },
+  {
+   "id": "h_4158ad20aaeed71a53099860",
+   "revision": 5,
+   "by": "usr_0002",
+   "byName": "Claude for ann",
+   "via": "agent",
+   "at": "2026-12-31T16:57:51.077Z",
+   "undoes": [],
+   "says": "Import a table"
+  },
+  {
+   "id": "h_8a7673285fc361687805b49d",
+   "revision": 4,
+   "by": "usr_0002",
+   "byName": "ann",
+   "via": "web",
+   "at": "2026-12-31T16:57:50.865Z",
+   "undoes": [
+    "h_25e8957d55f823a893d732c9"
+   ],
+   "says": "Undo"
+  },
+  {
+   "id": "h_25e8957d55f823a893d732c9",
+   "revision": 3,
+   "by": "usr_0002",
+   "byName": "ann",
+   "via": "web",
+   "at": "2026-12-31T16:57:50.789Z",
+   "undoes": [],
+   "says": "Move"
+  },
+  {
+   "id": "h_e1d4b3b10f5932265fb6325d",
+   "revision": 2,
+   "by": "usr_0002",
+   "byName": "Claude for ann",
+   "via": "agent",
+   "at": "2026-12-31T16:57:50.523Z",
+   "undoes": [],
+   "says": "Other words"
+  },
+  {
+   "id": "h_696a7969a3d000bc0aa64cf7",
+   "revision": 1,
+   "by": "usr_0002",
+   "byName": "Claude for ann",
+   "via": "agent",
+   "at": "2026-12-31T16:57:50.476Z",
+   "undoes": [],
+   "says": "Two boxes"
+  }
+ ]
+}
+edit_board {"board":"a_0b4a30292b2108599a5698c0","revision":0,"says":"Two boxes","changeId":"agent-0001","edits":[{"edit":"addFrame","y":0,"width":200,"height":120,"clip":false,"id":"b_1","x":0,"label":"Start"}]}
+{
+ "refused": "invalid",
+ "message": "This changeId was used for something else. Give each change an ID of its own",
+ "old": []
+}
+edit_board {"board":"a_0b4a30292b2108599a5698c0","revision":0,"says":"Two boxes","changeId":"agent-0001","edits":[{"edit":"addFrame","y":0,"width":200,"height":120,"clip":false,"id":"b_1","x":0,"label":"Start"},{"edit":"addFrame","y":0,"width":200,"height":120,"clip":false,"id":"b_2","x":400,"label":"End"},{"edit":"connectFrames","from":{"id":"b_1","side":"right"},"to":{"id":"b_2","side":"left"},"label":"then","id":"e_1"}]}
+{
+ "revision": 1,
+ "change": "h_696a7969a3d000bc0aa64cf7",
+ "made": [
+  "b_1",
+  "b_2",
+  "e_1"
+ ]
+}
+undo h_4918ec9a3325d820ca11117f
+7
+undo h_4158ad20aaeed71a53099860
+8
+undo h_8a7673285fc361687805b49d
+9
+undo h_25e8957d55f823a893d732c9
+This change is undone already
+undo h_e1d4b3b10f5932265fb6325d
+10
+undo h_696a7969a3d000bc0aa64cf7
+You or somebody else changed this afterwards, so it can no longer be undone
+read_board {"board":"a_0b4a30292b2108599a5698c0"}
+{
+ "title": "From 0.8",
+ "yourRole": "owner",
+ "mayEdit": true,
+ "revision": 10,
+ "people": [
+  {
+   "id": "usr_0002",
+   "name": "ann"
+  },
+  {
+   "id": "usr_0004",
+   "name": "bob"
+  }
+ ],
+ "frames": [
+  {
+   "id": "b_1",
+   "parent": null,
+   "x": 0,
+   "y": 0,
+   "width": 200,
+   "height": 120,
+   "label": "Start",
+   "locked": false,
+   "clip": false
+  },
+  {
+   "id": "b_2",
+   "parent": null,
+   "x": 440,
+   "y": 30,
+   "width": 200,
+   "height": 120,
+   "label": "End",
+   "locked": false,
+   "clip": false
+  }
+ ],
+ "connectors": [
+  {
+   "id": "e_1",
+   "from": {
+    "id": "b_1",
+    "side": "right"
+   },
+   "to": {
+    "id": "b_2",
+    "side": "left"
+   },
+   "label": "then"
+  }
+ ],
+ "comments": []
+}
+list_templates {}
+{
+ "ready": [
+  {
+   "template": "kanban",
+   "title": "Kanban board",
+   "says": "Cards that move from to do to done"
+  },
+  {
+   "template": "retrospective",
+   "title": "Retrospective",
+   "says": "What went well, what did not, and what to do about it"
+  },
+  {
+   "template": "swot",
+   "title": "SWOT analysis",
+   "says": "Strengths, weaknesses, opportunities and threats"
+  },
+  {
+   "template": "business-model",
+   "title": "Business model canvas",
+   "says": "How a business works, on one page"
+  },
+  {
+   "template": "user-journey",
+   "title": "User journey",
+   "says": "What somebody does, thinks and feels, step by step"
+  },
+  {
+   "template": "flowchart",
+   "title": "Flowchart",
+   "says": "Steps and decisions of a process"
+  },
+  {
+   "template": "swimlane",
+   "title": "Swimlane process",
+   "says": "Who does which step of a process"
+  },
+  {
+   "template": "org-chart",
+   "title": "Org chart",
+   "says": "Who works with whom"
+  },
+  {
+   "template": "mind-map",
+   "title": "Mind map",
+   "says": "One topic and what belongs to it"
+  },
+  {
+   "template": "brainstorm",
+   "title": "Brainstorm",
+   "says": "One question and room for many ideas"
+  },
+  {
+   "template": "affinity-map",
+   "title": "Affinity map",
+   "says": "Sort many notes into groups and name them"
+  },
+  {
+   "template": "impact-effort",
+   "title": "Impact and effort matrix",
+   "says": "Choose what to do first"
+  },
+  {
+   "template": "weekly-plan",
+   "title": "Weekly plan",
+   "says": "A card for each thing to do, day by day"
+  },
+  {
+   "template": "project-plan",
+   "title": "Project plan",
+   "says": "What happens when, and what waits for what"
+  },
+  {
+   "template": "project-status",
+   "title": "Project status",
+   "says": "How far the work is, with a chart that follows the numbers"
+  },
+  {
+   "template": "timeline",
+   "title": "Timeline",
+   "says": "Milestones in the order they happen"
+  },
+  {
+   "template": "meeting-notes",
+   "title": "Meeting notes",
+   "says": "Agenda, notes, decisions and who does what"
+  }
+ ],
+ "kept": [
+  {
+   "template": "t_6af225fe8b4df8d320505866",
+   "title": "Kept",
+   "created": "2026-12-31T16:57:51.373Z"
+  }
+ ]
+}

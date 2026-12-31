@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -15,9 +15,11 @@ export const unmergeBoardCells = defineEdit<BoardReader, Board>()({
   says: 'Make merged table cells separate again, all that a block touches. What they say stays in the first cell of each',
   stored: replaceTable,
   input: record({
-    id: z.string(),
+    id: Schema.String,
     from: corner,
-    to: corner.optional().describe('The opposite corner. Without it: the merged cell that this one is part of'),
+    to: Schema.optional(
+      corner.annotate({ description: 'The opposite corner. Without it: the merged cell that this one is part of' }),
+    ),
   }),
   example: { id: 'b_1', from: { row: 'r_1', column: 'c_1' } },
   resolve: (state, { id, from, to = from }) =>

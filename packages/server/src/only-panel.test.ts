@@ -1,20 +1,24 @@
+import { Effect, Schema } from 'effect'
 import { expect, test, vi } from 'vitest'
-import { z } from 'zod'
 import { crew, mcp } from './crew.ts'
 import { opened } from './opened.testing.ts'
 
 /** Two tools as a product could give its panel. Whiteboard has none of its own yet. */
-vi.mock('./actions.ts', async (original) => {
-  const { action } = await import('./action.ts'),
-    real = await original<typeof import('./actions.ts')>()
-  const about = { onlyPanel: true, unseen: true, method: 'POST', kit: {} } as const,
-    shape = { word: z.string().optional() }
+vi.mock('./actions/index.ts', async (original) => {
+  const { act } = await import('./actions/action.ts'),
+    real = await original<typeof import('./actions/index.ts')>()
+  const about = { hidden: true, unseen: true, method: 'POST', kit: {} } as const,
+    shape = {
+      input: { word: Schema.optional(Schema.String) },
+      answer: Schema.Struct({}),
+      run: () => Effect.succeed({}),
+    }
   return {
     ...real,
     actions: [
       ...real.actions,
-      action({ ...about, name: 'look_for_news', says: 'News', reads: true, path: '/news' }, shape, () => ({})),
-      action({ ...about, name: 'keep_place', says: 'Place', reads: false, path: '/place' }, shape, () => ({})),
+      act({ ...about, ...shape, name: 'look_for_news', description: 'News', scope: 'read', path: '/news' }),
+      act({ ...about, ...shape, name: 'keep_place', description: 'Place', scope: 'write', path: '/place' }),
     ],
   }
 })

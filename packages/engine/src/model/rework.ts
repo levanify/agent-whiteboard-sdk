@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { listOf, type NonEmpty, record } from '../kernel/define/ids.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import { card } from './card.ts'
 import { framesOf } from './connector.ts'
@@ -27,48 +29,55 @@ import { style } from './style.ts'
 import { tags } from './tag.ts'
 
 const parts = record({
-  parent: objectId.nullable().optional(),
-  x: distance.optional(),
-  y: distance.optional(),
-  width: extent.optional(),
-  height: extent.optional(),
-  label: label.optional(),
-  card: card.nullable().optional(),
-  runs: runs.nullable().optional(),
-  style: style.nullable().optional(),
-  tags: tags.nullable().optional(),
+  parent: Schema.optional(Schema.NullOr(objectId)),
+  x: Schema.optional(distance),
+  y: Schema.optional(distance),
+  width: Schema.optional(extent),
+  height: Schema.optional(extent),
+  label: Schema.optional(label),
+  card: Schema.optional(Schema.NullOr(card)),
+  runs: Schema.optional(Schema.NullOr(runs)),
+  style: Schema.optional(Schema.NullOr(style)),
+  tags: Schema.optional(Schema.NullOr(tags)),
 })
 const keys = ['parent', 'x', 'y', 'width', 'height', 'label', 'runs', 'card', 'style', 'tags'] as const
 type Key = (typeof keys)[number]
 /** What one frame was and what it becomes. */
 export const update = record({ id: objectId, before: parts, after: parts })
 export const row = record({ id: objectId, order: listOf(objectId) })
-export const place = record({ id: objectId, row: objectId, above: objectId.nullable(), below: objectId.nullable() })
+export const place = record({
+  id: objectId,
+  row: objectId,
+  above: Schema.NullOr(objectId),
+  below: Schema.NullOr(objectId),
+})
 /**
  * Several frames that belong together, changed as one: what is new, what is gone and which parts of the rest differ.
  * In a kanban, those are only what somebody meant to change. What makes room for it is beside them, and is worked out
  * again if the kanban is not the same any more, so two people can drop a card into one column at the same moment.
  */
 export const rework = record({
-  kind: z.literal('rework'),
+  kind: Schema.Literal('rework'),
   made: listOf(frame),
   gone: listOf(frame),
   moved: listOf(update),
-  kanban: record({
-    /** The order that the columns, and the cards of each, were in. */
-    rows: listOf(row),
-    places: listOf(place),
-    around: listOf(update),
-  }).optional(),
+  kanban: Schema.optional(
+    record({
+      /** The order that the columns, and the cards of each, were in. */
+      rows: listOf(row),
+      places: listOf(place),
+      around: listOf(update),
+    }),
+  ),
   /** For frames that get another parent: which of the frames there lie right above them. The topmost come first. */
-  layers: listOf(record({ id: objectId, above: listOf(objectId) })).optional(),
+  layers: Schema.optional(listOf(record({ id: objectId, above: listOf(objectId) }))),
 })
-export type Rework = z.output<typeof rework>
-type Row = z.output<typeof row>
-type Place = z.output<typeof place>
+export type Rework = typeof rework.Type
+type Row = typeof row.Type
+type Place = typeof place.Type
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
-export function differing(now: Frame, next: Frame): z.input<typeof update> | undefined {
+export function differing(now: Frame, next: Frame): typeof update.Encoded | undefined {
   const changed = keys.filter((key) => !same(now[key], next[key]))
   const read = (from: Frame) => Object.fromEntries(changed.map((key) => [key, from[key] ?? null]))
   return changed.length === 0 ? undefined : { id: now.id, before: read(now), after: read(next) }
@@ -100,8 +109,8 @@ function placesOf(ids: readonly FrameId[], rows: readonly Row[], before: readonl
 /** What has to change so that the board holds these frames. With `meant`, the others are a kanban making room. */
 export function reworking(state: BoardReader, after: readonly Frame[], meant?: readonly string[]) {
   const made: Frame[] = [],
-    moved: z.input<typeof update>[] = [],
-    around: z.input<typeof update>[] = []
+    moved: (typeof update.Encoded)[] = [],
+    around: (typeof update.Encoded)[] = []
   for (const next of after) {
     const now = state.frames.get(next.id)
     if (now === undefined) made.push(next)
@@ -114,7 +123,7 @@ export function reworking(state: BoardReader, after: readonly Frame[], meant?: r
   const next = meant && new Board('', [...state.frames.values(), ...after]),
     ids = after.filter(({ kanban, lane }) => kanban !== undefined || lane !== undefined).map(({ id }) => id)
   const rows = rowsAround(state, ids)
-  const change = rework.safeParse({
+  const change = readAs(rework, {
     kind: 'rework',
     made,
     gone: [],
@@ -133,18 +142,20 @@ export function reworking(state: BoardReader, after: readonly Frame[], meant?: r
           },
         }),
   })
-  return change.success ? change.data : refuse('invalid', 'Use shorter text and positions closer to the middle')
+  return Result.isSuccess(change)
+    ? change.success
+    : refuse('invalid', 'Use shorter text and positions closer to the middle')
 }
 
 const stale = () => refuse('changed_since', 'Read the current frames before changing them')
-export function patched(item: Frame, after: z.output<typeof parts>): Frame {
+export function patched(item: Frame, after: typeof parts.Type): Frame {
   const all = Object.entries({ ...item, ...after }),
     // Null takes a part away.
     isKept = ([name, part]: readonly [string, unknown]) => part !== undefined && (part !== null || name === 'parent')
-  return frame.parse(Object.fromEntries(all.filter(isKept)))
+  return mustBe(frame, Object.fromEntries(all.filter(isKept)))
 }
 
-export const isAt = (item: Frame | undefined, { before }: z.output<typeof update>): boolean =>
+export const isAt = (item: Frame | undefined, { before }: typeof update.Type): boolean =>
   item !== undefined && keys.every((key) => before[key] === undefined || same(item[key], before[key]))
 /** What a kanban decides about the frames in it, so it is not a clash if it changed. */
 function withoutRoom(state: BoardReader, { x: _x, y: _y, width: _width, height, ...item }: Frame) {
@@ -224,7 +235,7 @@ function refitted(state: BoardReader, change: Rework) {
       const now = state.frames.get(item.id)
       return now === undefined || now === item || meant.has(item.id) !== isMeant ? [] : (differing(now, item) ?? [])
     })
-  return rework.parse({
+  return mustBe(rework, {
     ...change,
     made: made.map((item) => next.frames.get(item.id) ?? item),
     gone: left,

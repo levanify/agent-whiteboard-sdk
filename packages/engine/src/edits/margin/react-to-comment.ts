@@ -1,16 +1,18 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { CommentSaid, commentSaid, commentThere, signed } from '../../drawing/changing/margin-asks.ts'
 import { commentPlace } from '../../drawing/changing/margin-changes.ts'
 import type { Comment, HasMargin, WritesMargin } from '../../drawing/model/margin.ts'
 import { defineEdit, defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
+import { exactly } from '../../kernel/define/exactly.ts'
 import { CommentId, PersonId, record, UserText } from '../../kernel/define/ids.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { reactions } from '../../kernel/messages/presence.ts'
 import { emoji, reactionsOn } from '../../model/reaction.ts'
 
 /** One reaction of one person to a comment or to one of its replies. */
-const step = record({ comment: CommentId, part: CommentId, emoji, by: PersonId, byName: UserText, on: z.boolean() })
-type Step = z.output<typeof step>
+const step = record({ comment: CommentId, part: CommentId, emoji, by: PersonId, byName: UserText, on: Schema.Boolean })
+type Step = typeof step.Type
 type Part = Comment | Comment['replies'][number]
 const partOf = ({ margin }: Pick<HasMargin, 'margin'>, { comment, part }: Pick<Step, 'comment' | 'part'>) => {
   const on = margin.comments.find(({ id }) => id === comment)
@@ -23,7 +25,7 @@ function reacted<T extends Part>({ reactions = [], ...rest }: T, { emoji, by, by
   const next = on
     ? [...reactions, { emoji, by, byName }]
     : reactions.filter((one) => one.emoji !== emoji || one.by !== by)
-  return next.length === 0 ? rest : { ...rest, reactions: reactionsOn.parse(next) }
+  return next.length === 0 ? rest : { ...rest, reactions: mustBe(reactionsOn, next) }
 }
 const reacting = Object.freeze({
   version: 1,
@@ -70,7 +72,7 @@ export const reactToComment = defineEdit<HasMargin, WritesMargin>()({
   name: 'reactToComment',
   role: 'commenter',
   says: 'Put an emoji on a comment or a reply as your person, or take back the one they put there. One of each emoji per person. It works on a resolved discussion too',
-  input: z.strictObject({ comment: CommentSaid, emoji: z.enum(reactions), on: z.boolean() }),
+  input: exactly({ comment: CommentSaid, emoji: Schema.Literals(reactions), on: Schema.Boolean }),
   example: { comment: 'm_1', emoji: '👍', on: true },
   resolve: (file, { comment, emoji: chosen, on }, context) => {
     const thread = commentSaid(file, comment),
@@ -78,10 +80,10 @@ export const reactToComment = defineEdit<HasMargin, WritesMargin>()({
     if (isRefusal(thread)) return thread
     if (isRefusal(who)) return who
     const part = [thread, ...thread.replies].find(({ id }) => id === comment) ?? thread,
-      asked = { comment: thread.id, part: part.id, emoji: emoji.parse(chosen), by: who.by },
+      asked = { comment: thread.id, part: part.id, emoji: mustBe(emoji, chosen), by: who.by },
       there = mine(part, asked)
     if (on === (there !== undefined))
       return refuse('invalid', on ? 'You have this reaction on it already' : 'You have no such reaction on it')
-    return step.parse({ ...asked, byName: there?.byName ?? who.byName, on })
+    return mustBe(step, { ...asked, byName: there?.byName ?? who.byName, on })
   },
 })

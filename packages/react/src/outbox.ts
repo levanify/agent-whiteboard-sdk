@@ -1,36 +1,43 @@
-import { SentChange, type SentUndo } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import { ifReads, oneBy, SentChange, type SentUndo } from '@agent-whiteboard/engine'
+import { Schema } from 'effect'
 import { type Keep, keptInBrowser } from './browser-rows.ts'
 import { nameIn, phrase } from './language/phrase.ts'
 import { reasonOf } from './language/refusals.ts'
+import { OwnChanges } from './own-changes.ts'
 
-const of = { key: z.string(), address: z.string(), person: z.string(), connection: z.string(), made: z.number() }
+const of = {
+  key: Schema.String,
+  address: Schema.String,
+  person: Schema.String,
+  connection: Schema.String,
+  made: Schema.Finite,
+}
 /** Something the server does not have yet. It is sent in the order in which it was made. */
-const Kept = z.discriminatedUnion('kind', [
-  z.object({
+const Kept = oneBy('kind', [
+  Schema.Struct({
     ...of,
-    kind: z.literal('change'),
+    kind: Schema.Literal('change'),
     sent: SentChange,
     /** The person took it back, but the server may have it. */
-    undone: z.literal(true).optional(),
+    undone: Schema.optional(Schema.Literal(true)),
   }),
-  z.object({
+  Schema.Struct({
     ...of,
-    kind: z.literal('note'),
+    kind: Schema.Literal('note'),
     /** The private notes it belongs to. Nothing here means that the server never turned them on. */
-    round: z.string(),
-    id: z.string(),
+    round: Schema.String,
+    id: Schema.String,
     /** Null for one that its writer deleted. */
-    note: z.object({ id: z.string(), x: z.number(), y: z.number(), words: z.string() }).nullable(),
+    note: Schema.NullOr(Schema.Struct({ id: Schema.String, x: Schema.Finite, y: Schema.Finite, words: Schema.String })),
   }),
 ])
-type Kept = z.output<typeof Kept>
+type Kept = typeof Kept.Type
 export type KeptNote = Extract<Kept, { kind: 'note' }>
 
 const every = 'wait#'
 const lockOf = (connection: string): string => `agent-whiteboard/${connection}`
 const parsed = async (keep: Keep): Promise<readonly Kept[]> =>
-  (await keep.list(every)).flatMap((one) => Kept.safeParse(one).data ?? []).toSorted((a, b) => a.made - b.made)
+  (await keep.list(every)).flatMap((one) => ifReads(Kept, one) ?? []).toSorted((a, b) => a.made - b.made)
 const boardIn = (address: string): string => decodeURIComponent(address.slice(address.lastIndexOf('/') + 1))
 const quietly = (work: Promise<void>): void => void work.catch(() => undefined)
 
@@ -124,7 +131,7 @@ export class Outbox {
   get isSafe(): boolean {
     return [...this.#keys.keys()].every((id) => this.#safe.has(id))
   }
-  /** Takes over what earlier pages of this person on this board left here. */
+  /** Takes over what earlier pages of this person on this board left here. The changes keep the name of their page. */
   async adopt(): Promise<readonly Kept[]> {
     const adopted: Kept[] = []
     const left = async () =>
@@ -133,7 +140,7 @@ export class Outbox {
       )
     await eachLeft(left, async (mine) => {
       for (const one of mine) {
-        if (one.kind === 'change') this.add({ ...one.sent, connection: this.connection }, one.undone)
+        if (one.kind === 'change') this.add(one.sent, one.undone)
         else this.addNote(one.round, one.id, one.note)
         adopted.push(one)
         await this.#keep.remove(one.key).catch(() => undefined)
@@ -155,9 +162,19 @@ export interface LateChanges {
   /** Still in this browser, because the server could not be reached. */
   readonly left: number
 }
-const signedIn = z.object({ person: z.object({ id: z.string() }).nullable() })
-const refusal = z.object({ refused: z.string(), message: z.string() })
-const saved = z.object({ change: z.object({ id: z.string() }) })
+const signedIn = Schema.Struct({ person: Schema.NullOr(Schema.Struct({ id: Schema.String })) })
+const refusal = Schema.Struct({ refused: Schema.String, message: Schema.String })
+const saved = Schema.Struct({
+  change: Schema.Struct({ id: Schema.String, revision: Schema.Finite, session: Schema.String }),
+})
+const savedIn = async (answer: Response) =>
+  ifReads(
+    saved,
+    await answer
+      .clone()
+      .json()
+      .catch(() => undefined),
+  )?.change
 
 const waitingOf = async (person: string, server: string, keep: Keep): Promise<readonly Kept[]> =>
   (await parsed(keep)).filter((one) => one.person === person && one.address.startsWith(`${server}/api/boards/`))
@@ -174,9 +191,13 @@ export async function waitingChanges(person: string, server = '', keep = keptInB
 /** Takes what a person did not send out of this browser. It cannot be brought back. */
 export async function forgetWaitingChanges(person: string, server = '', keep = keptInBrowser): Promise<void> {
   // An older release may have kept something that this one cannot read.
-  const mine = z.object({ key: z.string(), person: z.literal(person).optional(), address: z.string().optional() })
+  const mine = Schema.Struct({
+    key: Schema.String,
+    person: Schema.optional(Schema.Literal(person)),
+    address: Schema.optional(Schema.String),
+  })
   for (const row of await keep.list(every)) {
-    const { key, address = server } = mine.safeParse(row).data ?? {}
+    const { key, address = server } = ifReads(mine, row) ?? {}
     if (key !== undefined && address.startsWith(server)) await keep.remove(key).catch(() => undefined)
   }
 }
@@ -200,7 +221,7 @@ async function takeBack(
   me: string,
   answer: Response,
 ): Promise<Response | undefined> {
-  const change = saved.safeParse(await answer.json().catch(() => undefined)).data?.change.id
+  const change = (await savedIn(answer))?.id
   if (change === undefined) return undefined
   return fetch(`${one.address}/undo?as=${encodeURIComponent(me)}`, {
     method: 'POST',
@@ -229,20 +250,26 @@ export async function sendLateChanges(board?: string, server = '', keep: Keep = 
     (response) => response.json(),
     () => undefined,
   )
-  me = signedIn.safeParse(answer).data?.person?.id
+  me = ifReads(signedIn, answer)?.person?.id
   if (me === undefined) return result
   const as = me
   await eachLeft(left, async (mine) => {
-    for (const [index, one] of mine.entries()) {
-      const isUndone = one.kind === 'change' && one.undone === true,
+    const own = new OwnChanges('')
+    for (const [index, left] of mine.entries()) {
+      const one = left.kind === 'change' ? { ...left, sent: own.onTop(left.sent) } : left,
+        isUndone = one.kind === 'change' && one.undone === true,
         first = await fetch(...request(one, as)).catch(() => undefined),
         response = isUndone && first?.ok === true ? await takeBack(one, as, first) : first
+      for (const answer of new Set([first, response])) {
+        const change = answer?.ok === true && one.kind === 'change' ? await savedIn(answer) : undefined
+        if (change !== undefined) own.saved(change)
+      }
       if (response === undefined || response.status >= 500 || response.status === 429 || response.status === 401) {
         result.left += mine.length - index
         return
       }
       if (!response.ok && (!isUndone || first?.ok === true)) {
-        const why = refusal.safeParse(await response.json().catch(() => undefined)).data
+        const why = ifReads(refusal, await response.json().catch(() => undefined))
         const message = why === undefined ? phrase('The server refused this change') : reasonOf(why)
         const says = one.kind === 'change' ? one.sent.says : (one.note?.words ?? phrase('Delete a private note'))
         result.refused.push({

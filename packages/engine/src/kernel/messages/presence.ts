@@ -1,51 +1,60 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
+import { isUpTo } from '../define/formats.ts'
 import { listOf, record, told } from '../define/ids.ts'
 
-const spot = record({ x: z.number(), y: z.number() })
-export type Spot = z.infer<typeof spot>
+const spot = record({ x: Schema.Finite, y: Schema.Finite })
+export type Spot = typeof spot.Type
 const Camera = record({
-  x: z.number(),
-  y: z.number(),
-  zoom: z.number().positive(),
-  width: z.number().positive(),
-  height: z.number().positive(),
+  x: Schema.Finite,
+  y: Schema.Finite,
+  zoom: Schema.Finite.check(Schema.isGreaterThan(0)),
+  width: Schema.Finite.check(Schema.isGreaterThan(0)),
+  height: Schema.Finite.check(Schema.isGreaterThan(0)),
 })
 /** The middle of what a window shows, in board units, and the size of that window in pixels. */
-export type Camera = z.infer<typeof Camera>
+export type Camera = typeof Camera.Type
 
 export const mostChosen = 200
 export const mostLaserPoints = 64
 /** What one open window shows and points at. A message carries only the parts that are new. */
 export const Here = record({
-  camera: Camera.optional(),
-  pointer: spot.nullable().optional(),
-  chosen: z.array(z.string().max(60)).max(mostChosen).readonly().optional(),
+  camera: Schema.optional(Camera),
+  pointer: Schema.optional(Schema.NullOr(spot)),
+  chosen: Schema.optional(
+    Schema.Array(Schema.String.check(isUpTo(60)))
+      .check(Schema.isMaxLength(mostChosen))
+      .annotate({ readOnly: true }),
+  ),
   /** Where the laser went since the message before. */
-  laser: z.array(spot).max(mostLaserPoints).readonly().optional(),
+  laser: Schema.optional(Schema.Array(spot).check(Schema.isMaxLength(mostLaserPoints)).annotate({ readOnly: true })),
   /** The connection this window follows. */
-  follows: z.string().max(60).nullable().optional(),
+  follows: Schema.optional(Schema.NullOr(Schema.String.check(isUpTo(60)))),
 })
-export type Here = z.infer<typeof Here>
+export type Here = typeof Here.Type
 
 /** One open window of a person, or an agent at work. An agent has the ID of its person and its own name. */
 export const PersonHere = told({
-  id: z.string(),
-  name: z.string(),
-  via: z.enum(['web', 'agent']),
-  connection: z.string(),
+  id: Schema.String,
+  name: Schema.String,
+  via: Schema.Literals(['web', 'agent']),
+  connection: Schema.String,
   here: Here,
 })
-export type PersonHere = z.infer<typeof PersonHere>
-export const Moved = told({ connection: z.string(), here: Here })
-export type Moved = z.infer<typeof Moved>
+export type PersonHere = typeof PersonHere.Type
+export const Moved = told({ connection: Schema.String, here: Here })
+export type Moved = typeof Moved.Type
 
 export const reactions = ['👍', '❤️', '🎉', '😂', '😮', '👏', '🤔', '👎'] as const
-export const SentHere = record({ connection: z.string().max(60), here: Here })
-export const SentReaction = record({ connection: z.string().max(60), emoji: z.enum(reactions), at: spot })
-export const SentGather = record({ connection: z.string().max(60) })
-export const Reacted = told({ connection: z.string(), emoji: z.enum(reactions), at: spot })
-export const Member = told({ id: z.string(), name: z.string() })
-export type Member = z.infer<typeof Member>
+export const SentHere = record({ connection: Schema.String.check(isUpTo(60)), here: Here })
+export const SentReaction = record({
+  connection: Schema.String.check(isUpTo(60)),
+  emoji: Schema.Literals(reactions),
+  at: spot,
+})
+export const SentGather = record({ connection: Schema.String.check(isUpTo(60)) })
+export const Reacted = told({ connection: Schema.String, emoji: Schema.Literals(reactions), at: spot })
+export const Member = told({ id: Schema.String, name: Schema.String })
+export type Member = typeof Member.Type
 export const Members = listOf(Member)
 
 /** Where a window is once this has happened. Laser points are passed on and never kept. */

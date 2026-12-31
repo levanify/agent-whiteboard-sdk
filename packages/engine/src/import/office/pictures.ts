@@ -1,4 +1,3 @@
-import type { z } from 'zod'
 import { pictureSize } from '../../drawing/pictures/picture-size.ts'
 import type { frame } from '../../model/frame.ts'
 import { byteLimit, pictureHeight } from '../../model/media.ts'
@@ -12,7 +11,7 @@ import { Unreadable } from './unreadable.ts'
  * the drawings of Windows. A browser and a server each do it in their own way.
  */
 export type MakePicture = (bytes: Uint8Array, most: number) => Promise<Uint8Array | undefined>
-export type Draft = z.input<typeof frame>
+export type Draft = typeof frame.Encoded
 type Drawn = Extract<NonNullable<Draft['artwork']>, { kind: 'picture' }>
 export interface Shown {
   /** The part of the file that holds it. */

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { type Connector, connector } from '../model/connector.ts'
 import type { FrameId } from '../model/frame.ts'
 import type { Placed } from './obstacles.ts'
@@ -30,7 +31,7 @@ function board(size: number) {
   const edges = Array.from({ length: size }, (_, i): Connector => {
     const line = pick(['elbow', 'elbow', 'elbow', 'curved', 'straight'] as const)
     const bends = random(6) === 0 ? { via: [{ x: random(200), y: random(200) }] } : {}
-    return connector.parse({ id: `e_${i}`, from: end(), to: end(), label: '', line, ...bends })
+    return mustBe(connector, { id: `e_${i}`, from: end(), to: end(), label: '', line, ...bends })
   })
   return { frames, edges }
 }

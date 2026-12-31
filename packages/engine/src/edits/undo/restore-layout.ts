@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineInverse, type Inverse, undoWith } from '../../kernel/define/edit.ts'
 import { listOf, type NonEmpty, record } from '../../kernel/define/ids.ts'
 import { placeFrom, type Touch } from '../../kernel/define/place.ts'
@@ -47,13 +47,13 @@ function checkNames(state: BoardReader, { insert, frames }: Names) {
 /** Frames that go to other places, and connectors that take another way between them, in one step. */
 export const tidying = record({
   moves: relocations,
-  edges: patches.unwrap().shape.changes,
+  edges: patches.fields.changes,
   /** Swimlanes that make room for what is in them, and the frame around them. */
-  rooms: listOf(update).optional(),
+  rooms: Schema.optional(listOf(update)),
   /** The names of groups, which come or go. */
-  names: record({ insert: z.boolean(), frames: listOf(frame) }).optional(),
+  names: Schema.optional(record({ insert: Schema.Boolean, frames: listOf(frame) })),
 })
-type Tidying = z.output<typeof tidying>
+type Tidying = typeof tidying.Type
 type Rooms = NonNullable<Tidying['rooms']>
 type Names = NonNullable<Tidying['names']>
 

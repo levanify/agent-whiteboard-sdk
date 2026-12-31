@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -25,11 +25,15 @@ export const sortBoardRows = defineEdit<BoardReader, Board>()({
   says: 'Sort the rows of a table by what one column shows: numbers first, then words. Rows with an empty cell there go last. Rows at the bottom that add up several others, such as totals, stay there',
   stored: replaceTable,
   input: record({
-    id: z.string(),
-    column: z.string(),
-    descending: z.boolean().optional().describe('From high to low, or from Z to A'),
-    from: z.string().optional().describe('The first row to sort. Without it: the first of the table'),
-    to: z.string().optional().describe('The last row to sort. Without it: the last of the table'),
+    id: Schema.String,
+    column: Schema.String,
+    descending: Schema.optional(Schema.Boolean.annotate({ description: 'From high to low, or from Z to A' })),
+    from: Schema.optional(
+      Schema.String.annotate({ description: 'The first row to sort. Without it: the first of the table' }),
+    ),
+    to: Schema.optional(
+      Schema.String.annotate({ description: 'The last row to sort. Without it: the last of the table' }),
+    ),
   }),
   example: { id: 'b_1', column: 'c_2', descending: true },
   resolve: (state, { id, column, descending = false, from, to }) =>

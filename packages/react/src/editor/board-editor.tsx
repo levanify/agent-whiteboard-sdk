@@ -5,7 +5,6 @@ import {
   boards,
   type Connector,
   commentedOn,
-  contentMarks,
   type Difference,
   drawnExtent,
   type FileHost,
@@ -13,8 +12,6 @@ import {
   type FontBook,
   framesOf,
   isRefusal,
-  noteGrid,
-  noteLetters,
   opened,
   placeIndex,
   type Refusal,
@@ -23,6 +20,7 @@ import {
   type Viewport,
   viewport,
 } from '@agent-whiteboard/engine'
+import { RegistryProvider } from '@effect/atom-react'
 import {
   type ClipboardEvent,
   type DragEvent,
@@ -35,30 +33,26 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { askForFiles } from '../controls/choose-files.tsx'
 import { herald } from '../controls/herald.ts'
-import { watchSize } from '../controls/hooks/frames.ts'
 import { keepsFocus } from '../controls/hooks/keep-focus.ts'
-import { Lifetime } from '../controls/hooks/lifetime.ts'
-import { isTouchFirst, pointIn, scrolledTo } from '../controls/hooks/place.ts'
+import { isTouchFirst, pointIn } from '../controls/hooks/place.ts'
 import { useRead } from '../controls/hooks/use-file.ts'
+import { useModel } from '../controls/hooks/use-model.ts'
 import { usePart } from '../controls/hooks/use-part.ts'
 import { Spoken } from '../controls/spoken.tsx'
 import { perLanguage, phrase } from '../language/phrase.ts'
 import { reasonOf } from '../language/refusals.ts'
 import { language } from '../language/speaking.ts'
-import type { OwnNote } from '../private-writing.ts'
 import type { Together } from '../together.ts'
 import type { ActionId } from './actions.ts'
 import type { Ready } from './aiming.ts'
-import { growing } from './along.ts'
-import { pictureKinds } from './any-picture.ts'
 import { boardActions } from './board-actions.ts'
 import { type BoardChange, type BoardHandle, type OwnButton, onlyReading, pictureOf, watching } from './board-handle.ts'
 import { BranchesOnBoard } from './branches-on-board.tsx'
+import { watchingCanvas } from './canvas-ref.ts'
 import { DropLine, KanbanButtons } from './cards.tsx'
-import { deleting, turnOf } from './changes.ts'
-import { ChartTip, keptTip, type Tip, tipAt } from './chart-editor.tsx'
+import { turnOf } from './changes.ts'
+import { ChartTip, tipAt } from './chart-editor.tsx'
 import {
   around,
   type Chosen,
@@ -79,12 +73,17 @@ import {
 import { ChosenBar } from './chosen-bar.tsx'
 import { pastedFrom } from './clipboard.ts'
 import { newIn } from './comment-news.ts'
-import { boardPlace, placeAt, placeName } from './comment-place.ts'
+import { boardPlace, placeName } from './comment-place.ts'
 import { CommentPins, type Pin } from './comments.tsx'
 import { ConnectorLayer } from './connectors.tsx'
-import { ContextMenu, type MenuPlace } from './context-menu.tsx'
+import { ContextMenu } from './context-menu.tsx'
 import { DifferenceMarks } from './difference-marks.tsx'
-import { EditFormula } from './formula.tsx'
+import { secretly, useActing } from './editor-acts.ts'
+import { focusing } from './editor-commands.ts'
+import { useDoing } from './editor-doing.ts'
+import { step, useSending } from './editor-edits.ts'
+import { begin, type Model, viewOf } from './editor-model.ts'
+import { update } from './editor-update.ts'
 import { FrameFace, isTooSmall, needsPixel } from './frame-face.tsx'
 import { type Controls, middle, type WorldFrame } from './frame-properties.tsx'
 import type { TemplateShelf } from './gallery.tsx'
@@ -96,44 +95,40 @@ import { pressing } from './keyboard.ts'
 import { isTyping } from './keys.ts'
 import { Loop } from './lasso.tsx'
 import { LinePad } from './line-tool.tsx'
-import { type LineWords, newWords } from './line-words.ts'
 import { mapMemory } from './minimap.tsx'
-import { doneNews, follow } from './news.ts'
+import { follow } from './news.ts'
 import { SplitOffer } from './notes-form.tsx'
 import { OnBoard } from './on-board.tsx'
 import { paperUnder } from './on-canvas.ts'
 import { type Reacting, reacting } from './on-frame.tsx'
 import { Others } from './others.tsx'
 import { frameUnder, Outlines } from './outlines.tsx'
-import { type Over, OverCanvas } from './over-canvas.tsx'
+import { OverCanvas } from './over-canvas.tsx'
 import { type Choice, Palette } from './palette.tsx'
 import { goToPart, homeOf } from './parts.ts'
-import { pasting } from './pasting.ts'
-import { firstBrush } from './pens.ts'
+import { usePasting } from './pasting.ts'
 import { CropBar, type CropControls, CropOnBoard } from './picture-crop.tsx'
-import { type Cropping, cropped as croppedEdits, cropping, isSamePicture } from './picture-steps.ts'
+import { cropped as croppedEdits, isSamePicture } from './picture-steps.ts'
 import { PlaceBar, PlacePad } from './place-tool.tsx'
-import { afterWriting, givesWords, type Placing, placing } from './placing.ts'
 import { Presenter } from './presenter.tsx'
-import { keptPrivate, PrivateNotes } from './private-notes.tsx'
-import { Properties, type Tab } from './properties.tsx'
+import { PrivateNotes } from './private-notes.tsx'
+import { Properties } from './properties.tsx'
 import { hasRoomForMap, roomNow, useRoom } from './room.ts'
 import { RotateHandle } from './rotate-handle.tsx'
-import { Dots, LabelField, Selection } from './selection.tsx'
+import { Dots, Selection } from './selection.tsx'
 import { Shortcuts } from './shortcuts.tsx'
-import { lookAt, sightOf } from './sight.ts'
-import { connecting, type Form, facing, isKind, type Kind, nameOf, roomFor, type Side } from './steps.ts'
-import { copyStyle, pasteStyle, styleClipboard } from './style-clipboard.ts'
-import { cellBox, chosenCells, firstCell, type Range } from './table-range.ts'
+import { connecting, facing, isKind, roomFor } from './steps.ts'
+import { styleClipboard } from './style-clipboard.ts'
+import { chosenCells } from './table-range.ts'
 import { type Telling, telling } from './telling.ts'
 import { Toolbar } from './toolbar.tsx'
 import type { Tool } from './tools.ts'
 import { TouchName, useTouchNames } from './touch-names.tsx'
-import { type Made, workActions } from './work-actions.ts'
+import { useDispatch } from './use-dispatch.ts'
+import { workActions } from './work-actions.ts'
 import { around as roomAround, spotOf, World } from './world.tsx'
-import { WritingField } from './writing.tsx'
 import { wordless } from './writing-look.ts'
-import { lookToWrite, watchKeyboard } from './writing-room.ts'
+import { useWritten, WrittenOn } from './written-on.tsx'
 
 type Host = FileHost<BoardReader>
 interface Editor {
@@ -182,17 +177,9 @@ interface Canvas extends Editor {
 function Watch({ host, tell }: { readonly host: Host; readonly tell: (change: BoardChange) => void }): ReactNode {
   return <span ref={() => watching(host, tell)} hidden />
 }
-const turnFullScreen = (): void => {
-  const board = document.activeElement?.closest('.ao-board') ?? document.querySelector('.ao-board')
-  // The browser can say no, and then everything stays as it is.
-  void (document.fullscreenElement === null ? board?.requestFullscreen() : document.exitFullscreen())?.catch(
-    () => undefined,
-  )
-}
 const paintBoxes = (frames: Canvas['frames']) =>
   frames.flatMap(({ id, paint }) => (paint === null ? [] : [{ id, ...spotOf(paint) }]))
 type Spot = ReturnType<typeof paintBoxes>[number]
-const zoomWithin = (zoom: number): number => Math.max(1 / 64, Math.min(64, zoom))
 
 export function BoardEditor(asked: Editor): ReactNode {
   const props = asked.isReadOnly === true ? { ...asked, host: onlyReading(asked.host) } : asked
@@ -215,21 +202,23 @@ export function BoardEditor(asked: Editor): ReactNode {
   const index = placeIndex(paintBoxes(frames)),
     talks = isRefusal(pins) ? [] : pins
   const tell = telling(frames, edges, talks)
+  // Each editor has its own atoms, and new ones when a link goes to another place.
   return (
-    <FrameCanvas
-      key={view.goTo?.turn ?? 0}
-      {...props}
-      view={view}
-      frames={frames}
-      open={open}
-      setOpen={setOpen}
-      edges={edges}
-      pins={talks}
-      byId={byId}
-      blocked={blocked}
-      index={index}
-      tell={tell}
-    />
+    <RegistryProvider key={view.goTo?.turn ?? 0}>
+      <FrameCanvas
+        {...props}
+        view={view}
+        frames={frames}
+        open={open}
+        setOpen={setOpen}
+        edges={edges}
+        pins={talks}
+        byId={byId}
+        blocked={blocked}
+        index={index}
+        tell={tell}
+      />
+    </RegistryProvider>
   )
 }
 
@@ -254,21 +243,13 @@ const extentAmong = (
     some,
     drawn(edges, frames, among).map(({ path }) => path),
   )
-/** Where to look from to see the whole board, or nothing if it is empty. */
-function fitted(host: Host, size: { readonly width: number; readonly height: number }, most: number) {
+/** All that is on the board now, or nothing if it is empty. */
+function wholeOf(host: Host): Box | undefined {
   const { reader } = host.view(),
     frames = scene(reader),
     edges = [...reader.edges.values()]
-  const whole = extentAmong(frames, edges, { frames, edges })
-  return whole && sightOf(whole, size, most)
+  return extentAmong(frames, edges, { frames, edges })
 }
-function home(): Viewport {
-  const start = viewport({ center: { x: 0, y: 0 }, zoom: 1, width: 1, height: 1 })
-  if (isRefusal(start)) throw new Error(start.message)
-  return start
-}
-/** As many edits as the server takes in one change. */
-const mostEdits = 1_000
 
 interface Mouse {
   readonly clientX: number
@@ -288,11 +269,11 @@ function watchMouse() {
   }
 }
 
-// The React compiler keeps what a hook gives back. The same lines inside the canvas would be worked out again for every
-// press, and then all frames would be drawn again too.
+// The React compiler keeps what a hook gives back, and without a hook in it only if it says so. The same lines inside
+// the canvas would be worked out again for every press, and then all frames would be drawn again too.
 /** What is chosen, and what of it this person can change. */
-function useChoice(first: string | undefined, { frames, edges, byId, blocked }: Canvas) {
-  const [selected, setSelected] = useState<Chosen>(() => (first === undefined ? nothing : new Set([first])))
+function useChoice(selected: Chosen, { frames, edges, byId, blocked }: Canvas) {
+  'use memo'
   const chosen = present(selected, byId, edges),
     chosenNow = picked(chosen, frames, edges)
   const free = (frame: WorldFrame | undefined) => frame !== undefined && !frame.locked && !blocked.has(frame.id),
@@ -306,16 +287,14 @@ function useChoice(first: string | undefined, { frames, edges, byId, blocked }: 
     }
   const one = chosen.size === 1 ? [...chosen][0] : undefined,
     active = byId.get(one ?? '')
-  return { chosen, chosenNow, openEdges, openFrames, changeable, one, active, setSelected }
+  return { chosen, chosenNow, openEdges, openFrames, changeable, one, active }
 }
-/** Where the board is seen from, what is in sight from there, and what does not show at all. */
-function useSight(first: string | undefined, canvas: Canvas, presenting: boolean) {
-  const { frames, index } = canvas
-  const [position, setPosition] = useState(() => ({ center: middleOf(first, canvas) ?? middle(frames[0]), zoom: 1 })),
-    [size, setSize] = useState({ width: 1, height: 1 })
-  const camera = viewport({ ...position, ...size })
+/** What is in sight from where the model looks, and what does not show at all. */
+function useSight({ sight, size, presenting }: Model, { frames, index }: Canvas) {
+  'use memo'
+  const camera = viewport({ ...sight, ...size })
   // The hooks of the canvas have to run even when there is nowhere to look from.
-  const current = isRefusal(camera) ? home() : camera
+  const current = viewOf({ sight, size })
   const omitted = new Set<string>()
   if (presenting)
     for (const frame of frames)
@@ -329,9 +308,6 @@ function useSight(first: string | undefined, canvas: Canvas, presenting: boolean
     /** What is in sight or just outside. Both stay the same objects for most of the way while the board moves. */
     near: { left, top, right, bottom },
     nearby: index.within({ left, top, right, bottom }),
-    size,
-    setSize,
-    setPosition,
   }
 }
 
@@ -395,7 +371,6 @@ function Frames(props: Drawn): ReactNode {
 }
 
 const noButtons: readonly OwnButton[] = []
-const addsA = (kind: Kind): string => `Add ${nameOf(kind).toLowerCase()}`
 const palettes = perLanguage(
   () =>
     ({
@@ -442,69 +417,40 @@ function FrameCanvas(props: Canvas): ReactNode {
   const isLost = destination !== undefined && middleOf(destination, props) === undefined
   const faces = usePart({ follow: (_part, notify) => fonts.whenLate(notify) }, 'fonts', () => fonts.arrived),
     heldStyle = usePart(styleClipboard, 'style', styleClipboard.held)
-  const { chosen, chosenNow, openEdges, openFrames, changeable, one, active, setSelected } = useChoice(
-    destination,
-    props,
+  const [model, change] = useModel(
+    () =>
+      begin({
+        ...{ destination, isLost, touches: isTouchFirst(), panel: roomNow() === 'wide' },
+        center: middleOf(destination, props) ?? middle(frames[0]),
+        hasFingers: matchMedia('(any-pointer: coarse)').matches,
+        showsMap: hasRoomForMap() && mapMemory.read(),
+      }),
+    update,
+    true,
   )
+  const { size, tool, keepsTool, pens, contact, ready, holdsSpace, grid, touches, presenting, adds, cells } = model,
+    { writing, draft, secret, pasted, crop, panel, tab, remark, over, showsMap, menu, finding, form } = model
+  const { chosen, chosenNow, openEdges, openFrames, changeable, one, active } = useChoice(model.chosen, props)
   const canvas = useId()
   const [voice] = useState(herald),
     { say, region: heard } = voice
   const [keepFocus] = useState(() => keepsFocus(homeOf))
-  const [presenting, setPresenting] = useState(false)
-  const { camera, current, omitted, inSight, near, nearby, size, setSize, setPosition } = useSight(
-    destination,
-    props,
-    presenting,
-  )
-  const [tool, setTool] = useState<Tool>('select'),
-    [keepsTool, keepTool] = useState(false),
-    // Where fingers can touch the screen, a pen is for drawing. Elsewhere it is a kind of mouse.
-    [pens, setPens] = useState(() => ({ ...firstBrush, atOnce: matchMedia('(any-pointer: coarse)').matches })),
-    [contact, setContact] = useState<PointerEvent>(),
-    [holdsSpace, holdSpace] = useState(false),
-    [grid, setGrid] = useState(false)
+  const { camera, current, omitted, inSight, near, nearby } = useSight(model, props)
   const room = useRoom(),
-    [touches, setTouches] = useState(isTouchFirst),
-    [adds, setAdds] = useState(false),
+    isPhone = room === 'phone',
     touchNames = useTouchNames()
-  const [over, setOver] = useState<Over>(),
-    [showsMap, showMap] = useState(() => hasRoomForMap() && mapMemory.read())
+  const [focus] = useState(() => focusing(canvas)),
+    dispatch = useDispatch(change, { focus, say, together, onChosen })
+  const pickBranch = (branch: string | undefined) => dispatch({ _tag: 'BranchPicked', branch })
+  const issue = (says: string | undefined) => dispatch({ _tag: 'Refused', says }),
+    putToolAway = () => dispatch({ _tag: 'ToolPutAway' })
   const shut = (keys: readonly string[]) => setOpen(new Set([...open].filter((key) => !keys.includes(key))))
-  const [crop, setCrop] = useState<Cropping>(),
-    [writing, setWriting] = useState<string>(),
-    [writingLine, writeLine] = useState<LineWords>(),
-    [lastWritten, setLastWritten] = useState<WorldFrame>(),
-    /** A new text. The board gets it with its first words, and without any it was never there. */
-    [draft, setDraft] = useState<Placing>(),
-    /** The private note that is written, as it was before. */
-    [secret, writeSecret] = useState<OwnNote>(),
-    /** The note that the last paste made from a text. */
-    [pasted, setPasted] = useState<string>()
-  const [panel, setPanel] = useState(() => roomNow() === 'wide'),
-    [tab, setTab] = useState<Tab>('properties'),
-    // A place that somebody pointed at to comment on. Otherwise it is what is chosen, or the middle of the view.
-    [remark, setRemark] = useState<Point & { readonly on: string | undefined; readonly at: string }>()
-  const [wrong, setWrong] = useState(
-      isLost ? { says: phrase('What this link leads to is no longer on the board'), turn: 0 } : undefined,
-    ),
-    [menu, setMenu] = useState<MenuPlace>(),
-    [showsShortcuts, showShortcuts] = useState(false),
-    [finding, findIn] = useState<'actions' | 'frames' | 'lines'>(),
-    [form, setForm] = useState<Form>(),
-    [ready, setReady] = useState<Ready>(),
-    [tip, setTip] = useState<Tip>(),
-    [branch, pickBranch] = useState<string>()
-  /** The same words twice are two refusals, and a screen reader has to read both. */
-  const setIssue = (says: string | undefined) =>
-    setWrong((old) => (says === undefined ? undefined : { says, turn: (old?.turn ?? 0) + 1 }))
   const reacts = reacting(
     host,
     view.me?.id,
     view.closed === undefined && atLeast(view.role, 'commenter') && view.me !== undefined,
-    setIssue,
+    issue,
   )
-  /** The chosen cells of the one table that is chosen. */
-  const [cells, setCells] = useState<{ readonly table: string; readonly range: Range }>()
   const [mouse] = useState(watchMouse)
   const [news] = useState(() => (place: HTMLElement | null) => {
     if (place === null) return undefined
@@ -514,49 +460,7 @@ function FrameCanvas(props: Canvas): ReactNode {
     }
     return follow({ host, together, nameOf, say })
   })
-  const [measure] = useState(() => (box: HTMLDivElement | null) => {
-    if (box === null) return undefined
-    // A board opens with all of it in sight, unless a link names a place on it.
-    let isOpening = destination === undefined || isLost
-    const read = () => {
-      const { width, height } = scrolledTo(box)
-      if (width <= 0 || height <= 0) return
-      setSize((old) => (old.width === width && old.height === height ? old : { width, height }))
-      if (isOpening) setPosition((old) => fitted(host, { width, height }, 1) ?? old)
-      isOpening = false
-    }
-    // React listens passively, and then the browser would zoom the page as well.
-    const wheel = (event: WheelEvent) => {
-      event.preventDefault()
-      const { width, height } = scrolledTo(box),
-        lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1
-      setPosition((old) => {
-        const now = viewport({ ...old, width, height })
-        if (isRefusal(now)) return old
-        const next =
-          event.ctrlKey || event.metaKey
-            ? now.zoomAt(
-                { ...pointIn(box, event), space: 'pixel' },
-                zoomWithin(old.zoom * Math.exp((-event.deltaY * lines) / 300)),
-              )
-            : now.pan({ space: 'pixel', x: -event.deltaX * lines, y: -event.deltaY * lines })
-        return isRefusal(next) ? old : { center: next.camera.center, zoom: next.camera.zoom }
-      })
-    }
-    read()
-    // So that the first key already reaches the board.
-    if (document.activeElement === document.body) box.focus({ preventScroll: true })
-    box.addEventListener('wheel', wheel, { passive: false })
-    const life = new Lifetime()
-    life.until(watchSize(box, read))
-    watchKeyboard(box, life, (down) =>
-      setPosition((old) => ({ ...old, center: { x: old.center.x, y: old.center.y - down / old.zoom } })),
-    )
-    return () => {
-      box.removeEventListener('wheel', wheel)
-      life.close()
-    }
-  })
+  const [measure] = useState(() => watchingCanvas(dispatch, () => wholeOf(host), destination === undefined || isLost))
   const { zoom, center } = current.camera,
     { roots } = chosenNow
   const free = (frame: WorldFrame | undefined): frame is WorldFrame =>
@@ -565,60 +469,17 @@ function FrameCanvas(props: Canvas): ReactNode {
     table = active?.matrix?.plot === undefined ? active?.matrix : undefined,
     inCells = range && active && table && chosenCells(active.id, table, range)
   const can: Controls['can'] = () => !presenting && view.closed === undefined && atLeast(view.role, 'editor')
-  const startSecret = (note: OwnNote | undefined) => {
-    writeSecret(note)
-    if (note === undefined || !touches) return
-    if (room === 'phone') setPanel(false)
-    const { side } = noteGrid
-    setPosition(lookToWrite({ ...note, width: side, height: side }, noteLetters(note.words), size, zoom))
-  }
-  /** The private notes on the board while they are on. */
-  const privateNotes = () => together?.view().meeting.round?.notes
-  const send: Controls['send'] = (all, message, since) => {
-    let edits = all
-    if (together !== undefined && together.view().meeting.round !== null && all.every(({ edit }) => can(edit))) {
-      const { notes, others } = keptPrivate(all),
-        [note, another] = notes
-      for (const one of notes) together.privately.write(one)
-      if (note?.words === '' && another === undefined) startSecret(note)
-      else together.privately.settle()
-      if (notes.length > 0) say(phrase('A private note|{count} private notes', { count: notes.length }), 'done')
-      if (notes.length > 0 && others.length === 0) return true
-      edits = others
-    }
-    if (!edits.every(({ edit }) => can(edit))) return false
-    if (edits.length > mostEdits) {
-      setIssue(phrase('Change at most {mostEdits} things at a time', { mostEdits }))
-      return false
-    }
-    const failure = host.edit(edits, message, since)
-    setIssue(failure && reasonOf(failure.refusal))
-    if (failure === undefined) say(doneNews(edits, message, tell.called), 'done')
-    return failure === undefined
-  }
-  /** The host says itself why something could not be undone. */
-  const step = (way: 'undo' | 'redo') => {
-    const before = host.view().notices.at(-1)?.id
-    void host[way]().then(() => {
-      if (host.view().notices.at(-1)?.id === before)
-        say(way === 'undo' ? phrase('Undone') : phrase('Done again'), 'done')
-    })
-  }
-  const choose = (next: Chosen) => {
-    setSelected(next)
-    setRemark(undefined)
-    setIssue(undefined)
-    setCells((old) => (next.has(old?.table ?? '') ? old : undefined))
-    if (next.size === 0) setAdds(false)
-    if (next.symmetricDifference(chosen).size === 0) return
-    if (next.size > 1) say(phrase('{size} chosen', { size: next.size }), 'chosen')
-    onChosen?.([...next])
-  }
-  const select = (id: string | undefined, recenter = false) => {
-    choose(id === undefined ? nothing : new Set([id]))
-    const place = recenter ? middleOf(id, props) : undefined
-    if (place !== undefined) setPosition({ center: place, zoom })
-  }
+  const startSecret = secretly(dispatch, isPhone),
+    send = useSending({ host, together, can, say, called: tell.called, issue, startSecret })
+  const acts = useActing({
+    ...{ host, together, frames, byId, blocked, chosen, touches, isPhone, focus, dispatch, can, send },
+    revision: view.revision,
+    placeOf: (id) => middleOf(id, props),
+  })
+  const { choose, select, goTo, write, made, startCrop } = acts
+  const undoOr = (way: 'undo' | 'redo') => step(host, way, say)
+  const look = (box: Box) => dispatch({ _tag: 'Looked', box }),
+    reveal = (box: Box) => dispatch({ _tag: 'Revealed', box })
   const remarkAt =
     remark !== undefined && remark.on === one
       ? remark.at
@@ -626,56 +487,25 @@ function FrameCanvas(props: Canvas): ReactNode {
         ? `${active.id}/1/0`
         : (one ?? boardPlace(center))
   const nameOfPlace = (at: string): string => placeName(at, tell, edges)
-  /** Moves the board only if the middle of this is out of sight. */
-  const reveal = (box: Box) => {
-    const at = middle(box),
-      { left, right, top, bottom } = current.region
-    if (at.x < left || at.x > right || at.y < top || at.y > bottom) setPosition({ center: at, zoom })
-  }
   const navigate = (next: Viewport | Refusal) => {
-    if (isRefusal(next)) setIssue(reasonOf(next))
-    else setPosition({ center: next.camera.center, zoom: next.camera.zoom })
+    if (isRefusal(next)) issue(reasonOf(next))
+    else dispatch({ _tag: 'Went', to: { center: next.camera.center, zoom: next.camera.zoom } })
   }
-  const scale = (factor: number) =>
-    navigate(current.zoomAt({ x: size.width / 2, y: size.height / 2, space: 'pixel' }, zoomWithin(zoom * factor)))
-  const fit = () => setPosition((old) => fitted(host, size, 1.5) ?? old)
+  const fit = () => {
+    const box = wholeOf(host)
+    if (box !== undefined) dispatch({ _tag: 'Fitted', box, most: 1.5 })
+  }
   const chosenBox = () =>
     extentAmong(
       frames.filter((frame) => chosen.has(frame.id)),
       edges.filter((edge) => chosen.has(edge.id)),
       { frames, edges },
     )
-  const togglePanel = () => {
-    setPanel(!panel)
-    // The sheet of a phone takes the lower half of the board, and what it is about may have been there.
-    const box = room === 'phone' && !panel ? chosenBox() : undefined
-    if (box !== undefined) setPosition(lookAt(box, { width: size.width, height: size.height * 0.44 }, zoom))
-  }
+  const togglePanel = () => dispatch({ _tag: 'PanelTurned', box: isPhone && !panel ? chosenBox() : undefined })
   const zoomToChosen = () => {
     const box = chosenBox()
-    if (box !== undefined) setPosition(sightOf(box, size, 2))
+    if (box !== undefined) dispatch({ _tag: 'Fitted', box, most: 2 })
   }
-  /** Shows what was just added, whole. On a phone, where a whole board is tiny, also large enough to go on with. */
-  const show = (box: Box) => setPosition((touches ? lookAt : sightOf)(box, size, zoom))
-  const look = (box: Box) => setPosition(lookAt(box, size, zoom))
-  /** Gives the focus to something in the editor, once it is there. */
-  const focusOn = (which: string) =>
-    requestAnimationFrame(() =>
-      document
-        .getElementById(canvas)
-        ?.closest('.ao-board')
-        ?.querySelector<HTMLElement>(which)
-        ?.focus({ preventScroll: true }),
-    )
-  /** Puts the keys on what was just added. In the panel they stay, as one goes on there. */
-  const focusAdded = (added: Chosen) => {
-    const [id, another] = added
-    if (document.activeElement?.closest('.ao-panel') != null) return
-    focusOn(
-      id === undefined || another !== undefined ? '.ao-board-canvas' : `[data-frame="${id}"], [data-line="${id}"]`,
-    )
-  }
-  const focusCanvas = () => document.getElementById(canvas)?.focus({ preventScroll: true })
   const picture = byId.get(crop?.id ?? ''),
     // Somebody else can delete the picture, or put another one or another crop in its place.
     cropped =
@@ -686,124 +516,44 @@ function FrameCanvas(props: Canvas): ReactNode {
       isSamePicture(picture.artwork, crop.picture)
         ? { frame: picture, now: crop }
         : undefined
-  const startCrop = (id: string) => {
-    const frame = byId.get(id)
-    if (frame === undefined || frame.artwork?.kind !== 'picture' || !free(frame) || !can('setPicture')) return
-    select(id)
-    setCrop(cropping(id, frame.artwork))
-  }
-  const endCrop = () => {
-    setCrop(undefined)
-    focusCanvas()
-  }
-  const keepCrop = () => {
-    if (cropped === undefined) return
-    const edits = croppedEdits(cropped.frame, cropped.now)
-    endCrop()
-    if (edits.length > 0) send(edits, 'Crop picture')
-  }
-  const crops: CropControls | undefined = cropped && { now: cropped.now, set: setCrop, keep: keepCrop, cancel: endCrop }
-  const startWriting = (id: string, made?: WorldFrame) => {
-    setWriting(id)
-    const frame = touches ? (made ?? scene(host.view().reader).find((one) => one.id === id)) : undefined
-    if (frame === undefined) return
-    if (room === 'phone') setPanel(false)
-    // The title of a section is written at its top.
-    const box = frame.style?.preset === 'section' ? { ...frame, height: 0 } : frame
-    setPosition(lookToWrite(box, frame.style?.size ?? 14, size, zoom))
-  }
-  const pickCells = (frame: WorldFrame, next: Range | undefined) => {
-    setCells(next && { table: frame.id, range: next })
-    if (!touches || next === undefined || range !== undefined || frame.matrix === undefined) return
-    const box = cellBox(frame.matrix, next.at)
-    if (zoom < 16 / 12) setPosition(lookToWrite({ ...box, x: frame.x + box.x, y: frame.y + box.y }, 12, size, zoom))
-  }
-  /** Puts something new in a box on the board, and goes on with it. */
-  const place = (kind: Kind, box: Box): boolean => {
-    const { theme } = host.view().reader,
-      next = placing(kind, box, { frames, blocked, theme }),
-      { id, edits } = next
-    if (kind === 'text') {
-      choose(nothing)
-      setDraft(next)
-      startWriting(id, next.frame)
-      return true
+  const keepCrop =
+    cropped &&
+    (() => {
+      const edits = croppedEdits(cropped.frame, cropped.now)
+      dispatch({ _tag: 'CropEnded' })
+      if (edits.length > 0) send(edits, 'Crop picture')
+    })
+  const crops: CropControls | undefined = cropped &&
+    keepCrop && {
+      now: cropped.now,
+      set: (next) => dispatch({ _tag: 'Cropped', crop: next }),
+      keep: keepCrop,
+      cancel: () => dispatch({ _tag: 'CropEnded' }),
     }
-    if (!send(edits, addsA(kind))) return false
-    select(id)
-    setTab('properties')
-    if (['table', 'schedule', 'mindMap', 'chart', 'kanban', 'swimlanes', 'swimlanesDown'].includes(kind))
-      focusAdded(new Set([id]))
-    else startWriting(id)
-    return true
-  }
   /** Lets people point to where it goes. */
-  const aim = (next: Ready) => {
-    setReady(next)
-    setTool('ready')
-    // Enter puts it in the middle, as it does with every other tool.
-    focusOn('.ao-board-canvas')
-  }
+  const aim = (next: Ready) => dispatch({ _tag: 'Aimed', ready: next })
   const readyInMiddle = () => {
-    if (ready?.middle() === true) setTool('select')
-  }
-  const placeWithTool = (kind: Kind, box: Box) => {
-    if (place(kind, box) && !keepsTool) setTool('select')
-  }
-  /** In the middle, or beside what is there already. */
-  const add = (kind: Kind) => {
-    const { side } = noteGrid,
-      hidden = privateNotes() ?? [],
-      taken = [...frames, ...hidden.map(({ x, y }) => ({ x, y, width: side, height: side }))]
-    const box = roomFor(kind, center, taken)
-    // Writing looks for its own place on a phone, and has to come last.
-    show(box)
-    placeWithTool(kind, box)
-  }
-  const made: Made = (id, box) => {
-    select(id)
-    setTab('properties')
-    show(box)
-    focusAdded(new Set([id]))
-  }
-  const write = (id: string) => {
-    select(id)
-    startWriting(id)
-  }
-  const zoomTo = (to: number) => setPosition({ center, zoom: zoomWithin(to) })
-  const goTo = (thing: WorldFrame | Connector) => {
-    const isLine = 'from' in thing,
-      place = isLine ? middleOf(thing.id, props) : undefined
-    choose(new Set([thing.id]))
-    if (!isLine) reveal(thing)
-    else if (place !== undefined) reveal({ ...place, width: 0, height: 0 })
-    focusOn(`[data-${isLine ? 'line' : 'frame'}="${thing.id}"]`)
-  }
-  const grow = (from: WorldFrame, side: Side) => {
-    const { id, edits } = growing(from, side, frames)
-    if (!send(edits, 'Add a connected frame', view.revision)) return
-    const made = scene(host.view().reader).find((frame) => frame.id === id)
-    if (made !== undefined) goTo(made)
+    if (ready?.middle() === true) putToolAway()
   }
   const resizable: Picked = { ...changeable, roots: resizableOf(changeable.roots, frames, chosen.size) }
-  const remove = () => {
-    const edits = deleting(host.view().reader, changeable.roots, openEdges, chosen)
-    const says =
-      roots.length === 0 ? 'Delete connector' : chosen.size === 1 ? 'Delete frame' : `Delete ${chosen.size} things`
-    if (edits.length === 0 || !send(edits, says)) return
-    choose(nothing)
-  }
-  const worldAt = (event: { readonly clientX: number; readonly clientY: number }, box: Element | null): Point => {
+  const remove = () => acts.remove(changeable, openEdges, roots.length > 0)
+  const worldAt = (
+    event: { readonly clientX: number; readonly clientY: number },
+    box: Element | null = document.getElementById(canvas),
+  ): Point => {
     const world = box === null ? undefined : current.unproject({ ...pointIn(box, event), space: 'pixel' })
     return world === undefined || isRefusal(world) ? center : { x: world.x, y: world.y }
   }
   const frameAt = ({ x, y }: Point) => frames.findLast((frame) => isOn(frame, { x, y }) && !omitted.has(frame.id))
 
-  const chooseAdded = (added: Chosen) => {
-    choose(added)
-    focusAdded(added)
-  }
-  const clipboard = () => pasting({ host, send, choose: chooseAdded, issue: setIssue, look, wrote: setPasted, onFiles })
+  const board = usePasting({
+    ...{ host, send, issue, look, onFiles },
+    choose: (added) => {
+      choose(added)
+      focus.onAdded(added)
+    },
+    wrote: (id) => dispatch({ _tag: 'Pasted', id }),
+  })
   /** What something that moves or is new can line up with. */
   const framesInSight = () => inSight().flatMap(({ id }) => (omitted.has(id) ? [] : (byId.get(id) ?? [])))
   const gestures = useGestures({
@@ -822,34 +572,20 @@ function FrameCanvas(props: Canvas): ReactNode {
     adds,
     draw:
       tool === 'select' && pens.atOnce && can('drawStroke')
-        ? (event) => {
-            setContact(event)
-            setTool('draw')
-          }
+        ? (contact) => dispatch({ _tag: 'PenTouched', contact })
         : undefined,
     grid,
     can,
     send,
     choose,
     navigate,
-    duplicate: (what, by, joins) => clipboard().duplicate(what, by, joins),
+    duplicate: (what, by, joins) => board.duplicate(what, by, joins),
   })
-  const board = clipboard()
   const pasteAt = (): Point => {
     const at = mouse.at()
-    return at === undefined ? center : worldAt(at, document.getElementById(canvas))
+    return at === undefined ? center : worldAt(at)
   }
-  /** Whoever takes the arrow by hand wants to choose with the pen as well. */
-  const takeTool = (next: Tool) => {
-    setTool(next)
-    if (isKind(next) || next === 'line' || next === 'arrow') {
-      setForm(undefined)
-      // So that Enter, Escape and the letters go to the board, and not to the button that was pressed.
-      focusOn('.ao-board-canvas')
-    }
-    if (isKind(next)) return
-    setPens({ ...pens, atOnce: next === 'draw' || next === 'erase' })
-  }
+  const takeTool = (next: Tool) => dispatch({ _tag: 'ToolTaken', tool: next })
   const actions = useActions(
     {
       view,
@@ -869,139 +605,15 @@ function FrameCanvas(props: Canvas): ReactNode {
       work: free(active) ? workActions({ frame: active, frames, range, made, write, can, send }) : [],
       hasCells: inCells !== undefined,
     },
-    {
-      choose,
-      setTool: takeTool,
-      chooseMore: () => setAdds(!adds),
-      keepTool: (keeps) => {
-        keepTool(keeps)
-        say(
-          keeps ? phrase('Tools stay until you put them away') : phrase('Tools go away after they were used once'),
-          'tool',
-        )
-      },
-      add,
-      clipboard: (what) => {
-        if (inCells !== undefined && free(active))
-          void board.cellsFromMenu(what, inCells, (next) => setCells({ table: active.id, range: next }))
-        else if (what === 'paste')
-          void board.pasteFromMenu(
-            menu === undefined
-              ? pasteAt()
-              : worldAt({ clientX: menu.x, clientY: menu.y }, document.getElementById(canvas)),
-          )
-        else
-          void board.copyFromMenu(what === 'cut' ? changeable : chosenNow).then((isCopied) => {
-            if (isCopied && what === 'cut') remove()
-          })
-      },
-      copyStyle: chosen.size === 1 && active !== undefined ? () => styleClipboard.keep(copyStyle(active)) : undefined,
-      pasteStyle:
-        heldStyle === undefined || openFrames.length === 0
-          ? undefined
-          : () =>
-              send(
-                pasteStyle(
-                  heldStyle,
-                  openFrames.map((frame) => frame.id),
-                ),
-                'Paste style',
-              ),
-      duplicate: () => board.duplicate(chosenNow, { x: 20, y: 20 }),
-      remove,
-      write: () => {
-        if (active === undefined && one !== undefined) writeLine({ edge: one, which: undefined })
-        if (!free(active)) return
-        const first = table && firstCell(table)
-        if (table === undefined) startWriting(active.id)
-        else if (first !== undefined) setCells({ table: active.id, range: first })
-      },
-      crop: () => {
-        if (cropped !== undefined) keepCrop()
-        else if (active !== undefined) startCrop(active.id)
-      },
-      addLabel: () => {
-        const line = edges.find(({ id }) => id === one)
-        if (line !== undefined) writeLine(newWords(line))
-      },
-      turnLine: () => {
-        if (one !== undefined) send([{ edit: 'turnConnectors', ids: [one] }], 'Turn a line round')
-      },
-      connect: () => findIn('frames'),
-      goToLine: (lines) => {
-        const [first, ...others] = lines
-        if (others.length > 0) findIn('lines')
-        else if (first !== undefined) goTo(first)
-      },
-      comment: () => {
-        if (menu === undefined) setRemark(undefined)
-        else if (active === undefined) {
-          const at = worldAt({ clientX: menu.x, clientY: menu.y }, document.getElementById(canvas))
-          setRemark({ ...at, on: one, at: placeAt(at, one, edges, frames) })
-        }
-        setTab('comments')
-        setPanel(true)
-        focusOn('.ao-panel .ao-writing textarea')
-      },
-      step,
-      scale,
-      resetZoom: () => setPosition({ center, zoom: 1 }),
-      fit,
-      zoomToChosen,
-      fullScreen: document.fullscreenEnabled ? turnFullScreen : undefined,
-      setGrid,
-      showShortcuts: () => showShortcuts(true),
-      showPalette: () => findIn('actions'),
-      togglePanel,
-      openForm: setForm,
-      addPicture: () =>
-        askForFiles({
-          accept: pictureKinds,
-          many: true,
-          onFiles: (files) => void board.addFiles(files, center, frames, aim),
-        }),
-      grow,
-      goTo,
-      copyLink:
-        linkTo === undefined
-          ? undefined
-          : (id) =>
-              void navigator.clipboard
-                .writeText(linkTo(id))
-                .catch(() => setIssue(phrase('The browser did not let this page use the clipboard'))),
-      find: () => {
-        setTool('select')
-        setOver('find')
-        document.getElementById('ao-find')?.focus()
-      },
-      openTemplates: () => setOver('templates'),
-      showThemes: () => {
-        choose(nothing)
-        setTab('properties')
-        setPanel(true)
-        focusOn('.ao-themes button')
-      },
-      showOutline: () => {
-        const isShown = panel && (tab === 'outline' || tab === 'slides')
-        setPanel(!isShown)
-        if (isShown) return
-        setTab('outline')
-        focusOn('.ao-tree')
-      },
-      turnMap: () => {
-        mapMemory.keep(!showsMap)
-        showMap(!showsMap)
-      },
-      present: () => {
-        choose(nothing)
-        setTool('select')
-        setOver(undefined)
-        together?.stopFollowing()
-        setPresenting(true)
-      },
-    },
+    useDoing({
+      ...{ acts, board, dispatch, send, frames, edges, chosen, chosenNow, changeable, openFrames, remove, one, active },
+      ...{ inCells, menu, adds, center, worldAt, pasteAt, heldStyle, aim, keepCrop, linkTo, step: undoOr },
+      ...{ isFree: free(active), fit, zoomToChosen, togglePanel },
+    }),
     props.without,
   )
+  const there = writing === secret?.id ? undefined : writing === draft?.id ? draft?.frame : byId.get(writing ?? ''),
+    written = useWritten(there, writing)
   useImperativeHandle(handle, () => ({
     goTo: (id) => {
       const thing = byId.get(id) ?? edges.find((edge) => edge.id === id)
@@ -1013,7 +625,7 @@ function FrameCanvas(props: Canvas): ReactNode {
     zoom: (to) => {
       if (to === 'all') fit()
       else if (to === 'chosen') zoomToChosen()
-      else zoomTo(to)
+      else dispatch({ _tag: 'ZoomSet', zoom: to })
     },
     pick: takeTool,
     picture: (ids) => pictureOf(host.view().reader, fonts, ids),
@@ -1031,20 +643,13 @@ function FrameCanvas(props: Canvas): ReactNode {
     presenting,
     can,
     send,
-    holdSpace: () => holdSpace(true),
-    placeInMiddle: isKind(tool) ? () => add(tool) : tool === 'ready' ? readyInMiddle : undefined,
+    holdSpace: () => dispatch({ _tag: 'SpaceHeld', holds: true }),
+    placeInMiddle: isKind(tool) ? () => acts.add(tool, center) : tool === 'ready' ? readyInMiddle : undefined,
     goTo,
     goToPart: (isBack) => goToPart(document.getElementById(canvas), isBack),
     escape: (isOnCanvas) => {
       if (gestures.isBusy) gestures.cancel()
-      else if (cropped !== undefined) endCrop()
-      else if (presenting) setPresenting(false)
-      else if (over === 'find') setOver(undefined)
-      else if (tool !== 'select') setTool('select')
-      else {
-        choose(nothing)
-        if (isOnCanvas) focusCanvas()
-      }
+      else dispatch({ _tag: 'Escaped', isCropping: cropped !== undefined, isOnCanvas, was: chosen })
     },
   })
   const copyTo = (event: ClipboardEvent<HTMLElement>, isCut: boolean) => {
@@ -1061,13 +666,14 @@ function FrameCanvas(props: Canvas): ReactNode {
       frame = byId.get(id ?? '')
     if (presenting || tool === 'hand') return
     if (frame === undefined) {
-      if (id === undefined && can('addFrame')) place('note', roomFor('note', worldAt(event, event.currentTarget), []))
+      if (id === undefined && can('addFrame'))
+        acts.place('note', roomFor('note', worldAt(event, event.currentTarget), []))
       return
     }
     // The first double-click on a group goes inside it, the next one writes.
     if (chosen.size > 1 && groupMates(frame, frames).length > 1) select(frame.id)
     else if (free(frame) && can('renameFrame') && frame.artwork === undefined && frame.matrix === undefined)
-      startWriting(frame.id)
+      acts.startWriting(frame.id)
     else startCrop(frame.id)
   }
   const openMenu = (event: MouseEvent<HTMLElement>) => {
@@ -1083,7 +689,7 @@ function FrameCanvas(props: Canvas): ReactNode {
       choose(nothing)
     else if (line !== undefined && !chosen.has(line.id) && target instanceof Element && target.closest('.ao-lines'))
       choose(new Set([line.id]))
-    setMenu({ x: event.clientX, y: event.clientY, isHeld: !event.isTrusted })
+    dispatch({ _tag: 'MenuTurned', at: { x: event.clientX, y: event.clientY, isHeld: !event.isTrusted } })
   }
   /** Files, and words or a link that are dragged here from another page. Words that are dropped on a field go into it. */
   const takes = ({ dataTransfer: { types }, target }: DragEvent<HTMLElement>): boolean =>
@@ -1112,11 +718,6 @@ function FrameCanvas(props: Canvas): ReactNode {
     active === undefined || presenting || visible.some(({ id }) => id === active.id)
       ? visible
       : [...visible, ...paintBoxes(shown ?? frames).filter(({ id }) => id === active.id)]
-  const there = writing === secret?.id ? undefined : writing === draft?.id ? draft?.frame : byId.get(writing ?? '')
-  if (there !== undefined && there !== lastWritten) setLastWritten(there)
-  // Somebody else can delete it. The words of whoever is writing on it stay, and they decide.
-  const written = there ?? (writing !== undefined && lastWritten?.id === writing ? lastWritten : undefined),
-    onWritten = { isGone: there === undefined, mayWrite: can('renameFrame'), issue: setIssue }
   const choices: readonly Choice[] =
     finding === 'frames' && active !== undefined
       ? frames
@@ -1140,11 +741,7 @@ function FrameCanvas(props: Canvas): ReactNode {
   const putting = isKind(tool) ? tool : tool === 'ready' ? ready : undefined
   const { background } = view.reader
   const brush = tool === 'draw' || tool === 'erase' ? { ...pens, erases: tool === 'erase' } : undefined
-  const ink = (next: typeof brush) => {
-    if (next === undefined) return takeTool('select')
-    setTool(next.erases ? 'erase' : 'draw')
-    setPens({ ...next, atOnce: true })
-  }
+  const ink = (next: typeof brush) => dispatch({ _tag: 'BrushTaken', brush: next })
   /** What stands over the board to change one thing in it. Not while something moves or is written. */
   const isStill =
     shown === undefined &&
@@ -1183,7 +780,7 @@ function FrameCanvas(props: Canvas): ReactNode {
       {...touchNames.listeners}
       onPointerDownCapture={(event) => {
         // A pen is as exact as a mouse, and the hand that holds it may use fingers too.
-        if (event.pointerType !== 'pen') setTouches(event.pointerType === 'touch')
+        if (event.pointerType !== 'pen') dispatch({ _tag: 'Pressed', touches: event.pointerType === 'touch' })
         touchNames.listeners.onPointerDownCapture(event)
       }}
       data-bar={brush !== undefined || form === 'link' || form === 'notes' || undefined}
@@ -1192,10 +789,10 @@ function FrameCanvas(props: Canvas): ReactNode {
       onKeyDown={press}
       onKeyUp={(event) => {
         if (event.key !== ' ' || !holdsSpace) return
-        holdSpace(false)
+        dispatch({ _tag: 'SpaceHeld', holds: false })
         event.preventDefault()
       }}
-      onBlur={() => holdSpace(false)}
+      onBlur={() => dispatch({ _tag: 'SpaceHeld', holds: false })}
       onCopy={(event) => copyTo(event, false)}
       onCut={(event) => copyTo(event, true)}
       onPaste={(event) => {
@@ -1222,18 +819,18 @@ function FrameCanvas(props: Canvas): ReactNode {
         insert={board.insert}
         addFiles={(files) => board.addFiles(files, center, frames, aim)}
         aim={aim}
-        scale={scale}
-        resetZoom={() => setPosition({ center, zoom: 1 })}
+        scale={(by) => dispatch({ _tag: 'Scaled', by })}
+        resetZoom={() => dispatch({ _tag: 'ZoomSet', zoom: 1 })}
         fit={fit}
         togglePanel={togglePanel}
         actions={actions}
         buttons={buttons}
         form={form}
-        setForm={setForm}
+        setForm={(next) => dispatch({ _tag: 'FormTurned', form: next })}
       />
-      {wrong === undefined ? null : (
-        <p key={wrong.turn} className="ao-wrong" role="alert">
-          {wrong.says}
+      {model.wrong === undefined ? null : (
+        <p key={model.wrong.turn} className="ao-wrong" role="alert">
+          {model.wrong.says}
         </p>
       )}
       <Spoken region={heard}>
@@ -1262,12 +859,12 @@ function FrameCanvas(props: Canvas): ReactNode {
           style={groundStyle(background, current, grid)}
           {...gestures.canvas}
           onPointerDownCapture={(event) => {
-            setTip(undefined)
+            dispatch({ _tag: 'TipMoved', tip: undefined })
             // A field in the panel keeps its words when it is left, and what is pressed here can take the field away.
             const field = document.activeElement
             if (field instanceof HTMLElement && isTyping(field) && !event.currentTarget.contains(field)) field.blur()
             // A press beside the picture keeps the crop, as it does with writing.
-            if (event.target instanceof Element && event.target.closest('.ao-cropping') === null) keepCrop()
+            if (event.target instanceof Element && event.target.closest('.ao-cropping') === null) keepCrop?.()
             gestures.canvas.onPointerDownCapture(event)
           }}
           onPointerMove={(event) => {
@@ -1275,7 +872,7 @@ function FrameCanvas(props: Canvas): ReactNode {
             gestures.canvas.onPointerMove(event)
             const at = worldAt(event, event.currentTarget)
             const next = gestures.isBusy ? undefined : tipAt(frameAt(at), at)
-            setTip((old) => keptTip(old, next))
+            dispatch({ _tag: 'TipMoved', tip: next })
           }}
           onPointerDown={(event) => {
             const item = byId.get(frameUnder(event.target) ?? '')
@@ -1292,17 +889,17 @@ function FrameCanvas(props: Canvas): ReactNode {
             // A finger cannot stand on a bar of a chart, so a tap tells its number.
             if (event.pointerType !== 'touch') return
             const at = worldAt(event, event.currentTarget)
-            setTip(tipAt(frameAt(at), at))
+            dispatch({ _tag: 'TipMoved', tip: tipAt(frameAt(at), at) })
           }}
           onPointerLeave={(event) => {
             mouse.goes(undefined)
-            if (event.pointerType === 'mouse') setTip(undefined)
+            if (event.pointerType === 'mouse') dispatch({ _tag: 'TipMoved', tip: undefined })
           }}
           onMouseDown={(event) => {
             if (isTyping(event.target)) return
             // The canvas has the focus and not the frame, which can go out of sight and take it along.
             event.preventDefault()
-            focusCanvas()
+            focus.onCanvas()
           }}
           onFocus={(event) => {
             const id = event.target.dataset['frame']
@@ -1351,7 +948,7 @@ function FrameCanvas(props: Canvas): ReactNode {
             pick={pickBranch}
             open={open}
             shut={shut}
-            issue={setIssue}
+            issue={issue}
             can={can}
             send={send}
           />
@@ -1367,8 +964,8 @@ function FrameCanvas(props: Canvas): ReactNode {
             begin={presenting ? undefined : gestures.pressConnector}
             nameOf={tell.line}
             select={select}
-            writing={writingLine}
-            write={writeLine}
+            writing={model.line}
+            write={(line) => dispatch({ _tag: 'LineWritten', line })}
             touches={touches}
             near={near}
             can={can}
@@ -1384,8 +981,7 @@ function FrameCanvas(props: Canvas): ReactNode {
               viewport={current}
               open={({ comment }) => {
                 select(commentedOn(comment))
-                setTab('comments')
-                setPanel(true)
+                dispatch({ _tag: 'CommentsShown' })
               }}
             />
           )}
@@ -1423,7 +1019,7 @@ function FrameCanvas(props: Canvas): ReactNode {
                       revision={view.revision}
                       frameAt={frameAt}
                       select={select}
-                      grow={(side) => grow(active, side)}
+                      grow={(side) => acts.grow(active, side)}
                       can={can}
                       send={send}
                     />
@@ -1440,12 +1036,12 @@ function FrameCanvas(props: Canvas): ReactNode {
               viewport={current}
               revision={view.revision}
               begin={gestures.pressFrame}
-              undo={() => step('undo')}
-              redo={() => step('redo')}
+              undo={() => undoOr('undo')}
+              redo={() => undoOr('redo')}
               made={made}
               range={range}
-              setRange={(next) => pickCells(active, next)}
-              issue={setIssue}
+              setRange={(next) => acts.pickCells(active, next, range !== undefined)}
+              issue={issue}
               can={can}
               send={send}
             />
@@ -1469,7 +1065,7 @@ function FrameCanvas(props: Canvas): ReactNode {
               can={can}
               split={({ box, count, edits }) => {
                 if (!board.insert(edits, `Make ${count} notes`)) return
-                setPasted(undefined)
+                dispatch({ _tag: 'Pasted', id: undefined })
                 reveal(box)
               }}
             />
@@ -1478,7 +1074,7 @@ function FrameCanvas(props: Canvas): ReactNode {
             <CropOnBoard key={`c${cropped.frame.id}`} frame={cropped.frame} viewport={current} {...crops} />
           )}
           <DropLine mark={gestures.mark} viewport={current} />
-          <ChartTip tip={tip} viewport={current} />
+          <ChartTip tip={model.tip} viewport={current} />
           <Guides viewport={current} area={gestures.area} guides={gestures.guides} />
           <Loop points={gestures.loop} viewport={current} />
           {/* Under the field, so that one can go on writing while the tool stays out. */}
@@ -1492,67 +1088,29 @@ function FrameCanvas(props: Canvas): ReactNode {
               theme={view.reader.theme}
               viewport={current}
               grid={grid}
-              isFixed={tool === 'note' && privateNotes() !== undefined}
+              isFixed={tool === 'note' && (together?.view().meeting.round ?? null) !== null}
               place={(box) => {
-                if (typeof putting === 'string') placeWithTool(putting, box)
-                else if (putting.put(box)) setTool('select')
+                if (typeof putting === 'string') acts.placeWithTool(putting, box)
+                else if (putting.put(box)) putToolAway()
               }}
             />
           ) : null}
-          {written === undefined ? null : written.formula !== undefined ? (
-            <EditFormula
+          {written === undefined ? null : (
+            <WrittenOn
               key={written.id}
               frame={written}
-              viewport={current}
-              done={(edits) => {
-                setWriting(undefined)
-                focusCanvas()
-                if (edits.length > 0) send(edits, 'Change formula')
-              }}
-            />
-          ) : contentMarks(written) === undefined ? (
-            <WritingField
-              key={written.id}
-              frame={written}
+              isGone={there === undefined}
               isOnPaper={paperUnder(shown ?? frames)(written)}
+              draft={draft}
+              host={host}
               fonts={fonts}
               viewport={current}
               touches={touches}
-              {...onWritten}
-              done={(edit) => {
-                setWriting(undefined)
-                if (draft?.id === written.id) {
-                  setDraft(undefined)
-                  if (givesWords(edit) && send([...draft.edits, edit], addsA('text'))) select(written.id)
-                  return
-                }
-                // Somebody who writes on a frame that is gone gets a note, and that is not empty.
-                const edits =
-                  there === undefined ? [edit ?? []].flat() : afterWriting(written, edit, host.view().reader)
-                if (edits.length > 0) send(edits, 'Write on a frame')
-              }}
-            />
-          ) : (
-            <LabelField
-              key={written.id}
-              frame={written}
-              isOnPaper={paperUnder(shown ?? frames)(written)}
-              viewport={current}
-              {...onWritten}
-              done={(label) => {
-                setWriting(undefined)
-                if (label !== undefined)
-                  send(
-                    [
-                      there === undefined
-                        ? { edit: 'insertNotes', notes: [label], x: written.x, y: written.y }
-                        : written.card === undefined
-                          ? { edit: 'renameFrame', id: written.id, label }
-                          : { edit: 'setCard', id: written.id, title: label },
-                    ],
-                    'Write on a frame',
-                  )
-              }}
+              can={can}
+              send={send}
+              dispatch={dispatch}
+              select={select}
+              focusCanvas={focus.onCanvas}
             />
           )}
           {together === undefined || presenting ? null : (
@@ -1563,7 +1121,7 @@ function FrameCanvas(props: Canvas): ReactNode {
               writing={secret}
               write={(note) => {
                 startSecret(note)
-                setWriting(undefined)
+                dispatch({ _tag: 'WritingEnded' })
               }}
             />
           )}
@@ -1578,7 +1136,7 @@ function FrameCanvas(props: Canvas): ReactNode {
               revision={view.revision}
               send={send}
               done={(id) => {
-                if (!keepsTool) setTool('select')
+                dispatch({ _tag: 'ToolUsed' })
                 select(id)
               }}
             />
@@ -1589,7 +1147,7 @@ function FrameCanvas(props: Canvas): ReactNode {
               brush={brush}
               change={ink}
               first={contact}
-              begun={() => setContact(undefined)}
+              begun={() => dispatch({ _tag: 'InkBegan' })}
               frames={frames}
               blocked={blocked}
               omitted={omitted}
@@ -1597,7 +1155,7 @@ function FrameCanvas(props: Canvas): ReactNode {
               viewport={current}
               send={send}
               finish={(message) => {
-                if (message !== undefined) setIssue(message)
+                if (message !== undefined) issue(message)
               }}
             />
           ) : null}
@@ -1611,14 +1169,14 @@ function FrameCanvas(props: Canvas): ReactNode {
             viewport={current}
             edges={edges}
             chosen={[...chosen]}
-            move={({ x, y, zoom }) => setPosition({ center: { x, y }, zoom })}
-            issue={setIssue}
+            move={({ x, y, zoom }) => dispatch({ _tag: 'Went', to: { center: { x, y }, zoom } })}
+            issue={issue}
             presenting={false}
           />
         )}
         {touches && crops !== undefined ? <CropBar size={size} keep={crops.keep} cancel={crops.cancel} /> : null}
         {touches && isStill && chosen.size > 0 && !presenting && !gestures.isBusy ? (
-          <ChosenBar actions={actions} size={size} menu={setMenu} />
+          <ChosenBar actions={actions} size={size} menu={(at) => dispatch({ _tag: 'MenuTurned', at })} />
         ) : null}
         {presenting || written !== undefined ? null : (
           <PlaceBar
@@ -1627,7 +1185,7 @@ function FrameCanvas(props: Canvas): ReactNode {
             touches={touches}
             size={size}
             keep={actions.find(({ id }) => id === 'keepTool')}
-            middle={isKind(tool) ? () => add(tool) : readyInMiddle}
+            middle={isKind(tool) ? () => acts.add(tool, center) : readyInMiddle}
             close={() => takeTool('select')}
           />
         )}
@@ -1639,16 +1197,16 @@ function FrameCanvas(props: Canvas): ReactNode {
             faces={faces}
             together={together}
             role={view.role}
-            issue={setIssue}
+            issue={issue}
             tell={tell}
             background={background}
             voice={voice}
-            end={() => setPresenting(false)}
+            end={() => dispatch({ _tag: 'PresentingEnded' })}
           />
         ) : (
           <OverCanvas
             open={over}
-            setOpen={setOver}
+            setOpen={(next) => dispatch({ _tag: 'OverTurned', over: next })}
             actions={actions}
             chosen={chosen}
             map={showsMap}
@@ -1667,7 +1225,7 @@ function FrameCanvas(props: Canvas): ReactNode {
             add={board.insert}
             look={look}
             select={select}
-            goTo={(center) => setPosition({ center, zoom })}
+            goTo={(on) => dispatch({ _tag: 'Centred', on })}
           />
         )}
         {panel && !presenting ? (
@@ -1680,7 +1238,7 @@ function FrameCanvas(props: Canvas): ReactNode {
             pins={pins}
             commenting={{
               place: { at: remarkAt, says: nameOfPlace(remarkAt) },
-              written: () => setRemark(undefined),
+              written: () => dispatch({ _tag: 'CommentWritten' }),
               nameOf: ({ comment }) => nameOfPlace(comment.at),
               visit: ({ comment, x, y }) => {
                 select(commentedOn(comment))
@@ -1697,8 +1255,8 @@ function FrameCanvas(props: Canvas): ReactNode {
             movable={changeable}
             actions={actions}
             tab={tab}
-            show={setTab}
-            close={room === 'wide' ? undefined : () => setPanel(false)}
+            show={(next) => dispatch({ _tag: 'TabShown', tab: next })}
+            close={room === 'wide' ? undefined : () => dispatch({ _tag: 'PanelClosed' })}
             touches={touches}
             can={can}
             send={send}
@@ -1707,10 +1265,10 @@ function FrameCanvas(props: Canvas): ReactNode {
             reacting={reacts}
             remove={remove}
             duplicate={() => board.duplicate(chosenNow, { x: 20, y: 20 })}
-            issue={setIssue}
+            issue={issue}
             say={say}
             crop={crops}
-            branch={branch}
+            branch={model.branch}
             pickBranch={pickBranch}
             shut={shut}
             startCrop={startCrop}
@@ -1723,14 +1281,25 @@ function FrameCanvas(props: Canvas): ReactNode {
           at={menu}
           actions={actions}
           hasChosen={chosen.size > 0}
-          close={() => setMenu(undefined)}
+          close={() => dispatch({ _tag: 'MenuTurned', at: undefined })}
         />
       )}
       {finding === undefined ? null : (
-        <Palette {...palettes[finding]} key={finding} choices={choices} close={() => findIn(undefined)} />
+        <Palette
+          {...palettes[finding]}
+          key={finding}
+          choices={choices}
+          close={() => dispatch({ _tag: 'FindingTurned', what: undefined })}
+        />
       )}
       <TouchName name={touchNames.name} />
-      {showsShortcuts ? <Shortcuts touches={touches} actions={actions} close={() => showShortcuts(false)} /> : null}
+      {model.showsShortcuts ? (
+        <Shortcuts
+          touches={touches}
+          actions={actions}
+          close={() => dispatch({ _tag: 'ShortcutsTurned', shows: false })}
+        />
+      ) : null}
     </div>
   )
 }

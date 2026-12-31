@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas'
 import { expect } from 'vitest'
-import type { ActionName } from './actions.ts'
+import type { ActionName } from './actions/index.ts'
 import type { Said } from './crew.ts'
 
 const paint = createCanvas(40, 20)

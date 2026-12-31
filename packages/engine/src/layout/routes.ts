@@ -6,7 +6,6 @@ import {
   boxAt,
   type Connector,
   type End,
-  edgeId,
   framesOf,
   type Point,
   patched,
@@ -350,11 +349,6 @@ export function semanticLabels({ points, origin, label, look, semantic }: Route)
     text,
   })
   return [mark(origin, points.at(1), counts[semantic.from]), mark(end, points.at(-2), counts[semantic.to])]
-}
-
-export function connectorAt(state: BoardReader, id: string) {
-  const parsed = edgeId.safeParse(id)
-  return parsed.success ? state.edges.get(parsed.data) : undefined
 }
 
 /** The line as it is drawn, but without the frames it was attached to: its ends stay where they touched them. */

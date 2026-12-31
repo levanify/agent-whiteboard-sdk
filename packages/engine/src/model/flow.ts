@@ -1,15 +1,17 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { listOf, record } from '../kernel/define/ids.ts'
 import { connector } from './connector.ts'
 import { frame } from './frame.ts'
 
 const contents = Object.freeze({ frames: listOf(frame), edges: listOf(connector) })
 /** New frames never name an owner or who reacted: a browser could otherwise sign them as somebody else. */
-export const imported = record({ insert: z.literal(true), ...contents }).refine(({ frames }) =>
-  frames.every((item) => item.noteOwner === undefined && item.reactions === undefined),
+export const imported = record({ insert: Schema.Literal(true), ...contents }).check(
+  Schema.makeFilter(({ frames }) =>
+    frames.every((item) => item.noteOwner === undefined && item.reactions === undefined),
+  ),
 )
-export const graphChange = record({ insert: z.boolean(), ...contents })
-export type GraphChange = z.output<typeof graphChange>
+export const graphChange = record({ insert: Schema.Boolean, ...contents })
+export type GraphChange = typeof graphChange.Type
 /** How many steps each node is from the start, or nothing if the links go round in a circle. */
 export function layers(
   nodes: ReadonlyMap<string, unknown>,

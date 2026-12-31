@@ -1,5 +1,6 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../../kernel/define/edit.ts'
+import { exactly } from '../../../kernel/define/exactly.ts'
 import { CommentId, record } from '../../../kernel/define/ids.ts'
 import { isRefusal } from '../../../kernel/define/refusal.ts'
 import { CommentSaid, commentSaid, commentThere } from '../../changing/margin-asks.ts'
@@ -12,11 +13,11 @@ export const resolveComment = defineEdit<HasMargin, WritesMargin>()({
   version: 1,
   role: 'commenter',
   says: 'Close or reopen a discussion.',
-  input: z.strictObject({
+  input: exactly({
     comment: CommentSaid,
-    open: z.boolean().optional().describe('true opens it again. Leave it out to close it'),
+    open: Schema.optional(Schema.Boolean.annotate({ description: 'true opens it again. Leave it out to close it' })),
   }),
-  stored: record({ comment: CommentId, open: z.boolean() }),
+  stored: record({ comment: CommentId, open: Schema.Boolean }),
   refuses: ['deleted'],
   resolve: (file, { comment, open = false }) => {
     const on = commentSaid(file, comment)

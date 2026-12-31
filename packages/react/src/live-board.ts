@@ -3,64 +3,54 @@ import {
   type Board,
   type BoardReader,
   board as boardType,
-  Change,
+  type Change,
   type FileHost,
   type FileView,
+  ifReads,
   LiveEvent,
   LocalCopy,
   type Lost,
   type Member,
+  mustBe,
   type PrivateRound,
   type RawEdit,
   type Role,
   refuse,
-  roles,
   type SentChange,
   type StoredEdit,
   type Waiting,
 } from '@agent-whiteboard/engine'
-import { z } from 'zod'
+import {
+  get,
+  isChange,
+  type Me,
+  mentionedIn,
+  noConnection,
+  notThere,
+  opened,
+  refused,
+  saved,
+  seenIds,
+  signedIn,
+} from './answers.ts'
 import { addToCopy, forgetCopies, keepCopy, readCopy } from './board-copies.ts'
 import { type Keep, keptInBrowser } from './browser-rows.ts'
 import { wordsWritten } from './cells-lost.ts'
 import { nameIn, phrase } from './language/phrase.ts'
 import { reasonOf } from './language/refusals.ts'
 import { lateInWords, Outbox, sendLateChanges, undoOf } from './outbox.ts'
+import { newsAfter, OwnChanges } from './own-changes.ts'
 import type { NoteStep, OwnNote } from './private-writing.ts'
 import { type Say, Together } from './together.ts'
 
-const opened = z.object({ title: z.string(), role: z.enum(roles), revision: z.number(), snapshot: z.string() })
-const signedIn = z.object({ person: z.object({ id: z.string(), name: z.string() }).nullable() })
-const saved = z.object({ change: Change })
-const refused = z.object({ refused: z.string(), message: z.string() })
-const seenIds = z.object({ ids: z.array(z.string()) })
-type Me = NonNullable<z.output<typeof signedIn>['person']>
 type Answer = { readonly change: Change } | { readonly refusal: { readonly refused: string; readonly message: string } }
 
-const mention = z.looseObject({ mentions: z.array(z.object({ id: z.string() })) })
-const mentionedIn = ({ recorded }: Change): readonly string[] =>
-  recorded.edits.flatMap((edit) => mention.safeParse(edit.recorded).data?.mentions.map(({ id }) => id) ?? [])
-const isChange = (news: unknown) => z.looseObject({ kind: z.literal('changed') }).safeParse(news).success
 const newId = (): string => crypto.randomUUID().replaceAll('-', '')
 const pause = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds))
 
 const notesIn = (left: Start['left']) =>
   left.flatMap((one) => (one.kind === 'note' ? [{ ...one, note: one.note ?? undefined }] : []))
-class NoConnection extends Error {}
-class NotThere extends Error {}
-async function get<T extends z.ZodType>(address: string, shape: T): Promise<z.output<T>> {
-  const response = await fetch(address).catch(() => undefined)
-  // What stands before a server that is down answers for it.
-  if (response === undefined || (response.status > 501 && response.status < 505))
-    throw new NoConnection(phrase('There is no connection to the server, and this browser has no copy of this board'))
-  const body: unknown = await response.json().catch(() => undefined)
-  if (response.ok) return shape.parse(body)
-  const refusal = refused.safeParse(body).data,
-    message = refusal === undefined ? phrase('The board could not be opened') : reasonOf(refusal)
-  throw response.status === 404 || response.status === 403 ? new NotThere(message) : new Error(message)
-}
-
-function fileOf({ snapshot, revision }: z.output<typeof opened>): LocalCopy<BoardReader, Board> {
+function fileOf({ snapshot, revision }: typeof opened.Type): LocalCopy<BoardReader, Board> {
   try {
     return new LocalCopy(boardType, new TextEncoder().encode(snapshot), revision)
   } catch (error) {
@@ -99,9 +89,9 @@ export class LiveBoard implements FileHost<BoardReader> {
   readonly #id: string
   readonly #me: Me
   readonly #copy: LocalCopy<BoardReader, Board>
-  readonly #connection: string
   readonly #keep: Keep
   readonly #outbox: Outbox
+  readonly #own: OwnChanges
   readonly #listeners = new Set<() => void>()
   readonly #early = new Map<number, Change>()
   readonly #pictures = new Map<string, Uint8Array>()
@@ -150,7 +140,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     this.#address = address
     this.#keep = keep
     this.#outbox = outbox
-    this.#connection = outbox.connection
+    this.#own = new OwnChanges(outbox.connection)
     for (const message of news) this.#say(message)
     this.#id = id
     this.#me = me
@@ -193,9 +183,10 @@ export class LiveBoard implements FileHost<BoardReader> {
     const [me, board, copy] = await Promise.all([get(`${server}/api/me`, signedIn), get(address, opened)]).then(
       ([{ person }, board]) => [person, board, undefined] as const,
       async (error: unknown) => {
-        const copy = error instanceof NoConnection ? await readCopy(keep, address) : undefined
+        const cause = error instanceof Error ? error.cause : undefined
+        const copy = cause === noConnection ? await readCopy(keep, address) : undefined
         if (copy !== undefined) return [copy.person, copy, copy] as const
-        if (error instanceof NotThere) await forgetCopies(keep, (one) => one.address === address)
+        if (cause === notThere) await forgetCopies(keep, (one) => one.address === address)
         throw new Error([error instanceof Error ? error.message : String(error), ...news].join('. '))
       },
     )
@@ -213,9 +204,10 @@ export class LiveBoard implements FileHost<BoardReader> {
     for (const one of left) {
       if (one.kind !== 'change' || this.#copy.waiting.some(({ changeId }) => changeId === one.sent.changeId)) continue
       this.#tried.add(one.sent.changeId)
+      this.#own.made(one.sent.changeId, one.sent.connection)
       if (one.undone === true) {
         this.#turns.set(one.sent.changeId, ++this.#turn)
-        this.#withdraw({ ...one.sent, connection: this.#connection })
+        this.#withdraw(one.sent)
         continue
       }
       const { edits, changeId, says, baseRevision } = one.sent,
@@ -330,7 +322,7 @@ export class LiveBoard implements FileHost<BoardReader> {
       since,
     )
     if ('refusal' in done) return done
-    this.#outbox.add(this.#sent(done))
+    this.#keepUnsent(done)
     // The edit holds them now.
     for (const id of used) this.#pictures.delete(id)
     this.#turns.set(done.changeId, ++this.#turn)
@@ -341,7 +333,12 @@ export class LiveBoard implements FileHost<BoardReader> {
     return undefined
   }
   #sent({ changeId, base, says, recorded }: Waiting): SentChange {
-    return { changeId, baseRevision: base, connection: this.#connection, says, edits: recorded.edits }
+    return { changeId, baseRevision: base, connection: this.#own.nameOf(changeId), says, edits: recorded.edits }
+  }
+  /** It can be about what waits before it, so it goes under the same name. */
+  #keepUnsent(done: Waiting): void {
+    this.#own.made(done.changeId, this.#own.nameOf(this.#copy.waiting.at(-2)?.changeId))
+    this.#outbox.add(this.#sent(done))
   }
   /** Somebody else may have signed in to this browser since. The server then does not take this for theirs. */
   #asMe(what: string): string {
@@ -377,7 +374,7 @@ export class LiveBoard implements FileHost<BoardReader> {
       }
       const { changeId } = next
       this.#tried.add(changeId)
-      const answer = await this.#ask('changes', next)
+      const answer = await this.#ask('changes', this.#own.onTop(next))
       if (answer === undefined) return
       const waiting = this.#copy.waiting.find((one) => one.changeId === changeId)
       if (this.#withdrawn.has(changeId)) await this.#undoUnseen(next, answer)
@@ -448,11 +445,13 @@ export class LiveBoard implements FileHost<BoardReader> {
       if (response?.ok === true && answer !== undefined) {
         // What failed may have been this request alone, while the line stayed open.
         if (!this.#connected && this.#line?.readyState === EventSource.OPEN) this.#online()
-        return saved.parse(answer)
+        const done = mustBe(saved, answer)
+        this.#own.saved(done.change)
+        return done
       }
       if (response?.status === 401) this.#end('signed_out')
       else if (response !== undefined && response.status < 500 && response.status !== 429) {
-        const refusal = refused.safeParse(answer).data ?? {
+        const refusal = ifReads(refused, answer) ?? {
           refused: 'invalid',
           message: 'The server refused this change',
         }
@@ -484,7 +483,8 @@ export class LiveBoard implements FileHost<BoardReader> {
     if (!isMine && change.undoes.length === 0 && mentionedIn(change).includes(this.#me.id))
       this.#say(phrase('{byName} mentioned you in a comment.', { byName: change.byName }))
     this.#early.set(change.revision, change)
-    for (let news = this.#ready(); news.length > 0; news = this.#ready()) {
+    const ready = () => newsAfter(this.#copy.revision, this.#early, this.#unseen)
+    for (let news = ready(); news.length > 0; news = ready()) {
       const [first] = news
       let lost: readonly Lost[]
       try {
@@ -506,17 +506,6 @@ export class LiveBoard implements FileHost<BoardReader> {
         }
       }
     }
-  }
-  /** The next change, or one that was taken back here with all up to its undo. Nothing if some of it is not here yet. */
-  #ready(): readonly Change[] {
-    const next = this.#early.get(this.#copy.revision + 1)
-    if (next === undefined) return []
-    const last = this.#unseen.has(next.changeId)
-      ? [...this.#early.values()].find(({ undoes }) => undoes.includes(next.id))?.revision
-      : next.revision
-    if (last === undefined) return []
-    const all = Array.from({ length: last - next.revision + 1 }, (_, at) => this.#early.get(next.revision + at))
-    return all.every((one) => one !== undefined) ? all : []
   }
   /**
    * Whoever was still writing a private note when all was revealed goes on with it. The end of it is a change like any
@@ -646,7 +635,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     const done = this.#copy.again(edits, newId(), says)
     if ('refusal' in done) this.#say(reasonOf(done.refusal))
     else {
-      this.#outbox.add(this.#sent(done))
+      this.#keepUnsent(done)
       this.#turns.set(done.changeId, ++this.#turn)
     }
     this.#tell()
@@ -655,7 +644,7 @@ export class LiveBoard implements FileHost<BoardReader> {
   /** Redo undoes the undo, so both are changes like any other and everybody sees them. */
   async #askFor(way: 'undo' | 'redo', last: Extract<Done, { change: string }>, isLate: () => boolean): Promise<void> {
     const undone = this.#undone,
-      answer = await this.#ask('undo', { changeId: newId(), connection: this.#connection, undoes: last.change })
+      answer = await this.#ask('undo', { changeId: newId(), connection: this.#outbox.connection, undoes: last.change })
     if (answer === undefined) return
     // Something can have been done while the server was asked. That can be undone, and leaves nothing to redo.
     const isLast = this.#undone === undone
@@ -689,10 +678,10 @@ export class LiveBoard implements FileHost<BoardReader> {
         ? {}
         : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }),
     }).catch(() => undefined)
-    const answer = response?.ok === true ? seenIds.safeParse(await response.json().catch(() => undefined)) : undefined
-    if (answer?.success !== true || this.#closed !== undefined) return
+    const answer = response?.ok === true ? ifReads(seenIds, await response.json().catch(() => undefined)) : undefined
+    if (answer === undefined || this.#closed !== undefined) return
     for (const id of ids) this.#justSeen.delete(id)
-    this.#seen = new Set([...answer.data.ids, ...ids, ...this.#justSeen])
+    this.#seen = new Set([...answer.ids, ...ids, ...this.#justSeen])
     this.#tell()
   }
   readonly #request: Say = async (method, path, body) => {
@@ -703,7 +692,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     }).catch(() => undefined)
     if (response === undefined) return phrase('There is no connection to the server')
     if (response.ok) return undefined
-    const refusal = refused.safeParse(await response.json().catch(() => undefined)).data
+    const refusal = ifReads(refused, await response.json().catch(() => undefined))
     return refusal === undefined ? phrase('Something went wrong') : reasonOf(refusal)
   }
   /** The other people on this board, and what they do together. */
@@ -721,7 +710,7 @@ export class LiveBoard implements FileHost<BoardReader> {
     line.onopen = () => this.#online()
     line.onmessage = ({ data }) => {
       const news: unknown = JSON.parse(String(data)),
-        event = LiveEvent.safeParse(news).data
+        event = ifReads(LiveEvent, news)
       if (event === undefined) {
         // A newer server may tell more than this page knows of. Only a change must not be missed.
         if (isChange(news)) this.#end('newer')

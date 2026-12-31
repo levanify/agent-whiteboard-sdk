@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { cardHeight } from '../../layout/card.ts'
 import { ancestry, type Board, type BoardReader, called, type Frame, frame } from '../../model/frame.ts'
@@ -16,11 +18,13 @@ export const moveCard = defineEdit<BoardReader, Board>()({
   says: 'Move a card to a kanban column, or up and down in it, or out of the kanban to x and y. The others make room',
   stored: rework,
   input: record({
-    id: z.string(),
-    column: z.string().nullable().describe('null takes it out of the kanban'),
-    before: z.string().nullable().optional().describe('The card to put it above. Without it: last'),
-    x: z.number().optional(),
-    y: z.number().optional(),
+    id: Schema.String,
+    column: Schema.NullOr(Schema.String).annotate({ description: 'null takes it out of the kanban' }),
+    before: Schema.optional(
+      Schema.NullOr(Schema.String).annotate({ description: 'The card to put it above. Without it: last' }),
+    ),
+    x: Schema.optional(Schema.Finite),
+    y: Schema.optional(Schema.Finite),
   }),
   example: { id: 'b_5', column: 'b_3', before: null },
   resolve: (state, { id, column, before = null, x, y }) => {
@@ -49,7 +53,7 @@ function into(state: BoardReader, item: Frame, column: string, before: string | 
   if (isRefusal(next)) return next
   const { status: _status, ...card } = item.card ?? {}
   const moving =
-    item.card === undefined ? item : frame.parse({ ...item, card, height: cardHeight(item, { ...item, card }) })
+    item.card === undefined ? item : mustBe(frame, { ...item, card, height: cardHeight(item, { ...item, card }) })
   return { item: moving, kanban: withCard(kanban, moving, { column: target.id, before: next }) }
 }
 function outside(
@@ -59,11 +63,13 @@ function outside(
 ) {
   const at = inWorld(state, item)
   if (isRefusal(at)) return at
-  const moving = frame.safeParse({
+  const moving = readAs(frame, {
     ...withStatus(item, columnOf(state, item)),
     parent: null,
     x: x ?? at.x,
     y: y ?? at.y,
   })
-  return moving.success ? { item: moving.data, kanban: undefined } : refuse('invalid', 'Supply finite board positions')
+  return Result.isSuccess(moving)
+    ? { item: moving.success, kanban: undefined }
+    : refuse('invalid', 'Supply finite board positions')
 }

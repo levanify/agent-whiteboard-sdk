@@ -1,6 +1,8 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isUpTo } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
 import { create } from '../../model/frame-change.ts'
@@ -19,12 +21,12 @@ export const insertLink = defineEdit<BoardReader, Board>()({
   stored: create,
   input: record({
     id: ownId,
-    address: z.string(),
-    title: z.string().max(32767),
-    x: z.number(),
-    y: z.number(),
-    width: z.number().positive().optional(),
-    height: z.number().positive().optional(),
+    address: Schema.String,
+    title: Schema.String.check(isUpTo(32767)),
+    x: Schema.Finite,
+    y: Schema.Finite,
+    width: Schema.optional(Schema.Finite.check(Schema.isGreaterThan(0))),
+    height: Schema.optional(Schema.Finite.check(Schema.isGreaterThan(0))),
   }),
   example: { address: 'https://example.com/plan', title: 'The plan', x: 0, y: 0 },
   resolve: (state, { id: own, address, title, x, y, width, height }, context) => {
@@ -45,7 +47,7 @@ export const insertLink = defineEdit<BoardReader, Board>()({
       locked: false,
       clip: true,
     }
-    const result = create.safeParse({ kind: 'create', item })
-    return result.success ? result.data : refuse('invalid', 'Choose a valid place and size')
+    const result = readAs(create, { kind: 'create', item })
+    return Result.isSuccess(result) ? result.success : refuse('invalid', 'Choose a valid place and size')
   },
 })

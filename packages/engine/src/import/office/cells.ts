@@ -1,7 +1,6 @@
 import { isDark } from '../../layout/ink.ts'
 import { widthOf, wrapped } from '../../layout/measure.ts'
-import { tableSize } from '../../model/filter.ts'
-import { type MatrixInput, mostColumns, mostMerges, mostRows } from '../../model/matrix.ts'
+import { headingOf, type MatrixInput, mostColumns, mostMerges, mostRows } from '../../model/matrix.ts'
 import { type Block, touches } from '../../model/merges.ts'
 import type { Notes } from '../notes.ts'
 import { isNumber } from '../table.ts'
@@ -134,5 +133,9 @@ export function tableFrom({ rows, widths, heights = [], headings, whole, merges 
           })),
         }),
   } satisfies MatrixInput
-  return { matrix, ...tableSize(matrix as never) }
+  return {
+    matrix,
+    width: columns.reduce((sum, column) => sum + column.width, 0),
+    height: headingOf(matrix) + body.reduce((sum, row) => sum + row.height, 0),
+  }
 }

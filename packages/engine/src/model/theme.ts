@@ -1,5 +1,6 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { lastingText, record } from '../kernel/define/ids.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { contrastOf } from './contrast.ts'
 import { colour, fontNames } from './style.ts'
 
@@ -14,9 +15,9 @@ export const theme = record({
   note: colour,
   /** Lines between frames and the borders of shapes. */
   line: colour,
-  font: z.enum(fontNames).optional(),
+  font: Schema.optional(Schema.Literals(fontNames)),
 })
-export type Theme = z.output<typeof theme>
+export type Theme = typeof theme.Type
 type Colours = Readonly<Record<'text' | 'shape' | 'paper' | 'note' | 'line', string>>
 /** What makes a theme hard to read, if something does. */
 export function themeProblem({ text, line, ...fills }: Colours): string | undefined {
@@ -28,9 +29,9 @@ export function themeProblem({ text, line, ...fills }: Colours): string | undefi
   return contrastOf(line, '#ffffff') < 3 ? `The lines ${line} hardly show on the board. Make them darker` : undefined
 }
 
-const made = <const Key extends string>(all: Readonly<Record<Key, z.input<typeof theme>>>) =>
+const made = <const Key extends string>(all: Readonly<Record<Key, typeof theme.Encoded>>) =>
   Object.fromEntries(
-    Object.entries<z.input<typeof theme>>(all).map(([key, one]) => [key, theme.parse(one)]),
+    Object.entries<typeof theme.Encoded>(all).map(([key, one]) => [key, mustBe(theme, one)]),
   ) as unknown as Readonly<Record<Key, Theme>>
 export const themes = made({
   ocean: {

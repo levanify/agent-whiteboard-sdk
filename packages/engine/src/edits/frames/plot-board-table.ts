@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal } from '../../kernel/define/refusal.ts'
@@ -16,8 +16,10 @@ export const plotBoardTable = defineEdit<BoardReader, Board>()({
   says: 'Turn a frame with a table into a chart of its numbers. The table stays behind it: kind table shows it again. To keep the table in sight and have a chart beside it use addChart',
   stored: replaceTable,
   input: record({
-    id: z.string().describe('The frame that holds the table'),
-    kind: z.union([plotKind, z.literal('table')]).describe('table shows the table again and needs nothing else'),
+    id: Schema.String.annotate({ description: 'The frame that holds the table' }),
+    kind: Schema.Union([plotKind, Schema.Literal('table')]).annotate({
+      description: 'table shows the table again and needs nothing else',
+    }),
     ...plotInput,
   }),
   example: { id: 'b_1', kind: 'column', labels: 'c_1', values: 'c_2' },

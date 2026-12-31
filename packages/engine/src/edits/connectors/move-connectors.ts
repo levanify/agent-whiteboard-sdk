@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -11,7 +11,7 @@ export const moveConnectors = defineEdit<BoardReader, Board>()({
   name: 'moveConnectors',
   role: 'editor',
   says: 'Move the ends of connectors that are points on the board, and their bends, by a distance. An end on a frame stays there',
-  input: record({ ids: connectorIds, x: z.number(), y: z.number() }),
+  input: record({ ids: connectorIds, x: Schema.Finite, y: Schema.Finite }),
   stored: patches,
   example: { ids: ['e_1'], x: 40, y: 0 },
   resolve: (state, { ids, x, y }) => {

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
@@ -13,17 +13,17 @@ export const fitFrame = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Give a section, or another frame with frames in it, just the size that its contents need. The contents stay where they are on the board. growFrame lets it get larger by itself from then on',
   input: record({
-    id: z.string(),
-    room: z
-      .number()
-      .min(0)
-      .max(1000)
-      .optional()
-      .describe(`The space between its sides and what is in it, ${sectionRoom} if left out`),
-    only: z
-      .literal('larger')
-      .optional()
-      .describe('Only get larger, and only on the sides where something is near the side or reaches over it'),
+    id: Schema.String,
+    room: Schema.optional(
+      Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(1000)).annotate({
+        description: `The space between its sides and what is in it, ${sectionRoom} if left out`,
+      }),
+    ),
+    only: Schema.optional(
+      Schema.Literal('larger').annotate({
+        description: 'Only get larger, and only on the sides where something is near the side or reaches over it',
+      }),
+    ),
   }),
   stored: fit,
   example: { id: 'b_1' },

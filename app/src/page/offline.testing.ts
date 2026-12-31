@@ -1,8 +1,8 @@
 import { pretendPeople } from '@agent-access/client/testing'
 import { Keep, LiveBoard } from '@agent-whiteboard/react'
 import { peopleOf } from '@agent-whiteboard/server'
-import { afterEach, beforeEach, expect, vi } from 'vitest'
-import { opened } from '../../../packages/server/src/opened.testing.ts'
+import { afterEach, beforeEach, expect, onTestFinished, vi } from 'vitest'
+import { lastingDatabase, opened } from '../../../packages/server/src/opened.testing.ts'
 
 export const origin = 'http://localhost:4400'
 export let whiteboard: Awaited<ReturnType<typeof opened>>
@@ -27,29 +27,64 @@ export const request = async (path: string, init: RequestInit = {}): Promise<Res
   if (now.losesAnswers && init.method === 'POST') throw new TypeError('Failed to fetch')
   return answer
 }
+/** A server that can stop and start again on the same data. What it was still asked for is done, and nobody hears it. */
+export async function lasting() {
+  await whiteboard.close()
+  const { url: database, remove } = await lastingDatabase()
+  onTestFinished(remove)
+  whiteboard = await opened({ database, origin, people })
+  return {
+    stop: async () => {
+      now.losesAnswers = true
+      now.isOnline = false
+      for (const line of Line.all) line.drop()
+      await whiteboard.close()
+    },
+    startAgain: async () => {
+      whiteboard = await opened({ database, origin, people })
+      now.losesAnswers = false
+      now.isOnline = true
+      for (const line of Line.all) line.connect()
+    },
+  }
+}
 /** As much of the browser's own as LiveBoard needs. */
 export class Line {
+  static readonly all: Line[] = []
   static readonly OPEN = 1
   static readonly CLOSED = 2
   readyState = 0
   onopen: (() => void) | undefined
   onmessage: ((event: { readonly data: string }) => void) | undefined
   onerror: (() => void) | undefined
+  readonly #address: string
+  /** Of the last event that had one. A browser says it when it connects again. */
+  #last: string | undefined
+  #reader: ReadableStreamDefaultReader<string> | undefined
   constructor(address: string) {
-    void request(address).then(
+    this.#address = address
+    Line.all.push(this)
+    this.connect()
+  }
+  connect(): void {
+    if (this.readyState !== 0) return
+    void request(this.#address, this.#last === undefined ? {} : { headers: { 'Last-Event-ID': this.#last } }).then(
       async (response) => {
         const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
+        this.#reader = reader
         this.readyState = Line.OPEN
         this.onopen?.()
-        for (let rest = ''; reader !== undefined && this.readyState !== Line.CLOSED; ) {
+        for (let rest = ''; reader !== undefined && this.#reader === reader && this.readyState !== Line.CLOSED; ) {
           const { value, done } = await reader.read()
           if (done) return
           const events = `${rest}${value}`.split('\n\n')
           rest = events.pop() ?? ''
           for (const event of events) {
             const data = /^data: (.*)$/m.exec(event)?.[1]
-            if (data !== undefined && now.isOnline && now.losesAnswers !== true && this.readyState !== Line.CLOSED)
-              this.onmessage?.({ data: now.fromServer(data) })
+            if (data === undefined || !now.isOnline || now.losesAnswers === true) continue
+            if (this.#reader !== reader || this.readyState === Line.CLOSED) continue
+            this.#last = /^id: (.*)$/m.exec(event)?.[1] ?? this.#last
+            this.onmessage?.({ data: now.fromServer(data) })
           }
         }
       },
@@ -58,6 +93,14 @@ export class Line {
         this.onerror?.()
       },
     )
+  }
+  /** The connection is gone. A browser then waits and connects again by itself: here `connect` does it. */
+  drop(): void {
+    if (this.readyState !== Line.OPEN) return
+    this.readyState = 0
+    void this.#reader?.cancel().catch(() => undefined)
+    this.#reader = undefined
+    this.onerror?.()
   }
   close(): void {
     this.readyState = Line.CLOSED
@@ -125,7 +168,8 @@ export async function visit(board: string, kept: Keep): Promise<LiveBoard> {
   return live
 }
 export const labels = (live: LiveBoard) => [...live.view().reader.frames.values()].map((frame) => String(frame.label))
-export const settled = (live: LiveBoard) => vi.waitFor(() => expect(live.view().waiting).toBe(0), 5_000)
+export const settled = (live: LiveBoard, within = 5_000) =>
+  vi.waitFor(() => expect(live.view().waiting).toBe(0), within)
 
 beforeEach(async () => {
   now.isOnline = true
@@ -138,6 +182,7 @@ beforeEach(async () => {
 })
 afterEach(async () => {
   for (const live of open.splice(0)) live.close()
+  Line.all.length = 0
   await whiteboard.close()
   vi.unstubAllGlobals()
 })

@@ -1,5 +1,6 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
+import { isCalendarDate } from '../../kernel/define/formats.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { changeTask } from '../../model/calendar.ts'
 import type { Board, BoardReader } from '../../model/frame.ts'
@@ -14,12 +15,12 @@ export const setTask = defineEdit<BoardReader, Board>()({
   says: 'Change the name, dates or row of one task. The tasks that wait for it move along',
   stored: replaceCalendar,
   input: record({
-    id: z.string(),
-    task: z.string(),
-    label: z.string().optional(),
-    start: z.string().date().optional(),
-    end: z.string().date().optional(),
-    lane: z.int().nonnegative().optional(),
+    id: Schema.String,
+    task: Schema.String,
+    label: Schema.optional(Schema.String),
+    start: Schema.optional(Schema.String.check(isCalendarDate)),
+    end: Schema.optional(Schema.String.check(isCalendarDate)),
+    lane: Schema.optional(Schema.Natural),
   }),
   example: { id: 'b_1', task: 'r_1', end: '2026-07-04' },
   resolve: (state, { id, task, ...given }) =>

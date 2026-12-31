@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { type BoardReader, deletionOf, isRefusal } from '../index.ts'
 import type { RawEdit } from '../kernel/define/edit.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { objectId } from '../model/spatial-index.ts'
 import { asks } from './asks.ts'
 import { kinds } from './kinds.ts'
@@ -153,7 +154,7 @@ describe('two people in one discussion', () => {
 test('a card keeps the room for the tag of the other one when one of two is taken back', () => {
   const card = { width: 240, height: 90, card: { person: 'Ana' } },
     tag = (name: string) => [{ edit: 'tagFrames', ids: ['b_1'], add: [{ name }] }],
-    heightOf = (file: Open) => file.reader.frames.get(objectId.parse('b_1'))?.height
+    heightOf = (file: Open) => file.reader.frames.get(mustBe(objectId, 'b_1'))?.height
   const alone = opened(saved({ it: card })),
     file = opened(saved({ it: card })),
     before = heightOf(file)

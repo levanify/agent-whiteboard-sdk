@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
@@ -13,8 +13,8 @@ export const setChart = defineEdit<BoardReader, Board>()({
   name: 'setChart',
   role: 'editor',
   says: 'Change parts of a chart, such as its kind, columns, titles or number format, and leave the rest. null puts back what it does by itself',
-  stored: z.union([replaceChart, replaceTable]),
-  input: record({ id: z.string(), ...plotChange }),
+  stored: Schema.Union([replaceChart, replaceTable]),
+  input: record({ id: Schema.String, ...plotChange }),
   example: { id: 'b_2', kind: 'area', yTitle: 'Orders per week', format: null },
   resolve: (state, { id, ...given }) => {
     const item = existing(state, id)

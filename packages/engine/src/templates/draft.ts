@@ -1,5 +1,5 @@
-import type { z } from 'zod'
 import type { FrameGroup } from '../edits/frames/insert-frames.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { cardLayout } from '../layout/card.ts'
 import { scheduleHeight } from '../layout/schedule.ts'
 import { calendar } from '../model/calendar.ts'
@@ -7,9 +7,9 @@ import { connector } from '../model/connector.ts'
 import { type Frame, frame } from '../model/frame.ts'
 import { kanbanGrid, kanbanLook, laid } from '../model/kanban.ts'
 
-type Given = z.input<typeof frame>
+type Given = typeof frame.Encoded
 type Style = NonNullable<Given['style']>
-type Line = z.input<typeof connector>
+type Line = typeof connector.Encoded
 type Side = Extract<Line['from'], { readonly id: string }>['side']
 type LineLook = Omit<Line, 'id' | 'from' | 'to' | 'label'>
 interface Look extends Partial<Style>, Pick<Given, 'matrix' | 'branches' | 'tags'> {
@@ -85,21 +85,21 @@ export class Draft {
     const base = { parent: null, x: 0, y: 0, width, height: kanbanGrid.least, locked: false }
     let count = 0
     const make = (given: Omit<Given, keyof typeof base | 'id' | 'clip'>): Frame =>
-      frame.parse({ ...base, clip: given.card !== undefined, ...given, id: `b_t${++count}` })
+      mustBe(frame, { ...base, clip: given.card !== undefined, ...given, id: `b_t${++count}` })
     const board = make({ label: title, kanban: 'board', style: kanbanLook.board })
     const columns = lanes.map(({ title, fill, cards }) => ({
       frame: make({ label: title, kanban: 'column', style: { ...kanbanLook.column, fill } }),
       cards: cards.map(({ title, ...card }) => {
         const item = make({ label: title, card, style: kanbanLook.card }),
           inside = width - 2 * kanbanGrid.inset
-        return frame.parse({ ...item, height: cardLayout({ ...item, width: inside, card: item.card ?? {} }).height })
+        return mustBe(frame, { ...item, height: cardLayout({ ...item, width: inside, card: item.card ?? {} }).height })
       }),
     }))
     this.#frames.push(...laid({ board, columns }))
   }
   /** A schedule. Each task has a row of its own, and waits for those that it names. */
   schedule(label: string, width: number, tasks: readonly Task[]): void {
-    const plan = calendar.parse({
+    const plan = mustBe(calendar, {
       kind: 'standalone',
       tasks: tasks.map(({ after: _after, ...task }, lane) => ({ ...task, id: `r_${lane + 1}`, lane })),
       links: tasks.flatMap(({ after = [] }, to) =>
@@ -136,8 +136,8 @@ export class Draft {
   }
   done(): FrameGroup {
     return {
-      frames: this.#frames.map((item) => frame.parse(item)),
-      connectors: this.#connectors.map((edge) => connector.parse(edge)),
+      frames: this.#frames.map((item) => mustBe(frame, item)),
+      connectors: this.#connectors.map((edge) => mustBe(connector, edge)),
     }
   }
 }

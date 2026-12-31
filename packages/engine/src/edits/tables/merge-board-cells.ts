@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -17,7 +17,7 @@ export const mergeBoardCells = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Make a block of table cells one cell. All that they say stays, one after the other, in the first of them. The names of columns cannot be merged',
   stored: replaceTable,
-  input: record({ id: z.string(), from: corner, to: corner.describe('The opposite corner') }),
+  input: record({ id: Schema.String, from: corner, to: corner.annotate({ description: 'The opposite corner' }) }),
   example: { id: 'b_1', from: { row: 'r_1', column: 'c_1' }, to: { row: 'r_2', column: 'c_1' } },
   resolve: (state, { id, from, to }) =>
     tableChange(state, id, (table) => {

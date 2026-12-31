@@ -1,5 +1,5 @@
-import { z } from 'zod'
 import { defineEdit } from '../../../kernel/define/edit.ts'
+import { exactly } from '../../../kernel/define/exactly.ts'
 import { CommentId, record } from '../../../kernel/define/ids.ts'
 import { isRefusal, refuse } from '../../../kernel/define/refusal.ts'
 import { CommentSaid, commentSaid, commentThere } from '../../changing/margin-asks.ts'
@@ -12,7 +12,7 @@ export const deleteComment = defineEdit<HasMargin, WritesMargin>()({
   version: 1,
   role: 'commenter',
   says: 'Delete your own thread or reply. Owners can delete any.',
-  input: z.strictObject({ comment: CommentSaid }),
+  input: exactly({ comment: CommentSaid }),
   stored: record({ comment: CommentId, part: CommentId }),
   refuses: ['deleted', 'not_yours'],
   resolve: (file, { comment }, { author, isOwner }) => {

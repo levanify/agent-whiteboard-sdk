@@ -4,14 +4,10 @@ import { IconPress, Press } from '../controls/press.tsx'
 import { phrase } from '../language/phrase.ts'
 import type { Together } from '../together.ts'
 import type { WorldFrame } from './frame-properties.tsx'
+import type { Message, VoteSetup } from './meeting-model.ts'
 import { kindOf } from './telling.ts'
 import { wordsIn } from './tree.ts'
 
-/** A vote that an editor is still putting together. */
-export interface VoteSetup {
-  readonly frames: readonly string[]
-  readonly each: number
-}
 type Ask = (work: Promise<string | undefined>) => void
 const count = (votes: readonly string[], frame: string): number => votes.filter((one) => one === frame).length
 const words = (votes: number): string => phrase('{count} vote|{count} votes', { count: votes })
@@ -22,16 +18,12 @@ const nameOf = (frame: WorldFrame | undefined): string =>
 
 export function VoteStart({
   setup,
-  change,
+  dispatch,
   visible,
-  together,
-  ask,
 }: {
   readonly setup: VoteSetup
-  readonly change: (setup: VoteSetup | undefined) => void
+  readonly dispatch: (message: Message) => void
   readonly visible: readonly WorldFrame[]
-  readonly together: Together
-  readonly ask: Ask
 }): ReactNode {
   const { frames, each } = setup
   return (
@@ -40,17 +32,16 @@ export function VoteStart({
       aria-label={phrase('Start a vote')}
       onSubmit={(event) => {
         event.preventDefault()
-        ask(together.startVote(frames, each))
-        change(undefined)
+        dispatch({ _tag: 'VoteReady' })
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') change(undefined)
+        if (event.key === 'Escape') dispatch({ _tag: 'SetupLeft' })
       }}
     >
       {phrase('Tick the frames to vote on')}
       <Press
         says={phrase('All in sight')}
-        onPress={() => change({ ...setup, frames: visible.slice(0, 200).map((frame) => frame.id) })}
+        onPress={() => dispatch({ _tag: 'FramesTicked', frames: visible.map((frame) => frame.id) })}
       />
       <label>
         {phrase('Votes each')}{' '}
@@ -61,15 +52,13 @@ export function VoteStart({
           min={1}
           max={20}
           value={each}
-          onChange={(event) =>
-            change({ ...setup, each: Math.max(1, Math.min(20, Math.round(event.currentTarget.valueAsNumber || 1))) })
-          }
+          onChange={(event) => dispatch({ _tag: 'VotesWritten', each: event.currentTarget.valueAsNumber })}
         />
       </label>
       <button type="submit" className="ao-press" data-look="main" disabled={frames.length === 0}>
         {phrase('Start the vote ({frames})', { frames: frames.length })}
       </button>
-      <IconPress icon="close" says={phrase('Do not vote')} onPress={() => change(undefined)} />
+      <IconPress icon="close" says={phrase('Do not vote')} onPress={() => dispatch({ _tag: 'SetupLeft' })} />
     </form>
   )
 }
@@ -124,7 +113,7 @@ export function VoteBar({
 export function VoteMarks({
   vote,
   setup,
-  change,
+  dispatch,
   frames,
   viewport,
   votes,
@@ -134,7 +123,7 @@ export function VoteMarks({
 }: {
   readonly vote: Vote | null
   readonly setup: VoteSetup | undefined
-  readonly change: (setup: VoteSetup) => void
+  readonly dispatch: (message: Message) => void
   readonly frames: readonly WorldFrame[]
   readonly viewport: Viewport
   readonly votes: boolean
@@ -153,12 +142,7 @@ export function VoteMarks({
           type="checkbox"
           aria-label={phrase('Vote on {says}', { says })}
           checked={isIn}
-          onChange={() =>
-            change({
-              ...setup,
-              frames: isIn ? setup.frames.filter((id) => id !== frame.id) : [...setup.frames, frame.id].slice(0, 200),
-            })
-          }
+          onChange={() => dispatch({ _tag: 'FrameTurned', id: frame.id })}
         />
       )
     }

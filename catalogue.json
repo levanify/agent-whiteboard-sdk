@@ -698,14 +698,23 @@
     "engine LocalCopy": [
       "packages/engine/src/edits/frames/text-and-notes.test.ts: an older board opens unchanged, and an edit that was stored before still replays"
     ],
+    "engine NotReadable": [
+      "packages/engine/src/kernel/define/reading.test.ts: readAs keeps what was wrong, ifReads says nothing, and mustBe throws it in words"
+    ],
     "engine OpenArtifact": [
       "packages/engine/src/kernel/changes/open-artifact.test.ts: E01 empties a closed file and refuses to read or save it afterwards"
     ],
     "engine Router": [
       "packages/engine/src/layout/router.test.ts: each elbow goes where it would go if every frame were looked at"
     ],
+    "engine Unread": [
+      "packages/engine/src/kernel/define/reading.test.ts: readAs keeps what was wrong, ifReads says nothing, and mustBe throws it in words"
+    ],
     "engine altOf": [
       "packages/engine/src/edits/frames/describe-frame.test.ts: check_board hints at pictures without a description and sections without a title"
+    ],
+    "engine among": [
+      "packages/engine/src/kernel/define/reading.test.ts: exactly refuses a key that it does not know, among leaves it out, and loosely keeps it"
     ],
     "engine ancestry": [
       "packages/engine/src/edits/frames/group-frame.test.ts: a board from before there were groups still opens and saves the same"
@@ -777,6 +786,9 @@
     "engine branchTree": [
       "packages/engine/src/layout/mind-map.test.ts: inserts a sibling before a child and relays only affected branch positions through undo and redo"
     ],
+    "engine byDefault": [
+      "packages/engine/src/kernel/define/reading.test.ts: byDefault fills in what is not there, and orElse also what cannot be read"
+    ],
     "engine carriedRuns": [
       "packages/engine/src/edits/frames/text-and-notes.test.ts: new words keep the looks around them, and a text without looks is stored as before"
     ],
@@ -826,6 +838,7 @@
     "engine cssFont": [
       "packages/engine/src/export/slide-tables.test.ts: a table, a chart, a schedule and a mind map in the colours of a theme are in these colours in PowerPoint"
     ],
+    "engine dayAt": ["packages/engine/src/published.test.ts: a day begins at midnight where this runs"],
     "engine deletionOf": [
       "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
     ],
@@ -842,11 +855,17 @@
       "packages/react/src/editor/getting-around.test.ts: the map and the view of the whole board follow how far a frame is turned"
     ],
     "engine eraser": ["packages/engine/src/layout/pictures.test.ts: erases a turned stroke where it is seen"],
+    "engine exactly": [
+      "packages/engine/src/kernel/define/reading.test.ts: exactly refuses a key that it does not know, among leaves it out, and loosely keeps it"
+    ],
     "engine extentOf": [
       "packages/react/src/editor/drawing.test.ts: places several pictures in rows around a point without overlap"
     ],
     "engine faceBounds": [
       "packages/engine/src/model/shape.test.ts: the title of a section is above its frame, also when it is turned"
+    ],
+    "engine fieldNames": [
+      "packages/engine/src/kernel/define/reading.test.ts: jsonSchema prints what has to be sent and what comes out of it, and fieldNames the fields"
     ],
     "engine filterSays": [
       "packages/react/src/language/language.test.ts: a filter says in English what the engine writes below the table"
@@ -901,6 +920,9 @@
     "engine holdsCells": [
       "packages/react/src/editor/selecting.test.ts: cells that were copied in a spreadsheet become a table, and undo takes it back"
     ],
+    "engine ifReads": [
+      "packages/engine/src/kernel/define/reading.test.ts: readAs keeps what was wrong, ifReads says nothing, and mustBe throws it in words"
+    ],
     "engine inReadingOrder": [
       "packages/engine/src/layout/presentation.test.ts: slides are found quickly on a board with thousands of frames"
     ],
@@ -926,11 +948,17 @@
     "engine isTurned": [
       "packages/engine/src/drawing/pictures/is-turned.test.ts: a photo says whether it is shown turned, with small ends first: %s"
     ],
+    "engine isUpTo": [
+      "packages/engine/src/kernel/define/reading.test.ts: isUpTo counts letters and not their halves, and isBase64 wants whole groups of four"
+    ],
     "engine joined": [
       "packages/engine/src/kernel/messages/presence.test.ts: laser points are passed on and not kept, and no message grows without end"
     ],
     "engine joinedRuns": [
       "packages/engine/src/file/mermaid.test.ts: names the kinds that are not drawn, with what to do instead"
+    ],
+    "engine jsonSchema": [
+      "packages/engine/src/kernel/define/reading.test.ts: jsonSchema prints what has to be sent and what comes out of it, and fieldNames the fields"
     ],
     "engine kanbanOf": [
       "packages/server/src/agents.test.ts: an agent hears which edit of a batch was refused, and what it named that is not there"
@@ -967,8 +995,14 @@
     "engine lookOf": [
       "packages/engine/src/layout/router.test.ts: each elbow goes where it would go if every frame were looked at"
     ],
+    "engine loosely": [
+      "packages/engine/src/kernel/define/reading.test.ts: exactly refuses a key that it does not know, among leaves it out, and loosely keeps it"
+    ],
     "engine loosened": [
       "packages/engine/src/edits/frames/insert-frames.test.ts: lines with an end on the board are copied with their frame, and one that stands alone when it is asked for"
+    ],
+    "engine madeFirst": [
+      "packages/engine/src/kernel/define/reading.test.ts: trimmed, turnedInto and madeFirst change a value before the rules after them see it"
     ],
     "engine mapDiagram": [
       "packages/engine/src/layout/mind-map.test.ts: a wide map keeps its branches beside it, so the screen and the exports show the same"
@@ -1000,6 +1034,12 @@
     "engine movedPath": [
       "packages/engine/src/model/shape.test.ts: every shape stays inside its box, border included, at any proportions"
     ],
+    "engine mustBe": [
+      "packages/engine/src/kernel/define/reading.test.ts: readAs keeps what was wrong, ifReads says nothing, and mustBe throws it in words"
+    ],
+    "engine named": [
+      "packages/engine/src/kernel/define/reading.test.ts: named takes an object only if every key and every value fits"
+    ],
     "engine nextSlide": [
       "packages/engine/src/model/small-questions.test.ts: slides that are brought in come after those of the board"
     ],
@@ -1012,10 +1052,16 @@
     "engine officeContents": [
       "packages/engine/src/import/office.test.ts: a sheet becomes a table with its headings, numbers, days and results of formulas"
     ],
+    "engine oneBy": [
+      "packages/engine/src/kernel/define/reading.test.ts: oneBy goes by one field, says which values that can have, and is printed as oneOf"
+    ],
     "engine onlyFrames": [
       "packages/engine/src/edits/theme/set-background.test.ts: the background goes along in a copy, a board file, chosen frames and a restored version"
     ],
     "engine opened": ["packages/engine/src/read/find.test.ts: what is found on a turned frame says how it is turned"],
+    "engine orElse": [
+      "packages/engine/src/kernel/define/reading.test.ts: byDefault fills in what is not there, and orElse also what cannot be read"
+    ],
     "engine outlined": [
       "packages/engine/src/layout/outlined.test.ts: text becomes shapes, each letter once, in its own colour and place"
     ],
@@ -1033,6 +1079,9 @@
     ],
     "engine pdf": [
       "packages/engine/src/edits/connectors/line-labels.test.ts: a flow is turned on and off for many lines, and stands still in the picture and in files"
+    ],
+    "engine pdfOn": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
     ],
     "engine pictureSize": [
       "packages/server/src/hardening.test.ts: a key for reading only cannot leave pictures on the server"
@@ -1055,8 +1104,17 @@
     "engine pptx": [
       "packages/engine/src/edits/connectors/line-labels.test.ts: a flow is turned on and off for many lines, and stands still in the picture and in files"
     ],
+    "engine pptxOn": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
+    ],
     "engine preview": [
       "packages/server/src/shelf-actions.test.ts: an agent sorts the boards of its person into folders and stars them, and nobody else sees it"
+    ],
+    "engine problemsInFull": [
+      "packages/engine/src/kernel/define/reading.test.ts: problemsOf names every problem with its place, and problemsInFull writes one below the other"
+    ],
+    "engine problemsOf": [
+      "packages/engine/src/kernel/define/reading.test.ts: problemsOf names every problem with its place, and problemsInFull writes one below the other"
     ],
     "engine reachOf": [
       "packages/react/src/editor/finding.test.ts: typed numbers place and size one frame exactly, and several as one"
@@ -1064,12 +1122,18 @@
     "engine reactionPills": [
       "packages/engine/src/edits/frames/text-and-notes.test.ts: one of each emoji for each person, and taking one back leaves the others"
     ],
+    "engine readAs": [
+      "packages/engine/src/kernel/define/reading.test.ts: readAs keeps what was wrong, ifReads says nothing, and mustBe throws it in words"
+    ],
     "engine readBoardFile": [
       "packages/engine/src/import/import.test.ts: a board file from before still opens, and a damaged or newer one says so"
     ],
     "engine readExcalidraw": ["packages/engine/src/import/import.test.ts: files that are not drawings are refused"],
     "engine readOffice": [
       "packages/engine/src/import/office.test.ts: files that are broken, locked, old or made to do harm get a clear answer"
+    ],
+    "engine readOfficeBy": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
     ],
     "engine readTable": [
       "packages/engine/src/import/import.test.ts: cells become a table, whether from a CSV file or from a spreadsheet"
@@ -1178,6 +1242,9 @@
     "engine triedFormula": [
       "packages/engine/src/model/formula/tried.test.ts: a formula shows its result while it is written, and the table stays as it is"
     ],
+    "engine turnedInto": [
+      "packages/engine/src/kernel/define/reading.test.ts: trimmed, turnedInto and madeFirst change a value before the rules after them see it"
+    ],
     "engine usedLetters": [
       "packages/engine/src/export/used-letters.test.ts: a picture needs only the letters that it shows, of the font and the weight that it shows them in"
     ],
@@ -1185,6 +1252,9 @@
       "packages/engine/src/edits/every-effect.test.ts: $name does what its line in the snapshot says"
     ],
     "engine vector": ["packages/engine/src/edits/connectors/line-looks.test.ts: dashes with dots between them"],
+    "engine vectorOn": [
+      "packages/engine/src/published.test.ts: a server gives the day and the clock itself, and this computer is not asked"
+    ],
     "engine viewOf": [
       "packages/engine/src/kernel/messages/presence.test.ts: a smaller window shows all that the followed one shows"
     ],

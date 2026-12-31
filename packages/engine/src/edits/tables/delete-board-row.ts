@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { record } from '../../kernel/define/ids.ts'
 import { refuse } from '../../kernel/define/refusal.ts'
@@ -13,7 +13,7 @@ export const deleteBoardRow = defineEdit<BoardReader, Board>()({
   role: 'editor',
   says: 'Delete one row of a table',
   stored: replaceTable,
-  input: record({ id: z.string(), row: z.string() }),
+  input: record({ id: Schema.String, row: Schema.String }),
   example: { id: 'b_1', row: 'r_2' },
   resolve: (state, { id, row }) =>
     tableChange(

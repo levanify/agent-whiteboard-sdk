@@ -7,6 +7,7 @@ import {
   groupOf,
   holdsCells,
   type Imported,
+  ifReads,
   inserting as inserted,
   isRefusal,
   linkSize,
@@ -122,7 +123,7 @@ export function pasting({ host, send, choose, issue, look, wrote, onFiles }: Inp
   const paste = async ({ html, text, files }: Pasted, at: Point): Promise<void> => {
     const content = unpacked(html)
     if (content !== undefined) {
-      const { data: group } = frameGroup.safeParse(content)
+      const group = ifReads(frameGroup, content)
       if (group === undefined || isEmpty(group)) issue(phrase('This was copied from a board that this one cannot read'))
       else pasteGroup(group, at)
     } // A spreadsheet copies its cells as a picture too, and a file is copied with its name. The words win over the first only.
@@ -213,4 +214,9 @@ export function pasting({ host, send, choose, issue, look, wrote, onFiles }: Inp
       insert([{ edit: 'insertFrames', ...copy, x: box.x + by.x, y: box.y + by.y }, ...join(copies)], 'Duplicate')
     },
   }
+}
+/** The same from one press to the next. */
+export function usePasting(input: Input): ReturnType<typeof pasting> {
+  'use memo'
+  return pasting(input)
 }

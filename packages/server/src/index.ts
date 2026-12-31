@@ -1,74 +1,49 @@
-import type { People } from '@agent-access/client'
-import { type Bucket, openFiles } from '@agent-kit/database'
-import { loadFormulas } from '@agent-whiteboard/engine'
-import { Boards } from './boards.ts'
-import { Crowd } from './crowd.ts'
-import { createApp } from './http.ts'
-import { Rooms } from './live.ts'
-import { Looks } from './looks.ts'
-import { Meetings } from './meetings.ts'
-import { Previews } from './previews.ts'
-import { SeenComments } from './seen-comments.ts'
-import { Shelf } from './shelf.ts'
-import { Snapshots } from './snapshots.ts'
-import { openStore, type Place } from './store.ts'
-import { SavedTemplates } from './templates.ts'
-import { UploadShelf } from './uploads.ts'
-import { Versions } from './versions.ts'
+import { bridge, webHandler } from '@agent-kit/product/effect'
+import { Effect, Layer } from 'effect'
+import { type Settings, whiteboardApp, whiteboardLayer } from './effect.ts'
+import { toErrors } from './logs.ts'
 
-/** An edit that writes a formula is refused if the formula is wrong, so this has to be here before the first one. */
-await loadFormulas()
+export type { Settings } from './effect.ts'
 
-export interface Settings extends Place {
-  /** Where the contents of boards are kept, from `bucketFrom` of `@agent-kit/database`. Without one, in the database. */
-  readonly bucket?: Bucket | undefined
-  /** The address people open. Changes from pages at any other address are refused. */
-  readonly origin: string
-  /** Who comes in, and what they belong to: `readPeople` of `@agent-access/client`, with `peopleOf` of the origin. */
-  readonly people: People
-  /** Milliseconds between two looks at whether everybody who has a board open may still have it. */
-  readonly checkEvery?: number
-}
-const sweepEvery = 60 * 60 * 1000
 /** What `@agent-access/client` has to know about a whiteboard. */
 export const peopleOf = (origin: string) =>
   ({
     ...{ project: 'whiteboard', origin: new URL(origin).origin, resource: new URL('/mcp', origin).href },
     scopes: ['read', 'write'],
   }) as const
+/** What can be put behind any server that gives a `Request` and takes a `Response`. */
+export interface WhiteboardApp {
+  readonly fetch: (request: Request) => Promise<Response>
+  /** The same with a path, for tests. */
+  readonly request: (path: string | Request, init?: RequestInit) => Promise<Response>
+}
+
 /** One process at a time has to do all the work on a database: open boards are held in its memory. */
-export async function createWhiteboard({ origin, people, checkEvery, bucket, ...place }: Settings) {
-  const db = await openStore(place),
-    files = openFiles(db, bucket),
-    uploads = new UploadShelf(),
-    crowd = new Crowd(db, people),
-    boards = new Boards(db, new Snapshots(db, files), uploads.get, crowd),
-    meetings = new Meetings(db, boards),
-    rooms = new Rooms(boards, meetings, crowd, checkEvery),
-    looks = new Looks(),
-    templates = new SavedTemplates(db, boards),
-    shelf = new Shelf(db, boards),
-    seenComments = new SeenComments(boards),
-    previews = new Previews(db, boards),
-    versions = new Versions(db, boards)
-  // What was uploaded to the bucket, and then not saved or not needed any more.
-  const sweeping = setInterval(() => {
-    files.sweep().catch((error: unknown) => console.error('Clearing up the bucket failed:', error))
-  }, sweepEvery)
-  sweeping.unref()
-  return {
-    app: createApp({
-      ...{ people, crowd, boards, rooms, meetings, uploads, looks, templates, shelf, seenComments, previews, versions },
-      origin: new URL(origin).origin,
+export function createWhiteboard(
+  settings: Settings,
+): Promise<{ readonly app: WhiteboardApp; readonly close: () => Promise<void> }> {
+  const { run, close } = bridge(
+    Layer.provideMerge(
+      Layer.suspend(() => whiteboardLayer(settings)),
+      toErrors,
+    ),
+  )
+  return run(
+    Effect.gen(function* () {
+      const answer = yield* webHandler(whiteboardApp(new URL(settings.origin).origin)),
+        fetch = (request: Request) => answer(request)
+      const app: WhiteboardApp = {
+        fetch,
+        // Put together as text, because a path such as "//api" would be the name of a server otherwise.
+        request: (path, init) =>
+          fetch(
+            path instanceof Request
+              ? path
+              : new Request(/^\w+:\/\//.test(path) ? path : `http://localhost${path}`, init),
+          ),
+      }
+      /** Resolves when what has begun is saved and answered, and Agent Access knows what agents did until now. */
+      return { app, close }
     }),
-    /** Resolves when all is saved, and Agent Access knows what agents did until now. */
-    close: async (): Promise<void> => {
-      clearInterval(sweeping)
-      rooms.close()
-      looks.close()
-      await boards.settled()
-      await db.close()
-      await people.recorded()
-    },
-  }
+  )
 }

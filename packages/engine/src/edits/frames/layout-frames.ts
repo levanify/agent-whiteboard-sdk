@@ -1,6 +1,7 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { defineEdit } from '../../kernel/define/edit.ts'
 import { listOf, record } from '../../kernel/define/ids.ts'
+import { readAs } from '../../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../../kernel/define/refusal.ts'
 import { autoLayout, type LayoutInput } from '../../layout/auto-layout.ts'
 import { type People, sortings } from '../../layout/sorted-groups.ts'
@@ -9,43 +10,51 @@ import { firstStyle } from '../../model/style.ts'
 import { changing } from '../undo/restore-connectors.ts'
 import { layoutChange, tidying } from '../undo/restore-layout.ts'
 
-const place = z.number().min(-1e9).max(1e9),
-  size = z.number().positive().max(1e9)
+const place = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(-1e9), Schema.isLessThanOrEqualTo(1e9)),
+  size = Schema.Finite.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(1e9))
 export const layoutInput = record({
-  ids: z
-    .array(z.string())
-    .min(1)
-    .max(1000)
-    .readonly()
-    .describe(
-      'The frames to place. What is inside them goes along. The ID of a swimlane, or of the frame around swimlanes, means all that is in its lanes',
-    ),
-  layout: z.enum(['flow', 'tree', 'grid', 'circle', 'groups']),
-  by: z
-    .enum(sortings)
-    .optional()
-    .describe(
-      'For groups, and needed there: sort by the first tag, by the colour or by who wrote a note. Each group stands in a grid under its name, a new text. Give the names from the last time among the ids to use them again',
-    ),
-  direction: z
-    .enum(['right', 'down', 'left', 'up'])
-    .optional()
-    .describe(
-      'Where a flow or a tree goes. Left out: a flow to the right, or along its lanes, and a tree down. In lanes only right or down, as they lie',
-    ),
-  columns: z.int().min(1).max(1000).optional().describe('How many frames a grid, or each group, has side by side'),
-  gap: z.number().min(0).max(1000).optional().describe('The least space between frames, 40 if left out'),
-  hold: z
-    .array(z.string())
-    .max(1000)
-    .readonly()
-    .optional()
-    .describe('Frames among them that stay exactly where they are. The others go beside them'),
-  into: record({ x: place, y: place, width: size.optional(), height: size.optional() })
-    .optional()
-    .describe(
-      'Where to lay them out, in board units: the top left corner of the whole and, if you like, the room it may take. A grid gets the columns that fit. Left out: about where they are now, clear of all other frames. With it nothing makes room, so choose an empty place',
-    ),
+  ids: Schema.Array(Schema.String)
+    .check(Schema.isMinLength(1), Schema.isMaxLength(1000))
+    .annotate({ readOnly: true })
+    .annotate({
+      description:
+        'The frames to place. What is inside them goes along. The ID of a swimlane, or of the frame around swimlanes, means all that is in its lanes',
+    }),
+  layout: Schema.Literals(['flow', 'tree', 'grid', 'circle', 'groups']),
+  by: Schema.optional(
+    Schema.Literals(sortings).annotate({
+      description:
+        'For groups, and needed there: sort by the first tag, by the colour or by who wrote a note. Each group stands in a grid under its name, a new text. Give the names from the last time among the ids to use them again',
+    }),
+  ),
+  direction: Schema.optional(
+    Schema.Literals(['right', 'down', 'left', 'up']).annotate({
+      description:
+        'Where a flow or a tree goes. Left out: a flow to the right, or along its lanes, and a tree down. In lanes only right or down, as they lie',
+    }),
+  ),
+  columns: Schema.optional(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(1000)).annotate({
+      description: 'How many frames a grid, or each group, has side by side',
+    }),
+  ),
+  gap: Schema.optional(
+    Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(1000)).annotate({
+      description: 'The least space between frames, 40 if left out',
+    }),
+  ),
+  hold: Schema.optional(
+    Schema.Array(Schema.String)
+      .check(Schema.isMaxLength(1000))
+      .annotate({ readOnly: true })
+      .annotate({ description: 'Frames among them that stay exactly where they are. The others go beside them' }),
+  ),
+  into: Schema.optional(
+    record({ x: place, y: place, width: Schema.optional(size), height: Schema.optional(size) }).annotate({
+      description:
+        'Where to lay them out, in board units: the top left corner of the whole and, if you like, the room it may take. A grid gets the columns that fit. Left out: about where they are now, clear of all other frames. With it nothing makes room, so choose an empty place',
+    }),
+  ),
 })
 
 export const layoutFrames = defineEdit<BoardReader, Board>()({
@@ -60,16 +69,17 @@ export const layoutFrames = defineEdit<BoardReader, Board>()({
     const found = autoLayout(state, input, context.members)
     if (isRefusal(found)) return found
     const { moves, edges, rooms } = found,
-      names = listOf(frame).safeParse(
+      names = readAs(
+        listOf(frame),
         found.names.map((name) => ({
           ...{ ...name, id: `b_${context.ids.next().replace(/[^a-zA-Z0-9]/g, '')}`, clip: true, locked: false },
           style: { ...firstStyle('text', state.theme), bold: true, align: 'left' },
         })),
       )
-    if (!names.success) return refuse('invalid', 'Lay these frames out closer to the middle of the board')
+    if (Result.isFailure(names)) return refuse('invalid', 'Lay these frames out closer to the middle of the board')
     const more = {
       ...(rooms.length > 0 && { rooms }),
-      ...(names.data.length > 0 && { names: { insert: true, frames: names.data } }),
+      ...(names.success.length > 0 && { names: { insert: true, frames: names.success } }),
     }
     if (edges.size === 0) return { moves, edges: [], ...more }
     const changed = changing(state, [...edges.keys()], [], (edge) => edges.get(edge.id) ?? edge)

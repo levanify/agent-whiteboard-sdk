@@ -1,9 +1,9 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { CommentId, listOf, Moment, PersonId, record, UserText } from '../../kernel/define/ids.ts'
 import { reactionsOn } from '../../model/reaction.ts'
 
-export const Mentions = listOf(record({ id: PersonId, name: UserText })).optional()
-export type Mentions = z.infer<typeof Mentions>
+export const Mentions = Schema.optional(listOf(record({ id: PersonId, name: UserText })))
+export type Mentions = typeof Mentions.Type
 const Reply = record({
   id: CommentId,
   by: PersonId,
@@ -11,7 +11,7 @@ const Reply = record({
   when: Moment,
   text: UserText,
   mentions: Mentions,
-  reactions: reactionsOn.optional(),
+  reactions: Schema.optional(reactionsOn),
 })
 export const Comment = record({
   id: CommentId,
@@ -20,12 +20,12 @@ export const Comment = record({
   byName: UserText,
   when: Moment,
   text: UserText,
-  open: z.boolean(),
+  open: Schema.Boolean,
   replies: listOf(Reply),
   mentions: Mentions,
-  reactions: reactionsOn.optional(),
+  reactions: Schema.optional(reactionsOn),
 })
-export type Comment = z.infer<typeof Comment>
+export type Comment = typeof Comment.Type
 
 export interface MarginReader {
   readonly comments: readonly Comment[]

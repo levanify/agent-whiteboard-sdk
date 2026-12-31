@@ -1,12 +1,13 @@
-import type { z } from 'zod'
+import type { Brand } from 'effect'
 import type { Lasting } from './ids.ts'
 
+type Branded = { readonly [Key in keyof Brand.Brand<'any'>]: object }
 type Names<T> = Exclude<keyof T, symbol>
 type Fixed<T extends string | number> = Record<never, 1> extends Record<T, 1> ? false : true
 type LastingKey<T> = T extends string | number
   ? T extends Lasting
     ? true
-    : T extends z.core.$brand
+    : T extends Branded
       ? false
       : Fixed<T>
   : true
@@ -15,7 +16,7 @@ type Recordable<T> = T extends boolean | null | undefined
   : T extends string | number
     ? T extends Lasting
       ? true
-      : T extends z.core.$brand
+      : T extends Branded
         ? false
         : Fixed<T>
     : T extends (...args: never[]) => unknown

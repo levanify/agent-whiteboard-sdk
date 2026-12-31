@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { matrix } from '../../model/matrix.ts'
 import { readXml } from '../../xml/read.ts'
 import { Notes } from '../notes.ts'
@@ -18,7 +19,7 @@ function read(plot: string) {
   const notes = new Notes(),
     space = `<c:chartSpace xmlns:c="c" xmlns:a="a"><c:chart><c:plotArea>${plot}</c:plotArea></c:chart></c:chartSpace>`,
     made = chartTable(readXml(space), notes)
-  return { made: made && matrix.parse(made), says: notes.all }
+  return { made: made && mustBe(matrix, made), says: notes.all }
 }
 const grouping = (kind: string) => `<c:grouping val="${kind}"/>`
 const [sold, back] = [series('Sold', [120, 90, 160]), series('Sent back', [30, 45, 20])]

@@ -6,7 +6,7 @@ import { drawText, layoutText } from '../drawing/text/lay-text.ts'
 import { plainParagraph, type TextRun } from '../drawing/text/paragraph.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { type Six, times, transformIn } from '../layout/transform.ts'
-import { vector } from '../layout/vector.ts'
+import { vectorOn } from '../layout/vector.ts'
 import { fromBase64 } from '../xml/base64.ts'
 import {
   attribute,
@@ -21,7 +21,7 @@ import {
 } from '../xml/element.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 import { readXml } from '../xml/read.ts'
-import type { Sheet } from './part.ts'
+import type { Pen, Sheet } from './part.ts'
 import { pathSteps } from './path-steps.ts'
 import { PdfFile, putFont, putPicture, short, type UsedFont, unicode } from './pdf-file.ts'
 
@@ -39,7 +39,7 @@ const longest = 14_400
 const far = 100_000_000
 
 /** Draws each page as the SVG export does, with lines and text that stay sharp and can be searched. */
-export async function pdf(pages: readonly Sheet[], title: string, fonts: FontBook): Promise<Exported | Refusal> {
+export async function pdfOn(pages: readonly Sheet[], title: string, pen: Pen): Promise<Exported | Refusal> {
   if (pages.length === 0) return refuse('invalid', 'Choose something to export')
   const file = new PdfFile(),
     used = new Used(),
@@ -48,7 +48,7 @@ export async function pdf(pages: readonly Sheet[], title: string, fonts: FontBoo
     shared = file.keep(),
     ids: number[] = []
   for (const { state, area } of pages) {
-    const drawn = vector(state, area, fonts)
+    const drawn = vectorOn(state, area, pen.fonts, pen.today)
     if (isRefusal(drawn)) return drawn
     for (const warning of drawn.warnings) leftOut.add(warning)
     const scale = Math.min(point, longest / area.width, longest / area.height),
@@ -56,7 +56,7 @@ export async function pdf(pages: readonly Sheet[], title: string, fonts: FontBoo
       height = short(Math.max(3, area.height * scale))
     const start: Six = [scale, 0, 0, -scale, 0, area.height * scale],
       svg = textOfBytes(drawn.bytes),
-      page = new Page(readXml(svg), start, await fonts.toDraw(svg), used)
+      page = new Page(readXml(svg), start, await pen.fonts.toDraw(svg), used)
     const marks = `${start.map(short).join(' ')} cm\n${page.marks()}`,
       places = page.links.map(({ to, corners: [left, bottom, right, top] }) => {
         const box = [

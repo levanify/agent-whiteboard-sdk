@@ -1,23 +1,29 @@
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { type Permanent, Place, record } from './ids.ts'
+import { mustBe } from './must-be.ts'
 
 export type { Place }
 export const placeOf = (...ids: readonly [string & Permanent, ...(string & Permanent)[]]): Place =>
-  Place.parse(ids.join('/'))
-export const placeFrom = (text: string): Place => Place.parse(text)
+  mustBe(Place, ids.join('/'))
+export const placeFrom = (text: string): Place => mustBe(Place, text)
 export const placesIn = (place: Place): readonly string[] => place.split('/')
 
 export type Gap = readonly [Place | 'start', Place | 'end']
 export const what = ['content', 'format', 'existence', 'meaning'] as const
 export type What = (typeof what)[number]
 
-export const Touch = z.union([
-  record({ writes: Place, what: z.enum(what) }),
-  record({ uses: Place, what: z.enum(what) }),
-  record({ opens: z.tuple([z.union([z.literal('start'), Place]), z.union([z.literal('end'), Place])]).readonly() }),
+export const Touch = Schema.Union([
+  record({ writes: Place, what: Schema.Literals(what) }),
+  record({ uses: Place, what: Schema.Literals(what) }),
+  record({
+    opens: Schema.Tuple([
+      Schema.Union([Schema.Literal('start'), Place]),
+      Schema.Union([Schema.Literal('end'), Place]),
+    ]).annotate({ readOnly: true }),
+  }),
   record({ joins: Place }),
 ])
-export type Touch = z.infer<typeof Touch>
+export type Touch = typeof Touch.Type
 export type Overlap = (a: Place | Gap, b: Place) => boolean
 
 export function clash(a: Touch, b: Touch, overlap: Overlap): boolean {

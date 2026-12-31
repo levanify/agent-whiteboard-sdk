@@ -1,8 +1,12 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { pictureSize } from '../drawing/pictures/picture-size.ts'
 import { strokeFace } from '../edits/frames/draw-stroke.ts'
 import { freshIds } from '../edits/frames/insert-frames.ts'
+import { named } from '../kernel/define/exactly.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
+import { ifReads, jsonIn, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
+import { orElse } from '../kernel/define/rewriting.ts'
 import { type Connector, connected, framesOf } from '../model/connector.ts'
 import { type Frame, frame, groupId } from '../model/frame.ts'
 import { webAddress, webLink } from '../model/link.ts'
@@ -19,62 +23,65 @@ const mostElements = 10_000,
   /** Letters of all pictures together, each as often as it shows. It is what the server takes in one change. */
   mostPictures = 12 * 1024 * 1024
 
-const end = z.object({ elementId: z.string() }).nullish().catch(null)
-const cropping = z.object({
-  x: z.number(),
-  y: z.number(),
-  width: z.number().positive(),
-  height: z.number().positive(),
-  naturalWidth: z.number().positive(),
-  naturalHeight: z.number().positive(),
+const end = Schema.optional(orElse(Schema.NullOr(Schema.Struct({ elementId: Schema.String })), null))
+const cropping = Schema.Struct({
+  x: Schema.Finite,
+  y: Schema.Finite,
+  width: Schema.Finite.check(Schema.isGreaterThan(0)),
+  height: Schema.Finite.check(Schema.isGreaterThan(0)),
+  naturalWidth: Schema.Finite.check(Schema.isGreaterThan(0)),
+  naturalHeight: Schema.Finite.check(Schema.isGreaterThan(0)),
 })
 /** What we use of an element. A program may leave out or add fields, so only the place has to be there. */
-const element = z.object({
-  id: z.string(),
-  type: z.string(),
-  x: z.number(),
-  y: z.number(),
-  width: z.number().catch(0),
-  height: z.number().catch(0),
-  angle: z.number().catch(0),
-  strokeColor: z.string().catch('#1e1e1e'),
-  backgroundColor: z.string().catch('transparent'),
-  strokeWidth: z.number().positive().catch(2),
-  strokeStyle: z.string().catch('solid'),
-  opacity: z.number().catch(100),
-  roughness: z.number().catch(0),
-  fillStyle: z.string().catch('solid'),
-  roundness: z.unknown().optional(),
-  groupIds: z.array(z.string()).catch([]),
-  frameId: z.string().nullish().catch(null),
-  isDeleted: z.boolean().catch(false),
-  locked: z.boolean().catch(false),
-  link: z.string().nullish().catch(null),
-  name: z.string().nullish().catch(null),
-  text: z.string().catch(''),
-  originalText: z.string().nullish().catch(null),
-  fontSize: z.number().positive().catch(20),
-  fontFamily: z.number().catch(2),
-  textAlign: z.string().catch(''),
-  verticalAlign: z.string().catch(''),
-  containerId: z.string().nullish().catch(null),
-  points: z.array(z.tuple([z.number(), z.number()], z.unknown())).catch([]),
-  pressures: z.array(z.number()).catch([]),
+const element = Schema.Struct({
+  id: Schema.String,
+  type: Schema.String,
+  x: Schema.Finite,
+  y: Schema.Finite,
+  width: orElse(Schema.Finite, 0),
+  height: orElse(Schema.Finite, 0),
+  angle: orElse(Schema.Finite, 0),
+  strokeColor: orElse(Schema.String, '#1e1e1e'),
+  backgroundColor: orElse(Schema.String, 'transparent'),
+  strokeWidth: orElse(Schema.Finite.check(Schema.isGreaterThan(0)), 2),
+  strokeStyle: orElse(Schema.String, 'solid'),
+  opacity: orElse(Schema.Finite, 100),
+  roughness: orElse(Schema.Finite, 0),
+  fillStyle: orElse(Schema.String, 'solid'),
+  roundness: Schema.optional(Schema.Unknown),
+  groupIds: orElse(Schema.Array(Schema.String), []),
+  frameId: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  isDeleted: orElse(Schema.Boolean, false),
+  locked: orElse(Schema.Boolean, false),
+  link: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  name: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  text: orElse(Schema.String, ''),
+  originalText: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  fontSize: orElse(Schema.Finite.check(Schema.isGreaterThan(0)), 20),
+  fontFamily: orElse(Schema.Finite, 2),
+  textAlign: orElse(Schema.String, ''),
+  verticalAlign: orElse(Schema.String, ''),
+  containerId: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  points: orElse(
+    Schema.Array(Schema.TupleWithRest(Schema.Tuple([Schema.Finite, Schema.Finite]), [Schema.Unknown])),
+    [],
+  ),
+  pressures: orElse(Schema.Array(Schema.Finite), []),
   startBinding: end,
   endBinding: end,
-  startArrowhead: z.string().nullish().catch(null),
-  endArrowhead: z.string().nullish().catch(null),
-  elbowed: z.boolean().catch(false),
-  fileId: z.string().nullish().catch(null),
-  crop: cropping.nullish().catch(null),
-  scale: z.tuple([z.number(), z.number()]).catch([1, 1]),
+  startArrowhead: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  endArrowhead: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  elbowed: orElse(Schema.Boolean, false),
+  fileId: Schema.optional(orElse(Schema.NullOr(Schema.String), null)),
+  crop: Schema.optional(orElse(Schema.NullOr(cropping), null)),
+  scale: orElse(Schema.Tuple([Schema.Finite, Schema.Finite]), [1, 1]),
 })
-type Element = z.output<typeof element>
-const file = z.object({ dataURL: z.string() })
-const drawing = z.object({
-  type: z.enum(['excalidraw', 'excalidraw/clipboard']),
-  elements: z.array(z.unknown()),
-  files: z.record(z.string(), z.unknown()).catch({}),
+type Element = typeof element.Type
+const file = Schema.Struct({ dataURL: Schema.String })
+const drawing = Schema.Struct({
+  type: Schema.Literals(['excalidraw', 'excalidraw/clipboard']),
+  elements: Schema.Array(Schema.Unknown),
+  files: orElse(named(Schema.String, Schema.Unknown), {}),
 })
 interface Point {
   readonly x: number
@@ -93,29 +100,24 @@ function pictureIn(address: string) {
 
 /** Reads the file format that Excalidraw documents. It says what is not carried over instead of leaving it out in silence. */
 export function readExcalidraw(source: string, next: () => string): Imported | Refusal {
-  let value: unknown
-  try {
-    value = JSON.parse(source)
-  } catch (error) {
-    if (error instanceof SyntaxError) return refuse('invalid', 'This is not an Excalidraw file')
-    throw error
-  }
-  const read = drawing.safeParse(value)
-  if (!read.success) return refuse('invalid', 'This is not an Excalidraw file')
-  if (read.data.elements.length > mostElements)
+  const value = jsonIn(source)
+  if (value === undefined) return refuse('invalid', 'This is not an Excalidraw file')
+  const read = readAs(drawing, value)
+  if (Result.isFailure(read)) return refuse('invalid', 'This is not an Excalidraw file')
+  if (read.success.elements.length > mostElements)
     return refuse('too_large', `Choose a drawing with at most ${mostElements} shapes`)
   const notes = new Notes(),
     elements: Element[] = [],
     ids = new Set<string>()
-  for (const one of read.data.elements) {
-    const known = element.safeParse(one)
-    if (!known.success || ids.has(known.data.id)) notes.add('Something in the file could not be read')
-    else if (!known.data.isDeleted) {
-      ids.add(known.data.id)
-      elements.push(known.data)
+  for (const one of read.success.elements) {
+    const known = readAs(element, one)
+    if (Result.isFailure(known) || ids.has(known.success.id)) notes.add('Something in the file could not be read')
+    else if (!known.success.isDeleted) {
+      ids.add(known.success.id)
+      elements.push(known.success)
     }
   }
-  const reading = new Reading(elements, read.data.files, notes),
+  const reading = new Reading(elements, read.success.files, notes),
     made = reading.all()
   if (reading.pictures > mostPictures)
     return refuse(
@@ -129,7 +131,7 @@ export function readExcalidraw(source: string, next: () => string): Imported | R
   return isRefusal(fresh) ? fresh : { ...fresh, leftOut: notes.all }
 }
 
-type Draft = z.input<typeof frame>
+type Draft = typeof frame.Encoded
 class Reading {
   readonly #elements: readonly Element[]
   readonly #files: Readonly<Record<string, unknown>>
@@ -156,17 +158,18 @@ class Reading {
     const lines: Element[] = []
     let count = 0
     const add = (one: Element, make: (one: Element, id: string) => Draft | undefined): void => {
-      const link = one.link ? webLink.safeParse(one.link.trim()).data : undefined,
+      const link = one.link ? ifReads(webLink, one.link.trim()) : undefined,
         draft = make(one, `b_${++count}`),
-        made = frame.safeParse(
+        made = readAs(
+          frame,
           draft && { ...draft, ...(link === undefined || draft.artwork?.kind === 'link' ? {} : { link }) },
         )
-      if (!made.success) {
+      if (Result.isFailure(made)) {
         this.#notes.add('Something in the file could not be read')
         return
       }
-      this.#frames.set(one.id, made.data)
-      this.#boxes.set(made.data.id, made.data)
+      this.#frames.set(one.id, made.success)
+      this.#boxes.set(made.success.id, made.success)
       if (one.link && link === undefined) this.#notes.add('A link that is not a web or mail address')
       if (one.locked) this.#notes.add('Something locked came in unlocked')
     }
@@ -226,8 +229,8 @@ class Reading {
     }
   }
   #picture(one: Element, box: Omit<Draft, 'label'>): Draft {
-    const known = file.safeParse(this.#files[one.fileId ?? '']),
-      artwork = known.success && this.pictures <= mostPictures ? pictureIn(known.data.dataURL) : undefined
+    const known = readAs(file, this.#files[one.fileId ?? '']),
+      artwork = Result.isSuccess(known) && this.pictures <= mostPictures ? pictureIn(known.success.dataURL) : undefined
     this.pictures += artwork?.data.length ?? 0
     if (artwork === undefined) {
       this.#notes.add(
@@ -298,7 +301,7 @@ class Reading {
     const outer = groupIds.at(-1)
     if (outer === undefined) return {}
     if (groupIds.length > 1) this.#notes.add('Groups inside a group became one group')
-    const group = this.#groups.get(outer) ?? groupId.parse(`g_${this.#groups.size + 1}`)
+    const group = this.#groups.get(outer) ?? mustBe(groupId, `g_${this.#groups.size + 1}`)
     this.#groups.set(outer, group)
     return { group }
   }
@@ -353,14 +356,14 @@ class Reading {
         continue
       }
       const list = inside.get(parent.id) ?? []
-      list.push(frame.parse({ ...item, parent: parent.id, x: item.x - parent.x, y: item.y - parent.y }))
+      list.push(mustBe(frame, { ...item, parent: parent.id, x: item.x - parent.x, y: item.y - parent.y }))
       inside.set(parent.id, list)
     }
     return roots.flatMap((item) => {
       const own = inside.get(item.id) ?? []
       if (own.length < 1_000) return [item, ...own]
       this.#notes.add('A frame with more than 1000 shapes in it no longer holds them')
-      return [item, ...own.map((one) => frame.parse({ ...one, parent: null, x: one.x + item.x, y: one.y + item.y }))]
+      return [item, ...own.map((one) => mustBe(frame, { ...one, parent: null, x: one.x + item.x, y: one.y + item.y }))]
     })
   }
 }
@@ -388,7 +391,7 @@ function lookOf(one: Element) {
   return Object.keys(place).length === 0 ? {} : { style: { ...firstStyle('rect'), ...place } }
 }
 /** The part of a picture that shows, in its own dots. */
-function cropOf(crop: z.output<typeof cropping>, { across, down }: { readonly across: number; readonly down: number }) {
+function cropOf(crop: typeof cropping.Type, { across, down }: { readonly across: number; readonly down: number }) {
   const part = (from: number, long: number, whole: number, dots: number) => {
     const start = Math.min(dots - 1, Math.max(0, Math.round((from / whole) * dots)))
     return [start, Math.max(1, Math.min(dots - start, Math.round((long / whole) * dots)))] as const

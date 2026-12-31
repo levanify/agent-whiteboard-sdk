@@ -1,6 +1,9 @@
-import { z } from 'zod'
+import { Result, Schema } from 'effect'
 import { lastingText, listOf, type NonEmpty, record } from '../kernel/define/ids.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
+import { oneBy } from '../kernel/define/one-by.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
+import { ifReads, readAs } from '../kernel/define/read-as.ts'
 import { isRefusal, type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { mostValues, redescribe, revalue, valueOn, valuesAfter } from './about.ts'
 import { applyArrangement, arrangement, arrangementTouches, checkArrangement } from './arrangement.ts'
@@ -44,22 +47,26 @@ import { objectId } from './spatial-index.ts'
 import { style } from './style.ts'
 import { mergeTable, tablePlaces } from './table-merge.ts'
 
+/** What a frame had and what it has now. */
+const swap = <const Kind extends string, Value extends Schema.Constraint>(kind: Kind, value: Value) =>
+  record({ kind: Schema.Literal(kind), id: objectId, before: value, after: value })
 export const create = record({
-  kind: z.literal('create'),
+  kind: Schema.Literal('create'),
   item: frame,
-  order: listOf(objectId).optional(),
+  order: Schema.optional(listOf(objectId)),
   /** The cards that it stood between in a kanban. */
-  place: place.optional(),
+  place: Schema.optional(place),
 })
-export const remove = record({ kind: z.literal('remove'), item: frame })
-export const relocate = record({ kind: z.literal('position'), id: objectId, before: position, after: position })
-export const rename = record({ kind: z.literal('label'), id: objectId, before: label, after: label })
-const words = record({ label, runs: runs.nullable() }).refine(
-  (face) => face.runs === null || wordsOf(face.runs) === face.label,
-  'The runs together are the label',
+export const remove = record({ kind: Schema.Literal('remove'), item: frame })
+export const relocate = swap('position', position)
+export const rename = swap('label', label)
+const words = record({ label, runs: Schema.NullOr(runs) }).check(
+  Schema.makeFilter((face) => face.runs === null || wordsOf(face.runs) === face.label, {
+    message: 'The runs together are the label',
+  }),
 )
 /** The whole label with the looks of its parts. Each side is complete, so no step ever counts letters in another text. */
-export const rewrite = record({ kind: z.literal('text'), id: objectId, before: words, after: words })
+export const rewrite = swap('text', words)
 /** Other words for a frame. What stays of parts that look different keeps their look. */
 export function relabel(item: Frame, label: string, written?: readonly WrittenRun[]) {
   if (item.runs === undefined) return { kind: 'label', id: item.id, before: item.label, after: label }
@@ -71,69 +78,54 @@ export function relabel(item: Frame, label: string, written?: readonly WrittenRu
     after: { label, runs: after.some(hasLook) ? after : null },
   }
 }
-export const lock = record({ kind: z.literal('locked'), id: objectId, before: z.boolean(), after: z.boolean() })
-export const visibility = record({ kind: z.literal('hidden'), id: objectId, before: z.boolean(), after: z.boolean() })
-export const selfGrowth = record({ kind: z.literal('grows'), id: objectId, before: z.boolean(), after: z.boolean() })
-export const stack = record({
-  kind: z.literal('stack'),
-  id: objectId,
-  before: listOf(objectId),
-  after: listOf(objectId),
-})
-export const restyle = record({
-  kind: z.literal('style'),
-  id: objectId,
-  before: style.nullable(),
-  after: style.nullable(),
-})
+export const lock = swap('locked', Schema.Boolean)
+export const visibility = swap('hidden', Schema.Boolean)
+export const selfGrowth = swap('grows', Schema.Boolean)
+export const stack = swap('stack', listOf(objectId))
+export const restyle = swap('style', Schema.NullOr(style))
 const dimensions = record({ width: extent, height: extent })
 /** A frame that grows with what is in it. */
 const growth = record({ before: dimensions, after: dimensions })
 export const replaceCalendar = record({
-  kind: z.literal('calendar'),
+  kind: Schema.Literal('calendar'),
   id: objectId,
-  before: calendar.nullable(),
-  after: calendar.nullable(),
-  size: growth.optional(),
+  before: Schema.NullOr(calendar),
+  after: Schema.NullOr(calendar),
+  size: Schema.optional(growth),
 })
 export const replaceTable = record({
-  kind: z.literal('matrix'),
+  kind: Schema.Literal('matrix'),
   id: objectId,
-  before: matrix.nullable(),
-  after: matrix.nullable(),
-  size: growth.optional(),
+  before: Schema.NullOr(matrix),
+  after: Schema.NullOr(matrix),
+  size: Schema.optional(growth),
 })
-export const replaceChart = record({ kind: z.literal('chart'), id: objectId, before: chart, after: chart })
-export const replaceFormula = record({ kind: z.literal('formula'), id: objectId, before: formula, after: formula })
-export const regroup = record({
-  kind: z.literal('group'),
-  id: objectId,
-  before: groupId.nullable(),
-  after: groupId.nullable(),
-})
-const noteFace = record({ width: extent, height: extent, style: style.nullable(), owner: noteOwner.nullable() })
-export const reviseNote = record({ kind: z.literal('note'), id: objectId, before: noteFace, after: noteFace })
-export const resize = record({ kind: z.literal('size'), id: objectId, before: dimensions, after: dimensions })
-export const redraw = record({ kind: z.literal('artwork'), id: objectId, before: artwork, after: artwork })
+export const replaceChart = swap('chart', chart)
+export const replaceFormula = swap('formula', formula)
+export const regroup = swap('group', Schema.NullOr(groupId))
+const noteFace = record({ width: extent, height: extent, style: Schema.NullOr(style), owner: Schema.NullOr(noteOwner) })
+export const reviseNote = swap('note', noteFace)
+export const resize = swap('size', dimensions)
+export const redraw = swap('artwork', artwork)
 const drawing = record({ width: extent, height: extent, artwork })
-export const rescale = record({ kind: z.literal('drawing'), id: objectId, before: drawing, after: drawing })
+export const rescale = swap('drawing', drawing)
 const pictureFace = record({ x: distance, y: distance, width: extent, height: extent, ...pictureLook })
 export const revisePicture = record({
-  kind: z.literal('picture'),
+  kind: Schema.Literal('picture'),
   id: objectId,
   before: pictureFace,
   after: pictureFace,
   /** Another picture in the place of the one with this fingerprint. */
-  source: record({ replaces: lastingText('PictureFingerprint', 40), by: pictureSource }).optional(),
+  source: Schema.optional(record({ replaces: lastingText('PictureFingerprint', 40), by: pictureSource })),
 })
-export const readdress = record({ kind: z.literal('address'), id: objectId, before: linkAddress, after: linkAddress })
+export const readdress = swap('address', linkAddress)
 /** How a picture on the board looks and where it is, without the picture itself. */
 export function pictureFaceOf({ x, y, width, height, artwork }: Frame) {
   if (artwork?.kind !== 'picture') return undefined
   const { kind: _kind, type: _type, across: _across, down: _down, data: _data, ...look } = artwork
-  return pictureFace.parse({ x, y, width, height, ...look })
+  return mustBe(pictureFace, { x, y, width, height, ...look })
 }
-export const change = z.discriminatedUnion('kind', [
+export const change = oneBy('kind', [
   arrangement,
   revisePicture,
   readdress,
@@ -167,7 +159,7 @@ export const change = z.discriminatedUnion('kind', [
   fit,
   selfGrowth,
 ])
-export type Change = z.output<typeof change>
+export type Change = typeof change.Type
 export function tableChange(
   state: BoardReader,
   id: string,
@@ -175,11 +167,11 @@ export function tableChange(
   {
     grows = false,
     size,
-  }: { readonly grows?: boolean; readonly size?: (now: Size, table: Matrix) => z.input<typeof dimensions> } = {},
+  }: { readonly grows?: boolean; readonly size?: (now: Size, table: Matrix) => typeof dimensions.Encoded } = {},
 ) {
-  const key = objectId.safeParse(id)
-  if (!key.success) return refuse('invalid', 'Supply a frame ID')
-  const item = state.frames.get(key.data)
+  const key = ifReads(objectId, id)
+  if (key === undefined) return refuse('invalid', 'Supply a frame ID')
+  const item = state.frames.get(key)
   if (item === undefined) return refuse('deleted', 'Choose an existing frame')
   const given = transform(item.matrix)
   if (given === undefined)
@@ -195,8 +187,8 @@ export function tableChange(
       `${hidden.cell} is part of the merged cell ${hidden.under}. Write in ${hidden.under} instead, or unmerge it first`,
     )
   const { matrix: before, width, height } = item,
-    read = matrix.safeParse(after),
-    table = read.data
+    read = readAs(matrix, after),
+    table = Result.getOrUndefined(read)
   // A chart fills its frame, so only a table takes its frame along.
   const larger =
     table === undefined || before === undefined
@@ -207,22 +199,18 @@ export function tableChange(
           (grows || before.filter !== undefined || table.filter !== undefined) && before.plot === undefined
           ? resizedWith(item, tableSize(before), tableSize(table))
           : undefined
-  const next = replaceTable.safeParse({
-    kind: 'matrix',
-    id,
-    before: item.matrix ?? null,
-    after,
-    size: larger,
-  })
-  return next.success
-    ? next.data
-    : refuse('invalid', read.success ? 'Use a smaller table. Its frame cannot get that large' : badTable(read.error))
+  const next = ifReads(replaceTable, { kind: 'matrix', id, before: before ?? null, after, size: larger })
+  if (next !== undefined) return next
+  return refuse(
+    'invalid',
+    Result.isSuccess(read) ? 'Use a smaller table. Its frame cannot get that large' : badTable(read.failure),
+  )
 }
 
-type Size = z.output<typeof dimensions>
+type Size = typeof dimensions.Type
 const sum = (is: number, was: number, will: number) => (is === was ? will : is + will - was)
 /** The frame gets larger or smaller by as much as its contents do. */
-export function resizedWith(frame: Size, was: z.input<typeof dimensions>, will: z.input<typeof dimensions>) {
+export function resizedWith(frame: Size, was: typeof dimensions.Encoded, will: typeof dimensions.Encoded) {
   if (was.width === will.width && was.height === will.height) return undefined
   const after = {
     width: Math.max(16, frame.width + will.width - was.width),
@@ -231,16 +219,16 @@ export function resizedWith(frame: Size, was: z.input<typeof dimensions>, will: 
   return { before: { width: frame.width, height: frame.height }, after }
 }
 /** The size of a frame after its contents grew, also if it was resized meanwhile. */
-function sizeAfter(item: Frame, { before, after }: z.output<typeof growth>) {
-  return dimensions.safeParse({
+function sizeAfter(item: Frame, { before, after }: typeof growth.Type) {
+  return ifReads(dimensions, {
     width: sum(item.width, before.width, after.width),
     height: sum(item.height, before.height, after.height),
-  }).data
+  })
 }
-function tableAfter(item: Frame, edit: z.output<typeof replaceTable>): Matrix | null | undefined {
+function tableAfter(item: Frame, edit: typeof replaceTable.Type): Matrix | null | undefined {
   if (JSON.stringify(item.matrix ?? null) === JSON.stringify(edit.before)) return edit.after
   if (item.matrix === undefined || edit.before === null || edit.after === null) return undefined
-  return matrix.safeParse(mergeTable(item.matrix, edit.before, edit.after)).data
+  return ifReads(matrix, mergeTable(item.matrix, edit.before, edit.after))
 }
 
 export function locate(
@@ -252,15 +240,15 @@ export function locate(
   const chain = ancestry(state, parent, item.id)
   if (isRefusal(chain)) return chain
   const offset = origin(chain)
-  const after = position.safeParse({
+  const after = ifReads(position, {
     parent,
     x: parent === item.parent && offset.x + item.x === world.x ? item.x : world.x - offset.x,
     y: parent === item.parent && offset.y + item.y === world.y ? item.y : world.y - offset.y,
   })
-  if (!after.success || offset.x + after.data.x !== world.x || offset.y + after.data.y !== world.y)
+  if (after === undefined || offset.x + after.x !== world.x || offset.y + after.y !== world.y)
     return refuse('invalid', 'Choose a position closer to the parent origin')
   const { x, y, id } = item
-  return relocate.parse({ kind: 'position', id, before: { x, y, parent: item.parent }, after: after.data })
+  return mustBe(relocate, { kind: 'position', id, before: { x, y, parent: item.parent }, after })
 }
 
 const stale = () => refuse('changed_since', 'Read the current frame before changing it')
@@ -586,8 +574,8 @@ export function applyFrame(state: Board, edit: Change): Change {
     const { [edit.kind]: prior, ...rest } = item,
       after = edit.kind === 'matrix' ? tableAfter(item, edit) : edit.after,
       size = edit.size === undefined ? undefined : sizeAfter(item, edit.size)
-    state.put(frame.parse({ ...rest, ...size, ...(after === null ? {} : { [edit.kind]: after }) }))
-    return change.parse({
+    state.put(mustBe(frame, { ...rest, ...size, ...(after === null ? {} : { [edit.kind]: after }) }))
+    return mustBe(change, {
       kind: edit.kind,
       id: edit.id,
       before: after,
@@ -606,23 +594,22 @@ export function applyFrame(state: Board, edit: Change): Change {
     edit.kind === 'alt'
   ) {
     const { [edit.kind]: _prior, ...rest } = item
-    state.put(frame.parse(edit.after === null ? rest : { ...rest, [edit.kind]: edit.after }))
-    return change.parse({ ...edit, before: edit.after, after: edit.before })
+    state.put(mustBe(frame, edit.after === null ? rest : { ...rest, [edit.kind]: edit.after }))
+    return mustBe(change, { ...edit, before: edit.after, after: edit.before })
   }
   if (edit.kind === 'data') {
     const { data: _data, ...rest } = item,
       data = valuesAfter(item, edit)
-    state.put(frame.parse(data.length === 0 ? rest : { ...rest, data }))
+    state.put(mustBe(frame, data.length === 0 ? rest : { ...rest, data }))
     return { ...edit, steps: edit.steps.map(({ name, before, after }) => ({ name, before: after, after: before })) }
   }
   if (edit.kind === 'note') {
     const { style: _style, noteOwner: _owner, ...rest } = item
-    const { width, height, style: face, owner } = edit.after
+    const { style: face, owner, ...size } = edit.after
     state.put(
-      frame.parse({
+      mustBe(frame, {
         ...rest,
-        width,
-        height,
+        ...size,
         ...(face === null ? {} : { style: face }),
         ...(owner === null ? {} : { noteOwner: owner }),
       }),
@@ -636,27 +623,34 @@ export function applyFrame(state: Board, edit: Change): Change {
     const { type, across, down, data } = art,
       old = { type, across, down, data }
     state.put(
-      frame.parse({ ...item, x, y, width, height, artwork: { kind: 'picture', ...(edit.source?.by ?? old), ...look } }),
+      mustBe(frame, {
+        ...item,
+        x,
+        y,
+        width,
+        height,
+        artwork: { kind: 'picture', ...(edit.source?.by ?? old), ...look },
+      }),
     )
     const back = { ...edit, before: edit.after, after: edit.before }
     return edit.source === undefined
       ? back
-      : revisePicture.parse({ ...back, source: { replaces: fingerprint(edit.source.by.data), by: old } })
+      : mustBe(revisePicture, { ...back, source: { replaces: fingerprint(edit.source.by.data), by: old } })
   }
   if (edit.kind === 'address') {
-    state.put(frame.parse({ ...item, artwork: { kind: 'link', address: edit.after } }))
+    state.put(mustBe(frame, { ...item, artwork: { kind: 'link', address: edit.after } }))
     return { ...edit, before: edit.after, after: edit.before }
   }
   if (edit.kind === 'text') {
     const { runs: _runs, ...rest } = item,
       { label, runs } = edit.after
-    state.put(frame.parse({ ...rest, label, ...(runs === null ? {} : { runs }) }))
+    state.put(mustBe(frame, { ...rest, label, ...(runs === null ? {} : { runs }) }))
     return { ...edit, before: edit.after, after: edit.before }
   }
   if (edit.kind === 'fit') return applyFit(state, item, edit)
   if (edit.kind === 'hidden' || edit.kind === 'grows') {
     const { [edit.kind]: _prior, ...rest } = item
-    state.put(frame.parse(edit.after ? { ...rest, [edit.kind]: true } : rest))
+    state.put(mustBe(frame, edit.after ? { ...rest, [edit.kind]: true } : rest))
     return { ...edit, before: edit.after, after: edit.before }
   }
   const patch =
@@ -664,5 +658,5 @@ export function applyFrame(state: Board, edit: Change): Change {
       ? edit.after
       : { [edit.kind]: edit.after }
   state.put(Object.freeze({ ...item, ...patch }))
-  return change.parse({ ...edit, before: edit.after, after: edit.before })
+  return mustBe(change, { ...edit, before: edit.after, after: edit.before })
 }

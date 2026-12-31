@@ -1,6 +1,6 @@
-import { roles } from '@agent-whiteboard/engine'
+import { among, byDefault, ifReads, mustBe, roles } from '@agent-whiteboard/engine'
 import { phrase, reasonOf } from '@agent-whiteboard/react'
-import { z } from 'zod'
+import { Schema } from 'effect'
 
 /** What the server said when it did not do something. */
 export class ServerError extends Error {
@@ -13,18 +13,18 @@ export class ServerError extends Error {
 /** Whether the server could not be reached. What stands before one that is down answers for it. */
 export const isAway = (error: unknown): boolean =>
   error instanceof ServerError && (error.status === 0 || (error.status > 501 && error.status < 505))
-const said = z.object({ refused: z.string().default(''), message: z.string() })
+const said = Schema.Struct({ refused: byDefault(Schema.String, ''), message: Schema.String })
 /** Why the server did not do something, for the person who asked. */
 export function whyNot(answer: unknown): string {
-  const refusal = said.safeParse(answer).data
+  const refusal = ifReads(said, answer)
   return refusal === undefined ? phrase('Something went wrong') : reasonOf(refusal)
 }
-export async function ask<T extends z.ZodType>(
+export async function ask<T extends Schema.Codec<unknown, unknown>>(
   method: string,
   path: string,
   shape: T,
   body?: unknown,
-): Promise<z.output<T>> {
+): Promise<T['Type']> {
   const response = await fetch(path, {
     method,
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
@@ -33,57 +33,67 @@ export async function ask<T extends z.ZodType>(
   })
   const answer: unknown = await response.json().catch(() => undefined)
   if (!response.ok) throw new ServerError(response.status, whyNot(answer))
-  return shape.parse(answer)
+  return mustBe(shape, answer)
 }
-export const nothing = z.object({})
-export const role = z.enum(roles)
-export const person = z.object({ id: z.string(), name: z.string(), email: z.string() })
-export type Person = z.output<typeof person>
-export const me = z.object({
-  person: person.nullable(),
-  organizations: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+export const nothing = among({})
+export const role = Schema.Literals(roles)
+export const person = Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String })
+export type Person = typeof person.Type
+export const me = Schema.Struct({
+  person: Schema.NullOr(person),
+  organizations: byDefault(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })), []),
   /** The server is for one person, so there is nobody to share with. */
-  isAlone: z.boolean().default(false),
+  isAlone: byDefault(Schema.Boolean, false),
 })
-export type Me = z.output<typeof me>
-export const listed = z.object({
-  id: z.string(),
-  title: z.string(),
-  created: z.string(),
-  updated: z.string(),
-  revision: z.number(),
+export type Me = typeof me.Type
+export const listed = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  created: Schema.String,
+  updated: Schema.String,
+  revision: Schema.Finite,
   role,
-  starred: z.boolean(),
-  folder: z.string().nullable(),
+  starred: Schema.Boolean,
+  folder: Schema.NullOr(Schema.String),
 })
-export type Listed = z.output<typeof listed>
-export const folder = z.object({ id: z.string(), name: z.string() })
-export type Folder = z.output<typeof folder>
-export const list = z.object({
-  boards: z.array(listed),
-  deleted: z.array(z.object({ id: z.string(), title: z.string(), deleted: z.string() })),
-  folders: z.array(folder),
+export type Listed = typeof listed.Type
+export const folder = Schema.Struct({ id: Schema.String, name: Schema.String })
+export type Folder = typeof folder.Type
+export const list = Schema.Struct({
+  boards: Schema.Array(listed),
+  deleted: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String, deleted: Schema.String })),
+  folders: Schema.Array(folder),
 })
-export type Boards = z.output<typeof list>
-export const made = z.object({ id: z.string() })
-export const connecting = z.object({ address: z.string(), page: z.string().nullable(), key: z.string().nullable() })
-export const found = z.object({ found: z.array(z.object({ id: z.string(), found: z.string().optional() })) })
-export const moment = z.object({
-  id: z.string(),
-  revision: z.number(),
-  by: z.string(),
-  byName: z.string(),
-  via: z.string(),
-  at: z.string(),
-  says: z.string(),
-  undoes: z.array(z.string()),
+export type Boards = typeof list.Type
+export const made = Schema.Struct({ id: Schema.String })
+export const connecting = Schema.Struct({
+  address: Schema.String,
+  page: Schema.NullOr(Schema.String),
+  key: Schema.NullOr(Schema.String),
 })
-export type Moment = z.output<typeof moment>
-export const history = z.object({ changes: z.array(moment) })
-export const versions = z.object({
-  versions: z.array(z.object({ revision: z.number(), name: z.string(), byName: z.string(), at: z.string() })),
-  authors: z.array(z.object({ by: z.string(), byName: z.string(), isAgent: z.boolean(), changes: z.number() })),
+export const found = Schema.Struct({
+  found: Schema.Array(Schema.Struct({ id: Schema.String, found: Schema.optional(Schema.String) })),
 })
-export const snapshot = z.object({ snapshot: z.string() })
-export const changed = z.object({ change: z.object({ id: z.string(), revision: z.number() }) })
-export type Changed = z.output<typeof changed>['change']
+export const moment = Schema.Struct({
+  id: Schema.String,
+  revision: Schema.Finite,
+  by: Schema.String,
+  byName: Schema.String,
+  via: Schema.String,
+  at: Schema.String,
+  says: Schema.String,
+  undoes: Schema.Array(Schema.String),
+})
+export type Moment = typeof moment.Type
+export const history = Schema.Struct({ changes: Schema.Array(moment) })
+export const versions = Schema.Struct({
+  versions: Schema.Array(
+    Schema.Struct({ revision: Schema.Finite, name: Schema.String, byName: Schema.String, at: Schema.String }),
+  ),
+  authors: Schema.Array(
+    Schema.Struct({ by: Schema.String, byName: Schema.String, isAgent: Schema.Boolean, changes: Schema.Finite }),
+  ),
+})
+export const snapshot = Schema.Struct({ snapshot: Schema.String })
+export const changed = Schema.Struct({ change: Schema.Struct({ id: Schema.String, revision: Schema.Finite }) })
+export type Changed = (typeof changed.Type)['change']

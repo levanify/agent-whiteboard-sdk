@@ -6,9 +6,6 @@ import { Meetings } from './meetings.ts'
 import { openedBoards } from './opened.testing.ts'
 import { atEachMoment, gate, type Moment, Stopped, startBucket, stoppable } from './stopped.testing.ts'
 
-// A machine that does much else at the same time can be many times slower.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
-
 /**
  * A program that stops in the middle, and one that starts on the same data. The first one is asked again too, because
  * it may only have lost its connection.

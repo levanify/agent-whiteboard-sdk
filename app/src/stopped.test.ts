@@ -4,8 +4,8 @@ import { expect, onTestFinished, test, vi } from 'vitest'
 import { gate, listenTo, startBucket } from '../../packages/server/src/stopped.testing.ts'
 import { folder, start } from './start.testing.ts'
 
-// A machine that does much else at the same time can be many times slower.
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
+// A real server is started three times here.
+vi.setConfig({ testTimeout: 60_000 })
 
 /** A real server that is stopped or killed while people and agents work, and one that starts on the same data. */
 const onServer = process.env['TEST_DATABASE_URL'] !== undefined,

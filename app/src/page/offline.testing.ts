@@ -179,7 +179,7 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', request)
   vi.stubGlobal('EventSource', Line)
   signIn('ann')
-}, 60_000)
+})
 afterEach(async () => {
   for (const live of open.splice(0)) live.close()
   Line.all.length = 0

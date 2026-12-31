@@ -9,9 +9,6 @@ import type { Actor } from './people.ts'
 import { listenTo } from './stopped.testing.ts'
 import { agentOf, type Browser, batch, box, origin, room, staff } from './windows.testing.ts'
 
-// A machine that does much else at the same time can be many times slower.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
-
 /** What a window hears when its line drops, when it reads slowly, and when another server saves the changes. */
 const inOrder = (count: number, from = 1) => Array.from({ length: count }, (_, at) => from + at)
 const connect = async (who: Browser, board: string, { query = '', headers = {}, as = who.cookie } = {}) =>

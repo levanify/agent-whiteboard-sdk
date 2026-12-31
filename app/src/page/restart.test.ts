@@ -18,9 +18,6 @@ import {
   waitsIn,
 } from './offline.testing.ts'
 
-// A machine that does much else at the same time can be many times slower.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
-
 /** What a page does while its server stops and starts again, and when its line drops at a bad moment. */
 
 test('a page goes on while its server stops and starts, and all it did is saved once and in order', async () => {
@@ -77,10 +74,8 @@ test('a page that closes while its server is away hands its changes to the next 
   const mine = await visit(id, kept)
   mine.edit([box('one')], 'Add one')
   await settled(mine)
-  mine.edit([box('two', 300)], 'Add two')
-  const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   await server.stop()
-  logged.mockRestore()
+  mine.edit([box('two', 300)], 'Add two')
   mine.edit([{ edit: 'renameFrame', id: 'b_two', label: 'Second' }], 'Write')
   await vi.waitFor(() => expect(mine.isSafe).toBe(true))
   mine.close()
@@ -93,9 +88,29 @@ test('a page that closes while its server is away hands its changes to the next 
 
   await server.startAgain()
   const after = await visit(id, kept)
-  await settled(after, 20_000)
+  await settled(after)
   expect(labels(after)).toEqual(['one', 'Second', 'three'])
   expect(await saysOf(id)).toEqual(['Add three', 'Write', 'Add two', 'Add one'])
+  expect(await waitsIn(kept)).toEqual([])
+})
+
+test('a page that closes after an answer was lost hands on what was done on top of it', async () => {
+  const { id } = await send('POST', '/api/boards', { title: 'Plan' }),
+    kept = disk()
+  const mine = await visit(id, kept)
+  now.losesAnswers = true
+  mine.edit([box('two')], 'Add two')
+  await vi.waitFor(async () => expect(await saysOf(id)).toEqual(['Add two']))
+  now.isOnline = false
+  mine.edit([{ edit: 'renameFrame', id: 'b_two', label: 'Second' }], 'Write')
+  await vi.waitFor(() => expect(mine.isSafe).toBe(true))
+  mine.close()
+
+  now.losesAnswers = false
+  now.isOnline = true
+  const after = await visit(id, kept)
+  expect(labels(after)).toEqual(['Second'])
+  expect(await saysOf(id)).toEqual(['Write', 'Add two'])
   expect(await waitsIn(kept)).toEqual([])
 })
 

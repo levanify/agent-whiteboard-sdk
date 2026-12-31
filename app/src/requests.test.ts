@@ -6,9 +6,6 @@ import { expect, test, vi } from 'vitest'
 import { listenTo } from '../../packages/server/src/stopped.testing.ts'
 import { startForAll } from './start.testing.ts'
 
-// A machine that does much else at the same time can be many times slower.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
-
 /** How requests arrive at the real server, which tests that hand them over without a network cannot see. */
 const { origin } = await startForAll({ OWNER_KEY: 'an-owner-key-for-tests' })
 const signedIn = await fetch(`${origin}/access/signin`, {

@@ -5,9 +5,6 @@ import { actions } from './actions.ts'
 import { crew, said } from './crew.ts'
 import { opened } from './opened.testing.ts'
 
-// A machine that does much else at the same time can be many times slower.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
-
 /**
  * What a program hears that asks for something wrong: the status, the words, the headers, and which mistake is named
  * when there are several. Who may do what is in access.test.ts.

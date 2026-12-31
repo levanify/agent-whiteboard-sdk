@@ -200,7 +200,7 @@ smaller, and `LICENCES.txt` says how.
 | `mathjax-full` | Draws LaTeX formulas. New since 0.1.1 | Apache-2.0 |
 | `@napi-rs/canvas` | PNG pictures on the server, for agents. New since 0.1.1 | MIT |
 | `pdfjs-dist` | Draws the pages of a PDF in the browser. The page loads it when somebody chooses a PDF. New since 0.1.1 | Apache-2.0 |
-| `zod` | Checks what comes in | MIT |
+| `effect` | Checks what comes in | MIT |
 | `react` | The editor | MIT |
 | `hono`, `@hono/node-server` | HTTP | MIT |
 | `@modelcontextprotocol/server` | MCP | Apache-2.0 |

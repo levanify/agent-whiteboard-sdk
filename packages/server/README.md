@@ -1,6 +1,6 @@
 # @agent-whiteboard/server
 
-Sharing, live changes, history, MCP and HTTP, in one SQLite file.
+Sharing, live changes, history, MCP and HTTP, in Postgres: on a server, or built in.
 
 ```ts
 import { readPeople } from '@agent-access/client'
@@ -8,7 +8,7 @@ import { createWhiteboard, peopleOf } from '@agent-whiteboard/server'
 
 const origin = 'http://localhost:4400'
 const people = readPeople(process.env, peopleOf(origin))
-const { app, close } = createWhiteboard({ database: 'whiteboard.db', origin, people })
+const { app, close } = await createWhiteboard({ database: process.env.DATABASE_URL ?? 'whiteboard', origin, people })
 ```
 
 `people` says who comes in and what they belong to: Agent Access, your own app, or just you. The

@@ -24,9 +24,9 @@ export const templateActions = [
       path: '/templates',
     },
     {},
-    ({ templates }, actor) => ({
+    async ({ templates }, actor) => ({
       ready: ready.map(({ id, title, says }) => ({ template: id, title, says })),
-      kept: templates.list(actor).map(({ id, title, created }) => ({ template: id, title, created })),
+      kept: (await templates.list(actor)).map(({ id, title, created }) => ({ template: id, title, created })),
     }),
   ),
   action(
@@ -47,15 +47,15 @@ export const templateActions = [
         .describe('Its top left corner, in board units. Left out, it goes to the right of all that is there'),
       changeId,
     },
-    ({ boards, templates }, actor, { board, revision, template, at, changeId }) => {
-      const may = boards.access(actor, board, 'editor')
+    async ({ boards, templates }, actor, { board, revision, template, at, changeId }) => {
+      const may = await boards.access(actor, board, 'editor')
       if (isRefusal(may)) return may
       const known = ready.find(({ id }) => id === template),
-        content = known === undefined ? templates.content(actor, template) : known.content(mondayOf(new Date()))
+        content = known === undefined ? await templates.content(actor, template) : known.content(mondayOf(new Date()))
       if (isRefusal(content)) return content
       const group = freshIds(content, () => newId(''))
       if (isRefusal(group)) return group
-      const { reader } = boards.read(board),
+      const { reader } = await boards.read(board),
         lines = routes(reader),
         taken = drawnExtent(scene(reader), isRefusal(lines) ? [] : lines),
         own = groupExtent(group),
@@ -64,7 +64,7 @@ export const templateActions = [
           y: all.y - (own?.y ?? 0),
         }),
         place = at ?? (taken === undefined ? { x: 0, y: 0 } : beside(taken))
-      const change = boards.edit(actor, board, {
+      const change = await boards.edit(actor, board, {
         changeId: changeId ?? newId(''),
         says: `Add ${known?.title ?? 'a template'}`,
         edits: [{ edit: 'insertFrames', ...group, ...place }],
@@ -91,8 +91,8 @@ export const templateActions = [
         .describe('IDs of frames, b_..., and of connectors attached to none, e_...'),
       title,
     },
-    ({ templates }, actor, { board, frames, title }) => {
-      const kept = templates.save(actor, board, frames, title)
+    async ({ templates }, actor, { board, frames, title }) => {
+      const kept = await templates.save(actor, board, frames, title)
       return isRefusal(kept) ? kept : { template: kept }
     },
   ),
@@ -106,6 +106,6 @@ export const templateActions = [
       loses: true,
     },
     { template: z.string().describe('From list_templates, t_...') },
-    ({ templates }, actor, { template }) => templates.delete(actor, template) ?? {},
+    async ({ templates }, actor, { template }) => (await templates.delete(actor, template)) ?? {},
   ),
 ] as const

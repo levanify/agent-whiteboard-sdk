@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { z } from 'zod'
 import { crew, mcp } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 /** Two tools as a product could give its panel. Whiteboard has none of its own yet. */
 vi.mock('./actions.ts', async (original) => {
@@ -22,7 +22,7 @@ vi.mock('./actions.ts', async (original) => {
 test('Agent Access hears nothing of a panel that looks for news, and hears of what it changes', async () => {
   const origin = 'http://localhost:3000',
     { people, join } = crew(origin),
-    server = createWhiteboard({ database: ':memory:', origin, people })
+    server = await opened({ origin, people })
   const heard = vi.spyOn(people, 'record'),
     { ask, call } = mcp(server.app, people.allow(join('ann').id))
   const { tools } = (await ask('tools/list')) as { tools: { name: string; _meta?: { ui?: object } }[] }

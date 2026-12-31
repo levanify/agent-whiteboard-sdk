@@ -25,11 +25,11 @@ export const togetherActions = [
       path: '/boards/:board/people',
     },
     { board, after },
-    ({ boards, rooms }, actor, { board, after }) => {
-      const role = boards.access(actor, board)
+    async ({ boards, rooms }, actor, { board, after }) => {
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
       const here = rooms.peopleOn(board),
-        { shown, more } = page(boards.members(board), after)
+        { shown, more } = page(await boards.members(board), after)
       return { people: shown.map(({ id, name, role }) => ({ id, name, role, isHere: here.has(id) })), ...more }
     },
   ),
@@ -46,8 +46,8 @@ export const togetherActions = [
       emoji: z.enum(reactions),
       at: z.object({ x: z.number(), y: z.number() }).describe('A point on the board, in board units'),
     },
-    ({ rooms }, actor, { board, emoji, at }) => {
-      const seen = rooms.agentReacts(actor, board, { emoji, at })
+    async ({ rooms }, actor, { board, emoji, at }) => {
+      const seen = await rooms.agentReacts(actor, board, { emoji, at })
       return isRefusal(seen) ? seen : { people: seen }
     },
   ),
@@ -64,16 +64,16 @@ export const togetherActions = [
       ids: z.array(z.string()).min(1).max(500).optional().describe('Show these frames. Give ids or region, not both'),
       region: region.optional(),
     },
-    ({ boards, rooms }, actor, { board, ids, region }) => {
-      const may = boards.access(actor, board, 'editor')
+    async ({ boards, rooms }, actor, { board, ids, region }) => {
+      const may = await boards.access(actor, board, 'editor')
       if (isRefusal(may)) return may
       if ((ids === undefined) === (region === undefined)) return refuse('invalid', 'Give ids or a region, and not both')
       const wanted = new Set(ids),
-        found = scene(boards.read(board).reader).filter(({ id }) => wanted.has(id)),
+        found = scene((await boards.read(board)).reader).filter(({ id }) => wanted.has(id)),
         place = region ?? boxOf(found)
       if (place === undefined || (ids !== undefined && found.length < wanted.size))
         return refuse('deleted', 'Not all of these frames are on the board. Read it again for the IDs')
-      const asked = rooms.agentGathers(actor, board, place)
+      const asked = await rooms.agentGathers(actor, board, place)
       return isRefusal(asked) ? asked : { people: asked }
     },
   ),
@@ -87,6 +87,6 @@ export const togetherActions = [
       loses: true,
     },
     { board, vote: z.string().max(60).describe('The ID of the vote, from read_meeting') },
-    ({ meetings }, actor, { board, vote }) => meetings.clearVote(actor, board, vote) ?? {},
+    async ({ meetings }, actor, { board, vote }) => (await meetings.clearVote(actor, board, vote)) ?? {},
   ),
 ] as const

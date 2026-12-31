@@ -1,20 +1,20 @@
 import { afterEach, expect, test } from 'vitest'
 import { crew, type Reply, type Said, said } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 const origin = 'http://localhost:4400'
-const closing: (() => void)[] = []
-afterEach(() => {
-  for (const close of closing.splice(0)) close()
+const closing: (() => unknown)[] = []
+afterEach(async () => {
+  for (const close of closing.splice(0).reverse()) await close()
 })
 const staff = crew(origin)
-function start(database = ':memory:') {
-  const { app, close } = createWhiteboard({ database, origin, people: staff.people })
+async function start(database?: string) {
+  const { app, close } = await opened({ database, origin, people: staff.people })
   closing.push(close)
   return app
 }
 /** Somebody in a browser, and the agent that works for them. */
-function person(app: ReturnType<typeof start>, name: string) {
+function person(app: Awaited<ReturnType<typeof start>>, name: string) {
   const who = staff.join(name)
   const send = async (method: string, path: string, body?: unknown): Promise<Reply> => {
     const response = await app.request(path, {
@@ -39,7 +39,7 @@ function person(app: ReturnType<typeof start>, name: string) {
 }
 
 test('an agent puts a template on a board beside what is there, and one undo takes it away', async () => {
-  const ann = person(start(), 'ann'),
+  const ann = person(await start(), 'ann'),
     agent = ann.agent()
   const { board } = (await agent('POST', '/boards', { title: 'Plan' })).body
   const { ready, kept } = (await agent('GET', '/templates')).body
@@ -63,7 +63,7 @@ test('an agent puts a template on a board beside what is there, and one undo tak
 })
 
 test('people keep frames to use again, on any of their boards, and nobody else sees them', async () => {
-  const app = start(),
+  const app = await start(),
     ann = person(app, 'ann'),
     agent = ann.agent(),
     reader = ann.agent(false)
@@ -103,7 +103,7 @@ test('people keep frames to use again, on any of their boards, and nobody else s
 })
 
 test('lines that are on no frame can be kept too, and a line between frames only with them', async () => {
-  const agent = await person(start(), 'ann').agent()
+  const agent = await person(await start(), 'ann').agent()
   const { board } = (await agent('POST', '/boards', { title: 'Plan' })).body
   const edits = [
     { edit: 'connectFrames', id: 'e_free', from: { x: 40, y: 60 }, to: { x: 300, y: 90 }, label: 'free' },

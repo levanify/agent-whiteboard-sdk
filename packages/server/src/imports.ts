@@ -18,7 +18,7 @@ import { type Actor, mayOnlyRead } from './people.ts'
 import { newId } from './tokens.ts'
 
 /** Makes a new board from the text of a board file. Nobody but this person can open it. */
-export function openBoardFile(
+export async function openBoardFile(
   boards: Boards,
   actor: Actor,
   text: string,
@@ -59,11 +59,11 @@ export async function importInto(
   board: string,
   asked: Source,
 ): Promise<object | Refusal> {
-  const may = boards.access(actor, board, 'editor')
+  const may = await boards.access(actor, board, 'editor')
   if (isRefusal(may)) return may
   const { kind, source, label = 'Table', formulas = false, changeId, slides, sheet, range } = asked,
     next = () => newId('')
-  const fromOffice = () => {
+  const fromOffice = async () => {
     const office = new Uint8Array(Buffer.from(source.replace(/^data:[^,]{0,200};base64,/, ''), 'base64'))
     if (isPdf(office))
       return refuse(
@@ -73,7 +73,7 @@ export async function importInto(
     // Not in this process, because a file can be made to take long.
     return looks.office(actor.person.id, {
       office,
-      wish: { slides, sheet, range, from: nextSlide(boards.read(board).reader) },
+      wish: { slides, sheet, range, from: nextSlide((await boards.read(board)).reader) },
     })
   }
   const office = kind === 'office' ? await fromOffice() : undefined
@@ -90,9 +90,9 @@ export async function importInto(
   const read =
     office ?? (kind === 'excalidraw' ? readExcalidraw(source, next) : readTable(source, label, next, { formulas }))
   if (isRefusal(read)) return read
-  const { reader, revision } = boards.read(board),
+  const { reader, revision } = await boards.read(board),
     beside = besideAll(reader)
-  const change = boards.edit(actor, board, {
+  const change = await boards.edit(actor, board, {
     changeId: changeId ?? newId(''),
     says: saysOf[office?.kind ?? (kind === 'excalidraw' ? kind : 'table')],
     edits: inserting(read, asked.x ?? beside.x, asked.y ?? beside.y),

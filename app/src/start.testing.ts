@@ -56,5 +56,5 @@ export async function start(settings: Readonly<Record<string, string>>, ...flags
       if (key === undefined) throw new Error(`It made no key: ${said}`)
       return key
     }, 10_000)
-  return { origin, stop, madeKey }
+  return { origin, stop, madeKey, said: () => said }
 }

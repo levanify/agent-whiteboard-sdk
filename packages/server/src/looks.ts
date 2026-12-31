@@ -28,7 +28,7 @@ interface OfficeJob {
 /** With the board as it is saved. */
 export type Job = JobOn<Uint8Array> | OfficeJob
 /** The board is only fetched when it is the turn of the job, because many large ones can wait. */
-type JobAsked = JobOn<() => Uint8Array | Refusal> | OfficeJob
+type JobAsked = JobOn<() => Uint8Array | Refusal | Promise<Uint8Array | Refusal>> | OfficeJob
 export interface Picture {
   readonly png: Uint8Array
   readonly about: {
@@ -137,10 +137,10 @@ export class Looks {
     }
     this.#serving = undefined
   }
-  #take(job: JobAsked): Promise<Answer> | Answer {
+  async #take(job: JobAsked): Promise<Answer> {
     if (job.kind === 'office') return this.#run(job)
     try {
-      const board = job.board()
+      const board = await job.board()
       return isRefusal(board) ? { refused: board.refused, message: board.message } : this.#run({ ...job, board })
     } catch (error) {
       console.error('Could not open a board for a job:', error)

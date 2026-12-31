@@ -5,11 +5,11 @@ import { afterAll, expect, test } from 'vitest'
 import { z } from 'zod'
 import { actions } from './actions.ts'
 import { crew, mcp } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 const origin = 'http://localhost:4400',
   { people, join } = crew(origin),
-  { app, close } = createWhiteboard({ database: ':memory:', origin, people })
+  { app, close } = await opened({ origin, people })
 afterAll(close)
 const agent = mcp(app, people.allow(join('ann').id))
 

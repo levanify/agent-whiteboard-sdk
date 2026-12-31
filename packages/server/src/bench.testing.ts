@@ -9,21 +9,21 @@ import {
 } from '@agent-whiteboard/engine'
 import { afterEach, expect } from 'vitest'
 import { crew, type Reply, type Said, said } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 /** For tests: a server, and people who open boards in browsers and work a change out on their own copy. */
 export const origin = 'http://localhost:4400'
-export const closing: (() => void)[] = []
-afterEach(() => {
-  for (const close of closing.splice(0)) close()
+export const closing: (() => unknown)[] = []
+afterEach(async () => {
+  for (const close of closing.splice(0).reverse()) await close()
 })
 export const staff = crew(origin)
-export function start(database = ':memory:') {
-  const whiteboard = createWhiteboard({ database, origin, people: staff.people })
+export async function start(database?: string) {
+  const whiteboard = await opened({ database, origin, people: staff.people })
   closing.push(whiteboard.close)
   return whiteboard
 }
-type App = ReturnType<typeof start>['app']
+type App = Awaited<ReturnType<typeof start>>['app']
 
 export class Browser {
   readonly #app: App
@@ -140,7 +140,7 @@ export class Copy {
 export const box = { edit: 'addFrame', x: 0, y: 0, width: 200, height: 100, label: 'Box', clip: true }
 
 export async function shared(role = 'editor') {
-  const { app } = start()
+  const { app } = await start()
   const ann = new Browser(app).signIn('ann')
   const board: string = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
   const bob = new Browser(app).signIn('bob')

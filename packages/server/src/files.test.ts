@@ -4,15 +4,15 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { afterEach, expect, test } from 'vitest'
 import { z } from 'zod'
 import { crew } from './crew.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 import { fontAt } from './picture.ts'
 
 const origin = 'http://localhost:4400'
-const closing: (() => void)[] = []
-afterEach(() => {
-  for (const close of closing.splice(0)) close()
+const closing: (() => unknown)[] = []
+afterEach(async () => {
+  for (const close of closing.splice(0).reverse()) await close()
 })
-type App = ReturnType<typeof createWhiteboard>['app']
+type App = Awaited<ReturnType<typeof opened>>['app']
 const staff = crew(origin)
 function person(app: App, name: string) {
   const who = staff.join(name)
@@ -38,7 +38,7 @@ function program(app: App, by: Person, edits = true) {
   }
 }
 async function start() {
-  const { app, close } = createWhiteboard({ database: ':memory:', origin, people: staff.people })
+  const { app, close } = await opened({ origin, people: staff.people })
   closing.push(close)
   const ann = person(app, 'ann')
   const { id } = z

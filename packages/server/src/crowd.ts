@@ -1,9 +1,8 @@
 import { AccessError, type Identity, type People, type Principal, type Share } from '@agent-access/client'
-import { atLeast, type Member, type Role, roles } from '@agent-whiteboard/engine'
+import type { Sql } from '@agent-kit/database'
+import { atLeast, type Member, type Role } from '@agent-whiteboard/engine'
 import { z } from 'zod'
-import type { Store } from './store.ts'
 
-const role = z.enum(roles)
 /** As long as an identity is remembered, so that everything about one person changes within a minute. */
 const fresh = 60_000
 /** Whoever has a board open is met again every few seconds. */
@@ -28,7 +27,7 @@ export const writerIn = ({ person, principals }: Identity): Writer => ({
  * A change of a board cannot wait for an answer from elsewhere. So `load` asks first, and `known` tells what is known.
  */
 export class Crowd {
-  readonly #store: Store
+  readonly #db: Sql
   readonly #people: People
   /** Shared by all boards: many are open to the same organization. */
   readonly #behind = new Map<Principal, { readonly people: readonly Member[]; readonly at: number }>()
@@ -37,14 +36,12 @@ export class Crowd {
    * Null for somebody who is gone, which is not the same as somebody who could not be asked for.
    */
   readonly #met = new Map<string, Map<string, { readonly writer: Writer | null; readonly at: number }>>()
-  constructor(store: Store, people: People) {
-    this.#store = store
+  constructor(db: Sql, people: People) {
+    this.#db = db
     this.#people = people
   }
-  shares(board: string): Share[] {
-    return this.#store
-      .all('SELECT principal, role FROM shares WHERE board = ?', board)
-      .map((row) => ({ principal: String(row['principal']) as Principal, role: role.parse(row['role']) }))
+  shares(board: string, sql = this.#db): Promise<readonly Share[]> {
+    return sql.all<Share>('SELECT principal, role FROM shares WHERE board = $1 ORDER BY principal', [board])
   }
   /** An agent has less than its person, so it says nothing about them. */
   meet(board: string, identity: Identity): void {
@@ -58,17 +55,16 @@ export class Crowd {
   /** Asks for those whom we do not know, or not any more. Goes on with what it has if there is no answer. */
   async load(board: string): Promise<void> {
     const now = Date.now(),
-      old = this.shares(board)
-        .map(({ principal }) => principal)
-        .filter((one) => now - (this.#behind.get(one)?.at ?? 0) >= fresh)
+      shares = await this.shares(board),
+      old = shares.map(({ principal }) => principal).filter((one) => now - (this.#behind.get(one)?.at ?? 0) >= fresh)
     try {
       for (let at = 0; at < old.length; at += 200)
         for (const { principal, people } of await this.#people.call('members', {
           principals: old.slice(at, at + 200),
         }))
           this.#behind.set(principal, { at: now, people: people.map(({ id, name }) => ({ id, name })) })
-      const known = new Set(this.known(board).map(({ id }) => id))
-      const writers = this.#writers(board).filter((id) => !known.has(id))
+      const known = new Set(this.known(board, shares).map(({ id }) => id))
+      const writers = (await this.#writers(board)).filter((id) => !known.has(id))
       await Promise.all(writers.map(async (id) => this.#remember(board, id, await this.#ask(board, id))))
     } catch (error) {
       if (!(error instanceof AccessError) || error.code !== 'upstream') throw error
@@ -79,27 +75,25 @@ export class Crowd {
     const identity = await this.#people.identity(person)
     if (identity !== null) return writerIn(identity)
     if (this.#people.kind !== 'host') return null
-    const row = this.#store.one(
-      'SELECT writer FROM drafts WHERE board = ? AND person = ? AND writer IS NOT NULL ORDER BY rowid DESC',
-      board,
-      person,
+    const row = await this.#db.one<{ writer: string }>(
+      `SELECT writer FROM drafts WHERE board = $1 AND person = $2 AND writer IS NOT NULL
+       ORDER BY number DESC LIMIT 1`,
+      [board, person],
     )
-    return row === undefined ? null : Writer.parse(JSON.parse(String(row['writer'])))
+    return row === undefined ? null : Writer.parse(JSON.parse(row.writer))
   }
-  #writers(board: string): readonly string[] {
-    return this.#store
-      .all('SELECT DISTINCT person FROM drafts WHERE board = ?', board)
-      .map((row) => String(row['person']))
+  async #writers(board: string, sql = this.#db): Promise<readonly string[]> {
+    const rows = await sql.all<{ person: string }>('SELECT DISTINCT person FROM drafts WHERE board = $1', [board])
+    return rows.map(({ person }) => person)
   }
   /** Whether somebody wrote private notes who is not among these, and nobody could say why. */
-  isUnsure(board: string, known: readonly OneOfThem[]): boolean {
+  async isUnsure(sql: Sql, board: string, known: readonly OneOfThem[]): Promise<boolean> {
     const there = new Set([...known.map(({ id }) => id), ...(this.#met.get(board)?.keys() ?? [])])
-    return this.#writers(board).some((id) => !there.has(id))
+    return (await this.#writers(board, sql)).some((id) => !there.has(id))
   }
   /** By name. */
-  known(board: string): readonly OneOfThem[] {
-    const shares = this.shares(board),
-      all = new Map<string, OneOfThem>()
+  known(board: string, shares: readonly Share[]): readonly OneOfThem[] {
+    const all = new Map<string, OneOfThem>()
     const add = ({ id, name }: Member, role: Role) => {
       const before = all.get(id)
       if (before === undefined || !atLeast(before.role, role)) all.set(id, { id, name, role })

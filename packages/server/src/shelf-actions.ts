@@ -21,10 +21,10 @@ export const shelfActions = [
       starred: z.boolean().optional(),
       folder: z.string().max(60).nullable().optional().describe('The ID of a folder, f_..., or null for none'),
     },
-    ({ shelf }, actor, { board, ...asked }) =>
+    async ({ shelf }, actor, { board, ...asked }) =>
       asked.starred === undefined && asked.folder === undefined
         ? refuse('invalid', 'Give starred, folder or both')
-        : (shelf.file(actor, board, asked) ?? { board, ...asked }),
+        : ((await shelf.file(actor, board, asked)) ?? { board, ...asked }),
   ),
   action(
     {
@@ -39,16 +39,17 @@ export const shelfActions = [
       folder: z.string().max(60).optional().describe('The ID of the folder, f_..., for rename and remove'),
       name: z.string().trim().min(1).max(120).optional().describe('Its name, for add and rename'),
     },
-    ({ shelf }, actor, { do: what, folder, name }) => {
+    async ({ shelf }, actor, { do: what, folder, name }) => {
       if (what === 'add') {
-        const made = name === undefined ? refuse('invalid', 'Give the new folder a name') : shelf.addFolder(actor, name)
+        const made =
+          name === undefined ? refuse('invalid', 'Give the new folder a name') : await shelf.addFolder(actor, name)
         return isRefusal(made) ? made : { folder: made.id, name }
       }
       if (folder === undefined) return refuse('invalid', 'Say which folder. list_boards has their IDs')
-      if (what === 'remove') return shelf.removeFolder(actor, folder) ?? {}
+      if (what === 'remove') return (await shelf.removeFolder(actor, folder)) ?? {}
       return name === undefined
         ? refuse('invalid', 'Give the folder its new name')
-        : (shelf.renameFolder(actor, folder, name) ?? { folder, name })
+        : ((await shelf.renameFolder(actor, folder, name)) ?? { folder, name })
     },
   ),
   action(
@@ -61,7 +62,7 @@ export const shelfActions = [
       unseen: true,
     },
     { board },
-    ({ boards }, actor, { board }) => boards.delete(actor, board) ?? { board, isInTrash: true },
+    async ({ boards }, actor, { board }) => (await boards.delete(actor, board)) ?? { board, isInTrash: true },
   ),
   action(
     {
@@ -72,8 +73,8 @@ export const shelfActions = [
       path: '/trash',
     },
     { after },
-    ({ boards }, actor, { after }) => {
-      const { shown, more } = page(boards.deleted(actor), after)
+    async ({ boards }, actor, { after }) => {
+      const { shown, more } = page(await boards.deleted(actor), after)
       return { boards: shown, ...more }
     },
   ),
@@ -87,7 +88,7 @@ export const shelfActions = [
       unseen: true,
     },
     { board },
-    ({ boards, origin }, actor, { board }) =>
-      boards.bringBack(actor, board) ?? { board, address: `${origin}/#${board}` },
+    async ({ boards, origin }, actor, { board }) =>
+      (await boards.bringBack(actor, board)) ?? { board, address: `${origin}/#${board}` },
   ),
 ] as const

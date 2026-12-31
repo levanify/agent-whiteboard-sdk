@@ -7,9 +7,9 @@ import { newId } from './tokens.ts'
 const privateNote = SentPrivateNote.unwrap().shape
 
 /** Without what is for the person alone: their ballot until the vote is closed, and the words of any private note. */
-function meetingFor(boards: Parts['boards'], meetings: Parts['meetings'], board: string) {
-  const { timer, vote, round } = meetings.read(board),
-    { frames } = boards.read(board).reader
+async function meetingFor(boards: Parts['boards'], meetings: Parts['meetings'], board: string) {
+  const { timer, vote, round } = await meetings.read(board),
+    { frames } = (await boards.read(board)).reader
   const labels = new Map<string, string>(Array.from(frames.values(), ({ id, label }) => [id, label])),
     privateNotes = round && { ...round, notes: round.notes.map(({ id, byName, x, y }) => ({ id, byName, x, y })) }
   if (vote === null) return { timer, vote, privateNotes }
@@ -32,8 +32,8 @@ export const meetingActions = [
       path: '/boards/:board/meeting',
     },
     { board },
-    ({ boards, meetings }, actor, { board }) => {
-      const role = boards.access(actor, board)
+    async ({ boards, meetings }, actor, { board }) => {
+      const role = await boards.access(actor, board)
       return isRefusal(role) ? role : meetingFor(boards, meetings, board)
     },
   ),
@@ -55,10 +55,10 @@ export const meetingActions = [
         .optional()
         .describe('How long, for start. Five minutes is 300'),
     },
-    ({ boards, meetings }, actor, { board, seconds, do: what }) => {
+    async ({ boards, meetings }, actor, { board, seconds, do: what }) => {
       if (what === 'start' && seconds === undefined) return refuse('invalid', 'Say for how many seconds')
       const step = what === 'start' ? { do: what, seconds: seconds ?? 0 } : { do: what }
-      return meetings.timer(actor, board, step) ?? meetingFor(boards, meetings, board)
+      return (await meetings.timer(actor, board, step)) ?? meetingFor(boards, meetings, board)
     },
   ),
   action(
@@ -74,8 +74,8 @@ export const meetingActions = [
       frames: z.array(z.string().max(60)).min(1).max(200).describe('The IDs of the frames to vote on, b_...'),
       each: z.int().min(1).max(20).default(3).describe('Votes for each person'),
     },
-    ({ boards, meetings }, actor, { board, frames, each }) =>
-      meetings.startVote(actor, board, { frames, each }) ?? meetingFor(boards, meetings, board),
+    async ({ boards, meetings }, actor, { board, frames, each }) =>
+      (await meetings.startVote(actor, board, { frames, each })) ?? meetingFor(boards, meetings, board),
   ),
   action(
     {
@@ -86,8 +86,8 @@ export const meetingActions = [
       path: '/boards/:board/vote/:vote/close',
     },
     { board, vote: z.string().max(60).describe('The ID of the vote, from read_meeting') },
-    ({ boards, meetings }, actor, { board, vote }) =>
-      meetings.closeVote(actor, board, vote) ?? meetingFor(boards, meetings, board),
+    async ({ boards, meetings }, actor, { board, vote }) =>
+      (await meetings.closeVote(actor, board, vote)) ?? meetingFor(boards, meetings, board),
   ),
   action(
     {
@@ -98,8 +98,8 @@ export const meetingActions = [
       path: '/boards/:board/private-notes',
     },
     { board },
-    ({ boards, meetings }, actor, { board }) =>
-      meetings.notes.start(actor, board) ?? meetingFor(boards, meetings, board),
+    async ({ boards, meetings }, actor, { board }) =>
+      (await meetings.notes.start(actor, board)) ?? meetingFor(boards, meetings, board),
   ),
   action(
     {
@@ -116,10 +116,10 @@ export const meetingActions = [
       y: privateNote.y,
       words: privateNote.words,
     },
-    ({ meetings }, actor, { board, id = newId('b_'), ...note }) => {
-      const round = meetings.notes.idOf(actor, board)
+    async ({ meetings }, actor, { board, id = newId('b_'), ...note }) => {
+      const round = await meetings.notes.idOf(actor, board)
       if (isRefusal(round)) return round
-      return meetings.notes.write(actor, board, { round, id, ...note }) ?? { id }
+      return (await meetings.notes.write(actor, board, { round, id, ...note })) ?? { id }
     },
   ),
   action(
@@ -132,8 +132,8 @@ export const meetingActions = [
       loses: true,
     },
     { board, note: z.string().max(100).describe('The ID of the note') },
-    ({ boards, meetings }, actor, { board, note }) =>
-      meetings.notes.remove(actor, board, note) ?? meetingFor(boards, meetings, board),
+    async ({ boards, meetings }, actor, { board, note }) =>
+      (await meetings.notes.remove(actor, board, note)) ?? meetingFor(boards, meetings, board),
   ),
   action(
     {
@@ -144,10 +144,10 @@ export const meetingActions = [
       path: '/boards/:board/private-notes/reveal',
     },
     { board },
-    ({ boards, meetings }, actor, { board }) => {
-      const round = meetings.notes.idOf(actor, board)
+    async ({ boards, meetings }, actor, { board }) => {
+      const round = await meetings.notes.idOf(actor, board)
       if (isRefusal(round)) return round
-      return meetings.notes.reveal(actor, board, round) ?? { revision: boards.read(board).revision }
+      return (await meetings.notes.reveal(actor, board, round)) ?? { revision: (await boards.read(board)).revision }
     },
   ),
 ] as const

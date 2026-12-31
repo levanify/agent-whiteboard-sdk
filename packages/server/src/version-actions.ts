@@ -15,9 +15,11 @@ export const versionActions = [
       path: '/boards/:board/versions',
     },
     { board },
-    ({ boards, versions }, actor, { board }) => {
-      const role = boards.access(actor, board)
-      return isRefusal(role) ? role : { revision: boards.read(board).revision, versions: versions.list(board) }
+    async ({ boards, versions }, actor, { board }) => {
+      const role = await boards.access(actor, board)
+      return isRefusal(role)
+        ? role
+        : { revision: (await boards.read(board)).revision, versions: await versions.list(board) }
     },
   ),
   action(
@@ -33,11 +35,11 @@ export const versionActions = [
       name: z.string().trim().max(120),
       version: revision.optional().describe('The revision to name. Leave it out for the board as it is'),
     },
-    ({ boards, versions }, actor, { board, name, version }) => {
-      const may = boards.access(actor, board, 'editor')
+    async ({ boards, versions }, actor, { board, name, version }) => {
+      const may = await boards.access(actor, board, 'editor')
       if (isRefusal(may)) return may
-      const at = version ?? boards.read(board).revision
-      return versions.name(actor, board, at, name) ?? { version: at, name }
+      const at = version ?? (await boards.read(board)).revision
+      return (await versions.name(actor, board, at, name)) ?? { version: at, name }
     },
   ),
   action(
@@ -50,11 +52,11 @@ export const versionActions = [
       path: '/boards/:board/differences',
     },
     { board, from: revision, to: revision.optional().describe('Leave it out to compare with the board as it is') },
-    ({ boards, versions }, actor, { board, from, to }) => {
-      const role = boards.access(actor, board)
+    async ({ boards, versions }, actor, { board, from, to }) => {
+      const role = await boards.access(actor, board)
       if (isRefusal(role)) return role
-      const until = to ?? boards.read(board).revision,
-        found = versions.differences(board, from, until)
+      const until = to ?? (await boards.read(board)).revision,
+        found = await versions.differences(board, from, until)
       if (isRefusal(found)) return found
       const shown = found.slice(0, framesAtOnce)
       return {
@@ -79,8 +81,8 @@ export const versionActions = [
       revision: revision.describe('The newest revision you have seen. The restore is refused if there is a newer one'),
       changeId,
     },
-    ({ boards }, actor, { board, version, revision, changeId }) => {
-      const change = boards.restore(actor, board, {
+    async ({ boards }, actor, { board, version, revision, changeId }) => {
+      const change = await boards.restore(actor, board, {
         revision: version,
         latest: revision,
         changeId: changeId ?? newId(''),

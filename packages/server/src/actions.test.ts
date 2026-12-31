@@ -1,17 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join as inFolder } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { afterAll, expect, test, vi } from 'vitest'
 import { type ActionName, actions } from './actions.ts'
+import { Boards } from './boards.ts'
 import { crew, mcp } from './crew.ts'
 import { add, any, type Call, containing, type Example, examples, photo } from './examples.testing.ts'
-import { createWhiteboard } from './index.ts'
+import { opened } from './opened.testing.ts'
 
 const origin = 'http://localhost:4400',
   { people, join } = crew(origin),
-  { app, close } = createWhiteboard({ database: ':memory:', origin, people })
+  { app, close } = await opened({ origin, people })
 afterAll(close)
 const trace = randomUUID(),
   headers = { 'X-Kit-Trace': trace }
@@ -130,27 +127,29 @@ test.each([
     expect(JSON.stringify(heard)).not.toMatch(/secret.words/)
   }
 })
-test('Agent Access hears of an action that broke', async () => {
-  const folder = mkdtempSync(inFolder(tmpdir(), 'whiteboard-')),
-    database = inFolder(folder, 'boards.db'),
-    broken = createWhiteboard({ database, origin, people }),
-    file = new DatabaseSync(database)
-  file.exec("CREATE TRIGGER no BEFORE INSERT ON boards BEGIN SELECT RAISE(ABORT, 'disk full'); END")
-  file.close()
-  vi.spyOn(console, 'error').mockImplementationOnce(() => undefined)
+test('Agent Access hears of an action that broke, and the agent does not hear what is behind it', async () => {
+  const broken = vi.spyOn(Boards.prototype, 'create').mockRejectedValue(new Error('No answer from 10.0.0.7')),
+    logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const key = people.allow(join('eve').id),
-    asked = { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: '{"title":"New"}' }
-  const heard = await told(async () => expect((await broken.app.request('/v1/boards', asked)).status).toBe(500))
-  expect(heard).toEqual([containing({ action: 'create_board', outcome: 'failed', item: null })])
-  await broken.close()
-  rmSync(folder, { recursive: true })
+    asked = { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: '{"title":"New"}' },
+    failed = containing({ action: 'create_board', outcome: 'failed', item: null })
+  const heard = await told(async () => {
+    const reply = await app.request('/v1/boards', asked)
+    expect([reply.status, await reply.text()]).toEqual([500, expect.stringContaining('Something went wrong')])
+    const { isError, content } = await mcp(app, key).call('create_board', { title: 'New' })
+    expect([isError, content]).toEqual([true, [{ type: 'text', text: 'Something went wrong here. Try again' }]])
+  })
+  expect(heard).toEqual([failed, failed])
+  expect(JSON.stringify(logged.mock.calls.map(String))).toContain('10.0.0.7')
+  broken.mockRestore()
+  logged.mockRestore()
 })
 test('the server waits until Agent Access knows what agents did, and then has stopped', async () => {
   let hears = (): void => undefined
   const slow = new Promise<void>((resolve) => {
     hears = resolve
   })
-  const server = createWhiteboard({ database: ':memory:', origin, people: { ...people, recorded: () => slow } })
+  const server = await opened({ origin, people: { ...people, recorded: () => slow } })
   let hasStopped = false
   const stopping = server.close().then(() => {
     hasStopped = true

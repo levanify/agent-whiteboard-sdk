@@ -1,3 +1,4 @@
+import { AccessError } from '@agent-access/client'
 import { isRefusal } from '@agent-whiteboard/engine'
 import {
   createMcpHandler,
@@ -47,7 +48,12 @@ function serverFor(parts: Parts, agent: Agent): McpServer {
         ...kitTool(action),
       },
       async (given: unknown) => {
-        const result = await run(parts, agent, given)
+        const result = await run(parts, agent, given).catch((error: unknown) => {
+          if (error instanceof AccessError) throw error
+          // It can name the database or where it is.
+          console.error(`${name} failed:`, error)
+          throw new Error('Something went wrong here. Try again')
+        })
         if (result instanceof Drawn)
           return {
             structuredContent: { ...result.about },

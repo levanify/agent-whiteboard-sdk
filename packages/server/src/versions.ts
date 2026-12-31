@@ -1,64 +1,50 @@
+import type { Sql } from '@agent-kit/database'
 import { type Difference, differences, isRefusal, type Refusal, refuse } from '@agent-whiteboard/engine'
 import type { Boards } from './boards.ts'
 import type { Actor } from './people.ts'
-import type { Store } from './store.ts'
 
 /** Names that people give to moments of a board, and what changed between two of them. */
 export class Versions {
-  readonly #store: Store
+  readonly #db: Sql
   readonly #boards: Boards
-  constructor(store: Store, boards: Boards) {
-    this.#store = store
+  constructor(db: Sql, boards: Boards) {
+    this.#db = db
     this.#boards = boards
   }
   /** Callers have checked access. */
   list(board: string) {
-    return this.#store
-      .all('SELECT revision, name, by_name, at FROM versions WHERE board = ? ORDER BY revision DESC', board)
-      .map((row) => ({
-        revision: Number(row['revision']),
-        name: String(row['name']),
-        byName: String(row['by_name']),
-        at: String(row['at']),
-      }))
+    return this.#db.all<{ revision: number; name: string; byName: string; at: string }>(
+      'SELECT revision, name, by_name AS "byName", at FROM versions WHERE board = $1 ORDER BY revision DESC',
+      [board],
+    )
   }
   /** Everybody who has changed the board. An agent counts apart from its person. */
   authors(board: string) {
-    return this.#store
-      .all(
-        `SELECT by, content ->> '$.byName' AS byName, content ->> '$.via' AS via, COUNT(*) AS changes
-         FROM changes WHERE board = ? GROUP BY 1, 2, 3 ORDER BY changes DESC`,
-        board,
-      )
-      .map((row) => ({
-        by: String(row['by']),
-        byName: String(row['byName']),
-        isAgent: row['via'] === 'agent',
-        changes: Number(row['changes']),
-      }))
+    return this.#db.all<{ by: string; byName: string; isAgent: boolean; changes: number }>(
+      `SELECT by, by_name AS "byName", via = 'agent' AS "isAgent", count(*) AS changes
+       FROM changes WHERE board = $1 GROUP BY by, by_name, via ORDER BY changes DESC, by, by_name, via`,
+      [board],
+    )
   }
   /** A new name replaces the one before. Without a name the version is an ordinary moment again. */
-  name(actor: Actor, board: string, revision: number, name: string): Refusal | undefined {
-    const may = this.#boards.access(actor, board, 'editor')
-    if (isRefusal(may)) return may
-    if (revision > this.#boards.read(board).revision) return refuse('deleted', 'This board has no such version')
-    if (name === '') this.#store.run('DELETE FROM versions WHERE board = ? AND revision = ?', board, revision)
-    else
-      this.#store.run(
-        'INSERT OR REPLACE INTO versions (board, revision, name, by_name, at) VALUES (?, ?, ?, ?, ?)',
-        board,
-        revision,
-        name,
-        actor.shownAs,
-        new Date().toISOString(),
-      )
-    return undefined
+  name(actor: Actor, board: string, revision: number, name: string): Promise<Refusal | undefined> {
+    return this.#boards.alone(actor, board, 'editor', async ({ sql, about }) => {
+      if (revision > about.revision) return refuse('deleted', 'This board has no such version')
+      if (name === '') await sql.run('DELETE FROM versions WHERE board = $1 AND revision = $2', [board, revision])
+      else
+        await sql.run(
+          `INSERT INTO versions (board, revision, name, by_name, at) VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (board, revision) DO UPDATE SET name = excluded.name, by_name = excluded.by_name, at = excluded.at`,
+          [board, revision, name, actor.shownAs, new Date().toISOString()],
+        )
+      return undefined
+    })
   }
   /** Callers have checked access. */
-  differences(board: string, from: number, to: number): readonly Difference[] | Refusal {
-    const before = this.#boards.at(board, from),
-      after = this.#boards.at(board, to)
+  async differences(board: string, from: number, to: number): Promise<readonly Difference[] | Refusal> {
+    const before = await this.#boards.at(board, from)
     if (isRefusal(before)) return before
+    const after = await this.#boards.at(board, to)
     return isRefusal(after) ? after : differences(before.reader, after.reader)
   }
 }

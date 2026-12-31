@@ -4,6 +4,7 @@ import * as react from '@agent-whiteboard/react'
 import * as server from '@agent-whiteboard/server'
 import { expect, test } from 'vitest'
 import { crew, mcp } from '../../packages/server/src/crew.ts'
+import { opened } from '../../packages/server/src/opened.testing.ts'
 
 const read = async (path: string) =>
   JSON.parse(await readFile(new URL(`../../${path}`, import.meta.url), 'utf8')) as Record<string, object>
@@ -17,7 +18,7 @@ const functionsOf = (name: string, all: object) =>
 
 test('catalogue.json lists all that others can use, and nothing else', async () => {
   const { people, join } = crew(origin),
-    { app, close } = server.createWhiteboard({ database: ':memory:', origin, people }),
+    { app, close } = await opened({ origin, people }),
     agent = mcp(app, people.allow(join('ann').id))
   const { tools } = (await agent.ask('tools/list')) as {
     tools: { name: string; _meta?: { ui?: { resourceUri?: string } } }[]

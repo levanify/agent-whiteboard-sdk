@@ -9,7 +9,7 @@ import {
   routes,
   scene,
 } from '@agent-whiteboard/engine'
-import { Clock, Effect, Schema } from 'effect'
+import { DateTime, Effect, Schema } from 'effect'
 import { orRefuse } from '../data/refusals.ts'
 import { madeBy } from '../rules/made.ts'
 import { Boards } from '../services/boards.ts'
@@ -67,7 +67,7 @@ export const templateActions = [
         newId = yield* NewId
       yield* boards.access(actor, board, 'editor')
       const known = ready.find(({ id }) => id === template),
-        today = new Date(yield* Clock.currentTimeMillis)
+        today = DateTime.toDateUtc(yield* DateTime.now)
       const content =
         known === undefined ? yield* (yield* SavedTemplates).content(actor, template) : known.content(mondayOf(today))
       const group = yield* orRefuse(freshIds(content, () => newId('')))

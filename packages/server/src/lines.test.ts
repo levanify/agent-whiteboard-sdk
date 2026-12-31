@@ -67,9 +67,9 @@ test('a line on which nothing happens says every 20 seconds that it is there', a
       for (let read = await reader?.read(); read?.done === false; read = await reader?.read())
         heard.push({ at: now, said: text.decode(read.value) })
     })()
-    // A second at a time. What is not a timer, as the database, has its time in between.
+    // A second at a time. What is not a timer, as the database, has its time in between, and can need many seconds.
     const beats = () => heard.filter(({ said }) => said === ': still here\n\n').length
-    for (; beats() < 3 && now < 200; now++) {
+    for (; beats() < 3; now++) {
       await vi.advanceTimersByTimeAsync(1_000)
       await new Promise((resolve) => setImmediate(resolve))
     }

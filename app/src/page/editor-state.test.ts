@@ -98,6 +98,32 @@ test('what was just added is chosen, shown in the panel and written on', async (
   expect([frames(editor), count(editor, '.ao-board-writing')]).toEqual([5, 0])
   editor.close()
 })
+test('with a finger the board comes near enough to read what is written, also from far away', async () => {
+  const { matchMedia } = globalThis
+  Object.assign(globalThis, {
+    matchMedia: (asked: string) => ({ ...matchMedia(asked), matches: asked === '(pointer: coarse)' }),
+  })
+  try {
+    const editor = await shownEditor(),
+      percent = () =>
+        editor.under
+          .all('button')
+          .map(textOf)
+          .find((text) => /^\d+%$/.test(text))
+    for (const tool of ['t', 'r']) {
+      editor.flush(() => editor.handle().zoom(0.2))
+      expect(percent()).toBe('20%')
+      editor.press(tool)
+      editor.press('Enter')
+      // The letters are 16 pixels large, and the board comes no nearer than that.
+      expect([tool, percent()]).toEqual([tool, tool === 't' ? '89%' : '114%'])
+      editor.press('Escape', {}, editor.one('.ao-board-writing'))
+    }
+    editor.close()
+  } finally {
+    Object.assign(globalThis, { matchMedia })
+  }
+})
 test('a new text is on the board only once it has words', async () => {
   const editor = await shownEditor()
   editor.press('t')

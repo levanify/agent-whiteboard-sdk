@@ -95,8 +95,8 @@ export function useActing(ground: Ground) {
         hidden = together?.view().meeting.round?.notes ?? [],
         taken = [...frames, ...hidden.map(({ x, y }) => ({ x, y, width: side, height: side }))]
       const box = roomFor(kind, center, taken)
-      // Writing looks for its own place on a phone, and has to come last.
-      dispatch({ _tag: 'ShownWhole', box })
+      // With a finger, writing looks for its own place from where the board is now.
+      if (!touches || alone.has(kind)) dispatch({ _tag: 'ShownWhole', box })
       placeWithTool(kind, box)
     },
     startCrop: (id: string) => {

@@ -74,9 +74,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       '@babel/core':
         specifier: 8.1.8
@@ -111,9 +108,6 @@ importers:
       mathjax-full:
         specifier: 3.2.2
         version: 3.2.2
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       fast-check:
         specifier: ^5.0.1
@@ -133,9 +127,6 @@ importers:
       react:
         specifier: 19.3.1
         version: 19.3.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
   packages/server:
     dependencies:

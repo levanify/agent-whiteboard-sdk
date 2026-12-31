@@ -19,14 +19,16 @@ export const byDefault = <S extends Schema.Top>(schema: S, value: S['Encoded']) 
 
 /** The value that stands for everything that cannot be read. */
 export const orElse = <S extends Schema.ConstraintDecoder<unknown>>(schema: S, value: S['Type']) =>
-  Schema.optional(Schema.Unknown).pipe(
-    Schema.decodeTo(whatever<S['Type']>(), {
-      decode: SchemaGetter.transformOptional((given: Option.Option<unknown>) =>
-        Option.some(Result.getOrElse(readAs(schema, Option.getOrUndefined(given)), () => value)),
-      ),
-      encode: oneWay(),
-    }),
-  )
+  Schema.optional(Schema.Unknown)
+    .pipe(
+      Schema.decodeTo(whatever<S['Type']>(), {
+        decode: SchemaGetter.transformOptional((given: Option.Option<unknown>) =>
+          Option.some(Result.getOrElse(readAs(schema, Option.getOrUndefined(given)), () => value)),
+        ),
+        encode: oneWay(),
+      }),
+    )
+    .annotate({ default: value })
 
 export const turnedInto = <S extends Schema.Top, T>(from: S, make: (value: S['Type']) => T) =>
   from.pipe(Schema.decodeTo(whatever<T>(), { decode: SchemaGetter.transform(make), encode: oneWay() }))

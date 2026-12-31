@@ -1,0 +1,229 @@
+/api/boards/BOARD/versions/
+  200 application/json
+    0 · 0x0 · %200
+  404 {"refused":"deleted","message":"This board has no such version"}
+    1 · 1e0
+  400 {"refused":"invalid","message":"Too small: expected number to be >=0"}
+    -1
+  400 {"refused":"invalid","message":"Invalid input: expected int, received number"}
+    1.5
+  400 {"refused":"invalid","message":"Invalid input: expected number, received NaN"}
+    x · null · true
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    nothing
+
+/api/boards/BOARD/history?before=
+  200 application/json
+    0 · 1 · 1e0 · 0x0 · %200 · nothing
+  400 {"refused":"invalid","message":"Too small: expected number to be >=0"}
+    -1
+  400 {"refused":"invalid","message":"Invalid input: expected int, received number"}
+    1.5
+  400 {"refused":"invalid","message":"Invalid input: expected number, received NaN"}
+    x · null · true
+
+Requests
+  404 {"refused":"not_there","message":"There is no such board, or you have no access to it"}
+    /api/boards/%E0%A4%A · /api/boards/%2F · /api/boards/a%20b
+  404 {"refused":"not_there","message":"There is nothing at this address"}
+    /api//boards
+  404 404 Not Found
+    /API/boards
+  200 application/json
+    GET /v1/boards/BOARD?ids=["b_1"] · GET /v1/boards/BOARD?text=5 · GET /v1/boards/BOARD?version=0 · GET /v1/boards/BOARD?ids=["b_1"]&ids=["b_2"] · POST /v1/boards as text
+  400 {"refused":"invalid","message":"✖ Invalid input: expected array, received string\n → at ids"}
+    GET /v1/boards/BOARD?ids=b_1 · GET /v1/boards/BOARD?ids=[
+  400 {"refused":"invalid","message":"✖ Too small: expected string to have >=1 characters\n → at text"}
+    GET /v1/boards/BOARD?text=
+  400 {"refused":"invalid","message":"✖ Invalid input: expected number, received string\n → at version"}
+    GET /v1/boards/BOARD?version=x
+  400 {"refused":"invalid","message":"✖ Unrecognized key: \"more\""}
+    GET /v1/boards/BOARD?more=1
+  400 {"refused":"invalid","message":"✖ Invalid input: expected string, received undefined\n → at title"}
+    POST /v1/boards with nothing · POST /v1/boards with  
+  400 {"refused":"invalid","message":"Send JSON"}
+    POST /v1/boards with {
+  400 {"refused":"invalid","message":"Invalid input: expected record, received array"}
+    POST /v1/boards with []
+  400 {"refused":"invalid","message":"Invalid input: expected record, received null"}
+    POST /v1/boards with null
+  400 {"refused":"invalid","message":"Invalid input: expected record, received number"}
+    POST /v1/boards with 5
+  413 {"refused":"too_large","message":"Send less at a time"}
+    a large body of a page · a large body of an agent
+  401 {"refused":"signed_out","message":"Sign in first"}
+    a large body of nobody · for somebody else
+  403 {"refused":"not_allowed","message":"Open the whiteboard at http://localhost:4400"}
+    from another site
+
+MCP, no JSON
+  400 {"jsonrpc":"2.0","error":{"code":-32700,"message":"Parse error: Invalid JSON"},"id":null}
+MCP, no message
+  400 {"jsonrpc":"2.0","error":{"code":-32600,"message":"Bad Request: the request body is not a valid JSON-RPC message"},"id":null}
+MCP, an empty list
+  400 {"jsonrpc":"2.0","error":{"code":-32600,"message":"Bad Request: empty JSON-RPC batch"},"id":null}
+MCP, a list of messages
+  200 {"result":{},"jsonrpc":"2.0","id":1}
+MCP, ping
+  200 {"result":{},"jsonrpc":"2.0","id":1}
+MCP, a notification
+  202 
+MCP, an unknown method
+  200 {"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found"}}
+MCP, an unknown tool
+  200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Tool none not found"}}
+MCP, no tool
+  200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid tools/call request: [\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"params\",\n      \"name\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"}}
+MCP, a tool without input
+  200 {"result":{"content":[{"type":"text","text":"{\"boards\":[],\"count\":0}"}],"structuredContent":{"boards":[],"count":0}},"jsonrpc":"2.0","id":1}
+MCP, a wrong input
+  200 {"result":{"_meta":{"kit":{"refused":"request"}},"content":[{"type":"text","text":"Refused (invalid): ✖ Unrecognized key: \"more\"\n✖ Invalid input: expected string, received number\n  → at board"}],"structuredContent":{"refused":"invalid","message":"✖ Unrecognized key: \"more\"\n✖ Invalid input: expected string, received number\n  → at board","old":[]},"isError":true},"jsonrpc":"2.0","id":1}
+MCP, no such board
+  200 {"result":{"content":[{"type":"text","text":"Refused (not_there): There is no such board, or you have no access to it"}],"structuredContent":{"refused":"not_there","message":"There is no such board, or you have no access to it","old":[]},"isError":true},"jsonrpc":"2.0","id":1}
+MCP, an unknown resource
+  200 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Resource not found: ui://none","data":{"uri":"ui://none"}}}
+MCP, an old protocol
+  200 {"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{"listChanged":true},"resources":{"listChanged":true}},"serverInfo":{"name":"agent-whiteboard","title":"Agent Whiteboard","version":"VERSION"},"instructions":"Boards are infinite canvases that people and agents work on together.\n\nEverything on a board is a frame: a box with a label at x, y with a width and height, in board units with y pointing down. A frame can also be a sticky note, a table, a chart, a schedule, a card, a kanban, a mind map, a picture or a pen stroke. A frame with a parent moves with it and is clipped by it. Connectors are arrows and lines between two frames. An end can also be a point on the board, so tha
+MCP, an unknown protocol
+  200 {"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":true},"resources":{"listChanged":true}},"serverInfo":{"name":"agent-whiteboard","title":"Agent Whiteboard","version":"VERSION"},"instructions":"Boards are infinite canvases that people and agents work on together.\n\nEverything on a board is a frame: a box with a label at x, y with a width and height, in board units with y pointing down. A frame can also be a sticky note, a table, a chart, a schedule, a card, a kanban, a mind map, a picture or a pen stroke. A frame with a parent moves with it and is clipped by it. Connectors are arrows and lines between two frames. An end can also be a point on the board, so tha
+MCP, an unknown protocol in a header
+  400 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Bad Request: Unsupported protocol version: 1999-01-01 (supported versions: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05, 2024-10-07)"},"id":null}
+MCP, accepts only JSON
+  406 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Not Acceptable: Client must accept both application/json and text/event-stream"},"id":null}
+MCP, accepts anything
+  406 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Not Acceptable: Client must accept both application/json and text/event-stream"},"id":null}
+MCP, sent as text
+  415 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Unsupported Media Type: Content-Type must be application/json"},"id":null}
+MCP, a wrong key
+  401 {"error":"invalid_token"}
+MCP, another site
+  403 {"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Origin not allowed"}}
+
+Headers of GET /healthz
+  content-type: text/plain;charset=UTF-8
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of GET /api/me
+  cache-control: no-store
+  content-type: application/json
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of GET /api/boards
+  cache-control: no-store
+  content-type: application/json
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of GET /v1/boards
+  cache-control: no-store
+  content-type: application/json
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  www-authenticate: Bearer
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of GET /v1/boards with a key
+  cache-control: no-store
+  content-type: application/json
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of POST /mcp
+  content-type: application/json
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  www-authenticate: Bearer
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of POST /mcp with a key
+  content-type: application/json
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of GET preview.svg
+  cache-control: no-store
+  content-security-policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'
+  content-type: image/svg+xml
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0
+
+Headers of POST file
+  cache-control: no-store
+  content-disposition: attachment; filename*=UTF-8''xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.whiteboard
+  content-security-policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'
+  content-type: application/json
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: same-origin
+  origin-agent-cluster: ?1
+  referrer-policy: same-origin
+  x-content-type-options: nosniff
+  x-dns-prefetch-control: off
+  x-download-options: noopen
+  x-frame-options: DENY
+  x-left-out: %5B%22Comments%2C%20reactions%20and%20the%20history%20of%20the%20board%22%5D
+  x-permitted-cross-domain-policies: none
+  x-xss-protection: 0

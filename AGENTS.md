@@ -42,6 +42,7 @@ one, as CI does each night.
 | --- | --- |
 | The same edit gives the same board everywhere, also after another one, and undo brings all of it back | `packages/engine/src/pairs` |
 | What every edit and action takes, refuses and saves stays as it is, and so do the words | `packages/server/src/schemas.test.ts` |
+| Every tool, address and answer to a wrong request stays as it is | `packages/server/src/surface.test.ts` |
 | What an edit does stays as it is | the snapshot of `every-effect.test.ts` |
 | The engine knows no page and no server, and the editor no server | `noRestrictedImports` and `noNodejsModules` in `biome.json` |
 | Everything on offer is in `catalogue.json` | `app/src/catalogue.test.ts` |

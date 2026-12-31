@@ -25,7 +25,7 @@ const mark = (text: string, length: number): string =>
   createHash('sha256').update(text).digest('base64url').slice(0, length)
 
 /** The order of fields counts, because boards are saved in it. The order of what is said about a field does not. */
-function inOrder(value: unknown, isFields = false): unknown {
+export function inOrder(value: unknown, isFields = false): unknown {
   if (Array.isArray(value)) return value.map((one) => inOrder(one))
   if (!isObject(value)) return value
   const parts = Object.entries(value).map(([name, one]) => [name, inOrder(one, name === 'properties')] as const)

@@ -73,7 +73,7 @@ test('each table is written by one file', () => {
 })
 
 /** A database out there has run these. Add the digest of a new step when it is released, and never change one. */
-const released: readonly string[] = [],
+const released: readonly string[] = ['f2112f219e592127'],
   releasedForSqlite = ['a0f862fc700b19b5', '793900c356885504', '3d255f3db0378f8c', '5d87139bbc968912']
 test('a step that was released never changes', () => {
   const digest = (step: string) => createHash('sha256').update(step).digest('hex').slice(0, 16)

@@ -1,6 +1,6 @@
 import type { Context } from '../../kernel/define/edit.ts'
 import { PersonId, UserText } from '../../kernel/define/ids.ts'
-import { mustBe } from '../../kernel/define/read-as.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import type { Mentions } from '../model/margin.ts'
 
 interface Named {

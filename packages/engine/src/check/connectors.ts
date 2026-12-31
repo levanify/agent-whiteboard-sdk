@@ -1,5 +1,5 @@
 import type { FontBook } from '../drawing/fonts/font-book.ts'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { isRefusal } from '../kernel/define/refusal.ts'
 import { mixed } from '../layout/auto-layout.ts'
 import { connectorWays } from '../layout/connector-ways.ts'

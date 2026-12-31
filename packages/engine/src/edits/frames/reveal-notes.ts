@@ -1,5 +1,5 @@
 import type { StoredEdit } from '../../kernel/changes/change.ts'
-import { mustBe } from '../../kernel/define/read-as.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { graphChange } from '../../model/flow.ts'
 import type { Theme } from '../../model/theme.ts'
 import { restoreFlow } from '../undo/restore-flow.ts'

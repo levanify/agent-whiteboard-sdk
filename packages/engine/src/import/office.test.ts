@@ -20,7 +20,7 @@ import { fromBase64 } from '../xml/base64.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 import { box, packed, paragraph, presentation, wordDocument, words, workbook, xy } from './office/made-files.ts'
 import { Zip } from './office/unzip.ts'
-import { readOffice as readOfficeUntil } from './office.ts'
+import { readOfficeBy } from './office.ts'
 
 let fonts: FontBook
 beforeAll(async () => {
@@ -391,7 +391,7 @@ test('reading stops after 15 seconds, wherever it is, and says so', async () => 
   const file = await presentation([{ shapes: box(2, 'A', 0, 0, 90, 60) }, { shapes: box(2, 'B', 0, 0, 90, 60) }])
   const readFor = async (seconds: number, looks: number) => {
     let count = 0
-    return readOfficeUntil(
+    return readOfficeBy(
       file,
       {},
       { fonts, next, picture: async (picture) => picture, now: () => (++count > looks ? seconds * 1_000 : 0) },

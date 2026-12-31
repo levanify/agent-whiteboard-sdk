@@ -5,18 +5,23 @@ import { Zip } from './import/office/unzip.ts'
 import {
   boards,
   contentMarks,
+  dayAt,
   groupOf,
   groupPicture,
   isRefusal,
   loadFonts,
   officeContents,
   pdf,
+  pdfOn,
   pptx,
+  pptxOn,
   type Refusal,
   readOffice,
+  readOfficeBy,
   scene,
   sheetsOf,
   vector,
+  vectorOn,
 } from './index.ts'
 import { there } from './there.testing.ts'
 import { textOfBytes } from './xml/encoding.ts'
@@ -31,7 +36,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('a calendar marks the day it is where this runs, on the screen, in a picture and on a slide', async () => {
+async function plan() {
   let id = 0
   const fonts = await fontsHere(),
     context = () => ({
@@ -49,13 +54,20 @@ test('a calendar marks the day it is where this runs, on the screen, in a pictur
   )
   const state = there(session.reader),
     { sheets } = value(await sheetsOf(state, {}, 'one'))
+  return { state, sheets, fonts }
+}
+const area = { x: 0, y: 0, width: 480, height: 200 }
+const slide = async (file: { readonly bytes: Uint8Array }) =>
+  textOfBytes(there(await new Zip(file.bytes).read('ppt/slides/slide1.xml')))
+
+test('a calendar marks the day it is where this runs, on the screen, in a picture and on a slide', async () => {
+  const { state, sheets, fonts } = await plan()
   const marked = async () => {
-    const slides = new Zip(value(await pptx(sheets, 'Plan', fonts)).bytes)
     return [
       JSON.stringify(contentMarks(there(scene(state)[0]))),
-      textOfBytes(value(vector(state, { x: 0, y: 0, width: 480, height: 200 }, fonts)).bytes),
+      textOfBytes(value(vector(state, area, fonts)).bytes),
       textOfBytes(value(groupPicture(there(groupOf(state, ['b_p'])), fonts)).bytes),
-      textOfBytes(there(await slides.read('ppt/slides/slide1.xml'))),
+      await slide(value(await pptx(sheets, 'Plan', fonts))),
     ].map((text) => text.includes('Today'))
   }
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 2, 23, 59) })
@@ -65,6 +77,32 @@ test('a calendar marks the day it is where this runs, on the screen, in a pictur
   vi.setSystemTime(new Date(2026, 6, 4, 0, 1))
   expect(await marked()).toEqual([false, false, false, false])
   expect((await page()).length).toBeLessThan(before.length)
+})
+
+test('a server gives the day and the clock itself, and this computer is not asked', async () => {
+  const { state, sheets, fonts } = await plan(),
+    clock = vi.spyOn(Date, 'now').mockImplementation(() => {
+      throw new Error('Asked this computer')
+    })
+  const drawn = (today: string) => textOfBytes(value(vectorOn(state, area, fonts, today)).bytes)
+  expect(drawn('2026-07-02')).toContain('Today')
+  expect(drawn('2026-07-04')).not.toContain('Today')
+  const slides = async (today: string) => slide(value(await pptxOn(sheets, 'Plan', { fonts, today })))
+  expect(await slides('2026-07-02')).toContain('Today')
+  expect(await slides('2026-07-04')).not.toContain('Today')
+  const pages = async (today: string) => value(await pdfOn(sheets, 'Plan', { fonts, today })).bytes.length
+  expect(await pages('2026-07-02')).toBeGreaterThan(await pages('2026-07-04'))
+  const file = await presentation([{ shapes: box(2, 'A', 0, 0, 90, 60) }]),
+    help = { fonts, next: () => 'n1', picture: async (picture: Uint8Array) => picture }
+  let time = 0
+  const slow = () => (time += 15_001)
+  expect(await readOfficeBy(file, {}, { ...help, now: slow })).toMatchObject({ refused: 'too_large' })
+  expect(clock).not.toHaveBeenCalled()
+})
+
+test('a day begins at midnight where this runs', () => {
+  expect(dayAt(new Date(2026, 6, 2, 23, 59).getTime())).toBe('2026-07-02')
+  expect(dayAt(new Date(2026, 6, 3).getTime())).toBe('2026-07-03')
 })
 
 test('an Office file is read for 15 seconds at most, by the clock of this computer', async () => {

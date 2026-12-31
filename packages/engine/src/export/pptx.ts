@@ -79,7 +79,7 @@ const ink = '#192738',
 const pathNames = { M: 'a:moveTo', L: 'a:lnTo', C: 'a:cubicBezTo', Q: 'a:quadBezTo', Z: 'a:close' } as const
 
 /** Slides with shapes, text, tables, pictures and connectors that people can go on editing in PowerPoint. */
-export async function pptx(slides: readonly Sheet[], title: string, pen: Pen): Promise<Exported | Refusal> {
+export async function pptxOn(slides: readonly Sheet[], title: string, pen: Pen): Promise<Exported | Refusal> {
   if (slides.length === 0) return refuse('invalid', 'Choose something to export')
   const media = new Map<string, string>(),
     leftOut = new Set<string>(),

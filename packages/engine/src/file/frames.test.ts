@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { board, boards, scene } from '../index.ts'
 import { OpenArtifact } from '../kernel/changes/open-artifact.ts'
 import type { Context } from '../kernel/define/edit.ts'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { isRefusal, type Refusal } from '../kernel/define/refusal.ts'
 import { bytesOfText, textOfBytes } from '../xml/encoding.ts'
 

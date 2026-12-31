@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { mustBe } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { faceBounds, insideFace, paintBounds } from './face.ts'
 import { corners, insidePath, presets, shapeIn } from './shape.ts'
 import { firstStyle, type Style, style } from './style.ts'

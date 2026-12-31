@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { mustBe } from '../../kernel/define/read-as.ts'
+import { mustBe } from '../../kernel/define/must-be.ts'
 import { matrix } from '../../model/matrix.ts'
 import { readXml } from '../../xml/read.ts'
 import { Notes } from '../notes.ts'

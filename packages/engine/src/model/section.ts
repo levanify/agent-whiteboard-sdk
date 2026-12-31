@@ -1,6 +1,7 @@
 import { Result, Schema } from 'effect'
 import { listOf, record } from '../kernel/define/ids.ts'
-import { ifReads, mustBe, readAs } from '../kernel/define/read-as.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
+import { ifReads, readAs } from '../kernel/define/read-as.ts'
 import { type Refusal, refuse } from '../kernel/define/refusal.ts'
 import { branchBox, mapNodes } from '../layout/mind-map.ts'
 import { paintBounds } from './face.ts'

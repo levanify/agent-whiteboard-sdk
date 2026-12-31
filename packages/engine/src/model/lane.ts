@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { type NonEmpty, record } from '../kernel/define/ids.ts'
+import { mustBe } from '../kernel/define/must-be.ts'
 import { placeFrom, type Touch } from '../kernel/define/place.ts'
-import { mustBe } from '../kernel/define/read-as.ts'
 import { isRefusal, refuse } from '../kernel/define/refusal.ts'
 import {
   ancestry,

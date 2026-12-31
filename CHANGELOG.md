@@ -6,6 +6,11 @@
   the meantime". It happened when the change before it was already saved but the answer never reached the browser, and
   you then opened the board once more without a connection. All of it is saved now, also what an open page or version
   0.8.0 still holds in the browser. What somebody else changed in the meantime is refused as before.
+- A setting that is wrong is named when the server starts. An empty `HOST`, `PORT` or `ORIGIN` counts as not set. An empty
+  `HOST` used to open the server to the whole network, and now it is `127.0.0.1`.
+- **Breaking, for those who embed the server:** `app` from `createWhiteboard` has only `fetch` and `request`, and is no
+  longer a Hono app with `use`, `get` and `routes`. If you added pages or routes to it, put your own server in front and
+  give it the rest: `yours.all('*', (c) => app.fetch(c.req.raw))`.
 
 ## 0.8.0
 

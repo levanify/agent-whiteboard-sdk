@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { boardFileLimit, fontFiles, rareFontFiles } from '@agent-whiteboard/engine'
 import { Effect, Schema } from 'effect'
 import { formats, pages } from '../../data/looks.ts'
-import { BoardFiles } from '../../moving.ts'
 import { fontAt } from '../../rules/font-at.ts'
 import type { Actor } from '../../rules/people.ts'
+import { BoardFiles } from '../../services/board-files.ts'
 import { Boards } from '../../services/boards.ts'
 
 /** The most bytes of a board file. */

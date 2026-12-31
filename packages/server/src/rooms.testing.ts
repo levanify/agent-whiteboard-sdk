@@ -4,8 +4,8 @@ import type { LiveEvent } from '@agent-whiteboard/engine'
 import { Context, Effect, Fiber, Layer, ManagedRuntime, Stream } from 'effect'
 import { expect } from 'vitest'
 import { toErrors } from './logs.ts'
-import { oldCore } from './old-core.ts'
 import type { openedBoards } from './opened.testing.ts'
+import { withPromises } from './promised.testing.ts'
 import type { Actor } from './rules/people.ts'
 import { aroundLayer } from './services/around.ts'
 import { coreLayer } from './services/core.ts'
@@ -31,7 +31,7 @@ export async function serverOn(
       ),
     ),
     rooms = Context.get(await runtime.context(), Rooms),
-    { boards, meetings } = await oldCore(runtime)
+    { boards, meetings } = await withPromises(runtime)
   /** One window that takes what it is told as fast as it comes, or waits for `slowly` after each. */
   const windowOf = (
     actor: Actor,

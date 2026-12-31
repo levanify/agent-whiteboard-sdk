@@ -1,7 +1,4 @@
-/**
- * Only while the rest of the server moves, and for tests that speak with promises: the services with the methods that
- * such code knows. A refusal is a value there. Nothing new is written against this.
- */
+/** For tests that speak with promises: the services, with a refusal as a value. */
 import { AccessError, type Principal, type Share } from '@agent-access/client'
 import { AccessRefused, AccessUnreachable, type People } from '@agent-access/client/effect'
 import type { Database } from '@agent-kit/database/effect'
@@ -72,7 +69,7 @@ const checked = (check: (shares: Share[]) => void) => (shares: Share[]) =>
   )
 
 /** All services of a runtime that is built. */
-export async function oldCore(runtime: ManagedRuntime.ManagedRuntime<Core, unknown>) {
+export async function withPromises(runtime: ManagedRuntime.ManagedRuntime<Core, unknown>) {
   const services = await runtime.context(),
     running = new Set<Promise<unknown>>(),
     exitOf = <A, E>(work: Effect.Effect<A, E, Core>) => {
@@ -154,11 +151,4 @@ export async function oldCore(runtime: ManagedRuntime.ManagedRuntime<Core, unkno
     versions: one(Versions),
   }
 }
-type Old = Awaited<ReturnType<typeof oldCore>>
-export type OldBoards = Old['boards']
-export type OldCrowd = Old['crowd']
-export type OldMeetings = Old['meetings']
-export type OldParts = Pick<
-  Old,
-  'boards' | 'crowd' | 'meetings' | 'previews' | 'seenComments' | 'shelf' | 'templates' | 'uploads' | 'versions'
->
+export type PromisedBoards = Awaited<ReturnType<typeof withPromises>>['boards']

@@ -1,8 +1,8 @@
 import { board as boardType, isRefusal, mostPrivateNotes } from '@agent-whiteboard/engine'
 import { afterEach, expect, test } from 'vitest'
 import { agentFor, crew } from './crew.ts'
-import type { OldBoards } from './old-core.ts'
 import { openedBoards } from './opened.testing.ts'
+import type { PromisedBoards } from './promised.testing.ts'
 import { mostFrames } from './services/changes.ts'
 
 const closing: (() => unknown)[] = []
@@ -29,7 +29,7 @@ async function round(mostWeight?: number) {
   const drafts = async () => (await db.all('SELECT 1 FROM drafts')).length
   return { db, boards, meetings, ann, id, name, fill, drafts, heard }
 }
-const framesOn = async (boards: OldBoards, id: string) => (await boards.read(id)).reader.frames.size
+const framesOn = async (boards: PromisedBoards, id: string) => (await boards.read(id)).reader.frames.size
 
 test('as many private notes as a board can have are revealed as one change', async () => {
   const { boards, meetings, ann, id, name, fill, drafts } = await round()

@@ -4,9 +4,9 @@ import { action, type Reply, refusal } from '@agent-kit/product/effect'
 import { exactly, jsonSchema, problemsInFull, readAs } from '@agent-whiteboard/engine'
 import { Cause, Context, Effect, Option, Result, Schema } from 'effect'
 import { type Fails, type Outage, refusals, refused } from '../data/refusals.ts'
-import { Rooms } from '../moving.ts'
 import { type Agent as AgentShape, mayOnlyRead } from '../rules/people.ts'
 import { Crowd } from '../services/crowd.ts'
+import { Rooms } from '../services/rooms.ts'
 
 /** Who calls. Only the doors for agents and programs give one. */
 export class Agent extends Context.Service<Agent, AgentShape>()('whiteboard/Agent') {}

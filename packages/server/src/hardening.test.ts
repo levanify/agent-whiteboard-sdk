@@ -10,7 +10,7 @@ import {
 import { Effect, Exit, Option, type SchemaAST, Scope, Stream } from 'effect'
 import { afterEach, expect, test } from 'vitest'
 import { agentFor, crew, said } from './crew.ts'
-import { Looks } from './looks.ts'
+import { Looks } from './looks.testing.ts'
 import { opened, openedBoards } from './opened.testing.ts'
 import type { Actor } from './rules/people.ts'
 import { signedByAnother } from './rules/signed.ts'

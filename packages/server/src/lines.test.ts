@@ -4,7 +4,7 @@ import { openedBoards } from './opened.testing.ts'
 import { serverOn } from './rooms.testing.ts'
 import type { Actor } from './rules/people.ts'
 import { listenTo } from './stopped.testing.ts'
-import { agentOf, type Browser, batch, box, room, staff } from './windows.testing.ts'
+import { agentOf, type Browser, batch, box, room, roomOn, staff, start } from './windows.testing.ts'
 
 /** What a window hears when its line drops, when it reads slowly, and when another server saves the changes. */
 const inOrder = (count: number, from = 1) => Array.from({ length: count }, (_, at) => from + at)
@@ -54,7 +54,8 @@ test('a line says what it is, how things are now, and which change a browser had
 })
 
 test('a line on which nothing happens says every 20 seconds that it is there', async () => {
-  const { ann, board } = await room()
+  // Each look at who is here says something, so there is none.
+  const { ann, board } = await roomOn(await start(undefined, 3_600_000))
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   try {
     const reader = (await connect(ann, board)).body?.getReader(),
@@ -65,18 +66,19 @@ test('a line on which nothing happens says every 20 seconds that it is there', a
       for (let read = await reader?.read(); read?.done === false; read = await reader?.read())
         heard.push({ at: now, said: text.decode(read.value) })
     })()
-    // A second at a time. What is not a timer, as the database, has its time in between, and can need many seconds.
-    const beats = () => heard.filter(({ said }) => said === ': still here\n\n').length
-    for (; beats() < 3; now++) {
+    const soon = () => new Promise((resolve) => setImmediate(resolve))
+    // The time stands still until the line is let in, however long the database takes.
+    while (!heard.some(({ said }) => said.includes('"kind":"members"'))) await soon()
+    for (; now < 70; now++) {
       await vi.advanceTimersByTimeAsync(1_000)
-      await new Promise((resolve) => setImmediate(resolve))
+      await soon()
     }
-    // That long after whatever was said last, also if that was news.
-    const waits = heard.flatMap(({ at, said }, which) =>
-      said === ': still here\n\n' ? [at - (heard[which - 1]?.at ?? 0)] : [],
-    )
-    expect(waits).toHaveLength(3)
-    for (const wait of waits) expect([19, 20, 21]).toContain(wait)
+    // Who is here is told a moment after that, and each sign comes that long after whatever was said last.
+    const last = heard.findLastIndex(({ said }) => said !== ': still here\n\n'),
+      signs = heard.slice(last + 1).map(({ at }, which) => at - (heard[last + which]?.at ?? 0))
+    expect(heard[last]?.at).toBeLessThan(3)
+    expect(signs).toHaveLength(3)
+    for (const wait of signs) expect([19, 20, 21]).toContain(wait)
     await reader?.cancel()
     await reading
   } finally {

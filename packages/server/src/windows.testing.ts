@@ -19,8 +19,8 @@ afterEach(async () => {
   for (const close of closing.splice(0).reverse()) await close()
 })
 export const staff = crew(origin)
-export async function start(database?: string) {
-  const { app, close } = await opened({ database, origin, people: staff.people, checkEvery: 50 })
+export async function start(database?: string, checkEvery = 50) {
+  const { app, close } = await opened({ database, origin, people: staff.people, checkEvery })
   closing.push(close)
   return app
 }
@@ -103,8 +103,8 @@ export class Browser {
     return line
   }
 }
-export async function room(...roles: readonly Role[]) {
-  const app = await start()
+export const room = async (...roles: readonly Role[]) => roomOn(await start(), roles)
+export async function roomOn(app: App, roles: readonly Role[] = []) {
   const ann = new Browser(app)
   const board: string = (await ann.send('POST', '/api/boards', { title: 'Plan' })).body.id
   const path = `/api/boards/${board}`

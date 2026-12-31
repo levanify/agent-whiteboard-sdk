@@ -9,7 +9,8 @@
 - Fixed: while two servers work on one database, as during an update, a window could miss a change when somebody opened
   the board at that moment.
 - A setting that is wrong is named when the server starts. An empty `HOST`, `PORT`, `ORIGIN` or `DATABASE` counts as not
-  set. An empty `HOST` used to open the server to the whole network, and now it is `127.0.0.1`.
+  set. An empty `HOST` used to open the server to the whole network, and now it is `127.0.0.1`. With an empty `DATABASE`
+  the boards were in the folder in which the server was started. If you had it so, set `DATABASE` to that folder.
 - **Breaking, for those who embed the server:** `app` from `createWhiteboard` has only `fetch` and `request`, and is no
   longer a Hono app with `use`, `get` and `routes`. If you added pages or routes to it, put your own server in front and
   give it the rest: `yours.all('*', (c) => app.fetch(c.req.raw))`.

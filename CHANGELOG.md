@@ -16,9 +16,8 @@ changes for you.
 
 **Known limits**
 
-- `close()` can take ten seconds if a request cannot be stopped, for example because the database or the bucket does not
-  answer. In 0.9.0 it was eight in such a case. `createWhiteboard` has no setting for it, so give your program more than ten
-  seconds before something kills it.
+- `close()` can take ten seconds if a request cannot be stopped. With a bucket that did not answer it took ten, and eight in
+  0.9.0. `createWhiteboard` has no setting for it, so give your program more than ten seconds before something kills it.
 - All the other limits of 0.9.0 are the same.
 
 ## 0.9.0 (1 January 2027)

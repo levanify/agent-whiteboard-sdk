@@ -12,7 +12,7 @@
   "dependencies": {
     "@agent-access/client": "file:../../vendor/agent-access-client-0.5.1.tgz",
     "@agent-kit/database": "file:../../vendor/agent-kit-database-0.2.0.tgz",
-    "@agent-kit/product": "file:../../vendor/agent-kit-product-0.2.0.tgz",
+    "@agent-kit/product": "file:../../vendor/agent-kit-product-0.2.1.tgz",
     "@agent-whiteboard/engine": "workspace:*",
     "@effect/platform-node": "4.2.3",
     "@napi-rs/canvas": "1.2.1",

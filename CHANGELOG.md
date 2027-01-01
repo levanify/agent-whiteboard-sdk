@@ -18,6 +18,8 @@ version with the same database. To go back, start 0.8.0 with the same database.
   seconds if somebody sent half a request or no longer reads. What a database that is stuck has not saved after 16 seconds
   is given up, and the server ends with code 1. Whoever waits for it hears `stopped`, never that it was saved. Give the
   server 20 seconds before you kill it. `compose.yaml` gives it 30.
+- The files of the page are read once, when the server starts. After `pnpm build`, restart a server that is running. One
+  that was started before the first build has no page until then. Version 0.8.0 read them from the disk each time.
 
 **What can break in programs of your own**
 
@@ -30,9 +32,9 @@ version with the same database. To go back, start 0.8.0 with the same database.
   `ZodError`. Lists in a `BoardEdit` are readonly. If your program uses Effect too, take exactly `4.2.3`.
 - An address with a fixed part in codes, such as `/%61pi/boards`, is not found, and one with a broken `%` in place of a
   version gives 404 and no longer 400. IDs in codes work as before.
-- Over MCP, a request that does not accept both JSON and events gives 406, also where it was 400 or 415 because something
-  else was wrong too. Two messages with the same `id` get two answers. Two errors have the same code with shorter words,
-  and a question with an `id` such as 1.5 is refused with the id `null`.
+- Over MCP, JSON that is no message of the protocol, such as an empty list, gives 406 if the request does not accept both
+  JSON and events. It was 400 or 415. Two messages with the same `id` get two answers. Two errors have the same code with
+  shorter words, and a question with an `id` such as 1.5 is refused with the id `null`.
 - Files of the page are always sent whole. A `Range` in a request for one is not heard any more.
 
 **What is better**
@@ -55,9 +57,13 @@ version with the same database. To go back, start 0.8.0 with the same database.
   milliseconds more, and the main script of the page grew from 310 to 332 kB compressed.
 - A program that builds a runtime of its own from `@agent-whiteboard/server/effect` has to close it. Otherwise its timers
   keep the program alive.
+- In a program that serves Whiteboard itself: if a change takes longer than eight seconds after `close()` was called,
+  whoever sent it reads "Try again soon", although it may have been saved. Look at the board before you send it again.
 - As in 0.8.0, one process at a time does the work on a database. A second one beside it can show an older state of a board.
 - Not tested: a bucket of a real S3 service, the text inside exported PDF and PowerPoint files, and a database file of 0.7.
   One of 0.6 was moved in a test.
+- Before you go back to 0.8.0, open the boards once with a connection, so that nothing waits in a browser any more. Nobody
+  has tried whether 0.8.0 reads changes that a browser kept under 0.9.0.
 
 ## 0.8.0
 

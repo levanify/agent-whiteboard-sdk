@@ -65,7 +65,7 @@ one, as CI does each night.
 
 | Stays without Effect | Why |
 | --- | --- |
-| `packages/engine/src/` | its published functions give promises, and it runs in browsers and in a second process |
+| `packages/engine/src/` | its published functions give promises |
 | `packages/server/src/panel.js` | it runs on a page that has no Effect |
 | `packages/engine/src/kernel/define/must-be.ts` | it is the published function that throws, as every caller expects |
 

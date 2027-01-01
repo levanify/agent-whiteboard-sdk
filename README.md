@@ -192,7 +192,7 @@ Before you let others in, read [Running a server](docs/running-a-server.md). In 
 
 ## Status
 
-This is version 0.8 and has not had production use.
+This is version 0.9 and has not had production use.
 
 Not there yet: more than one process for the same boards. Open boards are held in the memory of one.
 

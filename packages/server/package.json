@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/server",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Keeps boards, people and agents in Postgres, and tells everybody about changes.",
   "type": "module",
   "private": true,

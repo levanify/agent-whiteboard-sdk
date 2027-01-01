@@ -1,33 +1,63 @@
 # Changes
 
-## Next
+## 0.9.0 (1 January 2027)
 
-- Fixed: something you changed without a connection could get lost, with the message that you yourself "changed this in
-  the meantime". It happened when the change before it was already saved but the answer never reached the browser, and
-  you then opened the board once more without a connection. All of it is saved now, also what an open page or version
-  0.8.0 still holds in the browser. What somebody else changed in the meantime is refused as before.
-- Fixed: while two servers work on one database, as during an update, a window could miss a change when somebody opened
-  the board at that moment.
-- A setting that is wrong is named when the server starts. An empty `HOST`, `PORT`, `ORIGIN` or `DATABASE` counts as not
-  set. An empty `HOST` used to open the server to the whole network, and now it is `127.0.0.1`. With an empty `DATABASE`
-  the boards were in the folder in which the server was started. If you had it so, set `DATABASE` to that folder.
-- When the server is asked to stop, it answers what it has begun and then ends: at once if nobody waits, and after about
-  five seconds if somebody sent half a request or no longer reads. What a database that is stuck has not saved after 16
-  seconds is given up, and the server ends with code 1. Whoever waits for it hears `stopped`, never that it was saved.
-  Give the server 20 seconds before you kill it.
-- For programs that send something wrong: an address with a broken `%` in place of a version is answered with 404 and no
-  longer with 400. `/mcp` with a query and no JSON `Content-Type` gives 406 and no longer 415. Over MCP, two errors have
-  the same code with shorter words, and a question with an `id` such as 1.5 is refused with the id `null`.
-- It costs more than 0.8.0: a small request takes 1.3 to 2.7 times the processor time, which is a few milliseconds, and
-  the main script of the page grew from 310 to 332 kB compressed.
+Agent Whiteboard is written anew with Effect. The tools, the addresses, the pages and the database are the same.
+
+**To upgrade:** update Agent Access to 0.5.1 first if you have a server of it, because it repairs a security fault. This
+version brings the part of that repair that belongs in a product. Make a backup, as before every upgrade, and start this
+version with the same database. To go back, start 0.8.0 with the same database.
+
+**What can break if you run the server**
+
+- An empty `HOST` used to open the server to the whole network. It counts as not set now, so the server is only on
+  `127.0.0.1`. To open it, set `HOST` to `0.0.0.0`.
+- An empty `DATABASE` counts as not set too. The boards were in the folder in which the server was started. If you had it
+  so, set `DATABASE` to that folder.
+- A stop can take longer. The server answers what it has begun and then ends: at once if nobody waits, and after about five
+  seconds if somebody sent half a request or no longer reads. What a database that is stuck has not saved after 16 seconds
+  is given up, and the server ends with code 1. Whoever waits for it hears `stopped`, never that it was saved. Give the
+  server 20 seconds before you kill it. `compose.yaml` gives it 30.
+
+**What can break in programs of your own**
+
+- `app` from `createWhiteboard` has only `fetch` and `request`, and is no longer a Hono app with `use`, `get` and `routes`.
+  If you added pages or routes to it, put your own server in front and give it the rest:
+  `yours.all('*', (c) => app.fetch(c.req.raw))`.
+- What the engine offers to check data, such as `Change`, `LiveEvent` and `SentChange`, are schemas of Effect and no longer
+  of Zod. In place of `Change.parse(data)` write `mustBe(Change, data)`, and in place of `Change.safeParse(data)` write
+  `ifReads(Change, data)`, which gives nothing for data that does not fit. `mustBe` throws `NotReadable`, and no
+  `ZodError`. Lists in a `BoardEdit` are readonly. If your program uses Effect too, take exactly `4.2.3`.
+- An address with a fixed part in codes, such as `/%61pi/boards`, is not found, and one with a broken `%` in place of a
+  version gives 404 and no longer 400. IDs in codes work as before.
+- Over MCP, a request that does not accept both JSON and events gives 406, also where it was 400 or 415 because something
+  else was wrong too. Two messages with the same `id` get two answers. Two errors have the same code with shorter words,
+  and a question with an `id` such as 1.5 is refused with the id `null`.
 - Files of the page are always sent whole. A `Range` in a request for one is not heard any more.
-- **Breaking, for those who embed the server:** `app` from `createWhiteboard` has only `fetch` and `request`, and is no
-  longer a Hono app with `use`, `get` and `routes`. If you added pages or routes to it, put your own server in front and
-  give it the rest: `yours.all('*', (c) => app.fetch(c.req.raw))`.
-- **Breaking, for those who embed the engine:** what it offers to check data, such as `Change`, `LiveEvent` and
-  `SentChange`, are schemas of Effect now and no longer of Zod. In place of `Change.parse(data)` write
-  `mustBe(Change, data)`, and in place of `Change.safeParse(data)` write `ifReads(Change, data)`, which gives nothing for
-  data that does not fit. `mustBe` throws `NotReadable`. Lists in a `BoardEdit` are readonly.
+
+**What is better**
+
+- **Something you changed without a connection is no longer lost.** It could be, with the message that you yourself
+  "changed this in the meantime". It happened when the change before it was already saved but the answer never reached the
+  browser, and you then opened the board once more without a connection. All of it is saved now, also what an open page or
+  version 0.8.0 still holds in the browser. What somebody else changed in the meantime is refused as before.
+- While two servers work on one database, as during an update, a window no longer misses a change when somebody opens the
+  board at that moment.
+- Somebody who signs out while they are being signed in is out at once. This needs Agent Access 0.5.1.
+- When the database or the bucket cannot be reached, the answer is 503 and no longer 500.
+- A setting that is wrong is named when the server starts.
+- A program that uses `createWhiteboard` and never calls `close` ends by itself once it has nothing left to do.
+- New for programs with Effect: `@agent-whiteboard/server/effect` has the server as services.
+
+**Known limits**
+
+- It costs more than 0.8.0: a small request takes 1.3 to 2.7 times the processor time, at most about three
+  milliseconds more, and the main script of the page grew from 310 to 332 kB compressed.
+- A program that builds a runtime of its own from `@agent-whiteboard/server/effect` has to close it. Otherwise its timers
+  keep the program alive.
+- As in 0.8.0, one process at a time does the work on a database. A second one beside it can show an older state of a board.
+- Not tested: a bucket of a real S3 service, the text inside exported PDF and PowerPoint files, and a database file of 0.7.
+  One of 0.6 was moved in a test.
 
 ## 0.8.0
 

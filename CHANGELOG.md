@@ -18,6 +18,9 @@
 - For programs that send something wrong: an address with a broken `%` in place of a version is answered with 404 and no
   longer with 400. `/mcp` with a query and no JSON `Content-Type` gives 406 and no longer 415. Over MCP, two errors have
   the same code with shorter words, and a question with an `id` such as 1.5 is refused with the id `null`.
+- It costs more than 0.8.0: a small request takes 1.3 to 2.7 times the processor time, which is a few milliseconds, and
+  the main script of the page grew from 310 to 332 kB compressed.
+- Files of the page are always sent whole. A `Range` in a request for one is not heard any more.
 - **Breaking, for those who embed the server:** `app` from `createWhiteboard` has only `fetch` and `request`, and is no
   longer a Hono app with `use`, `get` and `routes`. If you added pages or routes to it, put your own server in front and
   give it the rest: `yours.all('*', (c) => app.fetch(c.req.raw))`.

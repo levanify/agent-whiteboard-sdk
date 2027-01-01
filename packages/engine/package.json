@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/engine",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "What a board is and every edit it takes. Runs in browsers and on servers.",
   "type": "module",
   "private": true,

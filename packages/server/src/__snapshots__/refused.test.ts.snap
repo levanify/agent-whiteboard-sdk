@@ -170,7 +170,7 @@ exports[`an address or a method that is not there says so, inside and outside of
     "200 ok": [
       "GET /healthz",
     ],
-    "200 {"openapi":"3.1.0","info":{"title":"Agent Whiteboard","version":"0.9.0","description":": [
+    "200 {"openapi":"3.1.0","info":{"title":"Agent Whiteboard","version":"0.9.1","description":": [
       "GET /v1/openapi.json",
     ],
     "401 signed_out: Say which agent this is: Authorization: Bearer ...": [

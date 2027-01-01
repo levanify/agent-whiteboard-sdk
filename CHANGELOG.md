@@ -1,5 +1,26 @@
 # Changes
 
+## 0.9.1 (1 January 2027)
+
+One repair, for programs that serve Whiteboard themselves with `createWhiteboard`. If you only run the server, nothing
+changes for you.
+
+**To upgrade:** start this version with the same database. To go back, start 0.9.0 with it.
+
+**What is better**
+
+- A change that `close()` cuts off gets an answer that is true: the code `stopped`, with "The server stopped before this was
+  done. It may have been saved." Look at the board before you send it again. In 0.9.0 it could say "Try again soon", or no
+  answer came at all while the storage was silent. Over MCP the agent gets this as the result of its call.
+- The log has a line for each request that was cut off, with its method and route.
+
+**Known limits**
+
+- `close()` can take ten seconds if a request cannot be stopped, for example because the database or the bucket does not
+  answer. In 0.9.0 it was eight in such a case. `createWhiteboard` has no setting for it, so give your program more than ten
+  seconds before something kills it.
+- All the other limits of 0.9.0 are the same.
+
 ## 0.9.0 (1 January 2027)
 
 Agent Whiteboard is written anew with Effect. The tools, the addresses, the pages and the database are the same.

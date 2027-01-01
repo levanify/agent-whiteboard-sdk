@@ -1,0 +1,797 @@
+{
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "includeSuggestionsInTsc": false,
+        "diagnosticSeverity": {
+          "classSelfMismatch": "error",
+          "duplicatePackage": "error",
+          "effectFnImplicitAny": "error",
+          "emptySchemaStructInTool": "error",
+          "errorPayloadShadowsName": "error",
+          "experimentalApiUsage": "error",
+          "floatingEffect": "error",
+          "floatingEffectInVitest": "error",
+          "genericEffectServices": "error",
+          "missingEffectContext": "error",
+          "missingEffectError": "error",
+          "missingLayerContext": "error",
+          "missingReturnYieldStar": "error",
+          "missingStarInYieldEffectGen": "error",
+          "nonObjectEffectServiceType": "error",
+          "obsoleteMatchImport": "error",
+          "obsoleteSchemaImport": "error",
+          "outdatedApi": "error",
+          "overriddenSchemaConstructor": "error",
+          "promiseInEffectSuccess": "error",
+          "schemaClassObjectLiteral": "error",
+          "schemaLiteralNonFinite": "error",
+          "schemaOpaqueInstanceMember": "error",
+          "unstableApiUsage": "error",
+          "catchUnfailableEffect": "error",
+          "effectFnIife": "error",
+          "effectGenUsesAdapter": "error",
+          "effectInFailure": "error",
+          "effectInVoidSuccess": "error",
+          "layerMergeAllWithDependencies": "error",
+          "lazyPromiseInEffectSync": "error",
+          "multipleEffectProvide": "error",
+          "returnEffectInGen": "error",
+          "scopeInLayerEffect": "error",
+          "serviceNotAsClass": "error",
+          "anyUnknownInErrorContext": "error",
+          "schemaClassMissingBrand": "error",
+          "unsafeEffectTypeAssertion": "error",
+          "effectTryWithoutCatch": "error",
+          "globalErrorInEffectCatch": "error",
+          "globalErrorInEffectFailure": "error",
+          "leakingRequirements": "error",
+          "preferUnsafeConstructor": "error",
+          "runEffectInsideEffect": "error",
+          "schemaSyncInEffect": "error",
+          "tryCatchInEffectGen": "error",
+          "unknownInEffectCatch": "error",
+          "abortControllerInEffect": "error",
+          "promiseAllInEffect": "error",
+          "promiseRaceInEffect": "error",
+          "missingConcurrencyOption": "error",
+          "effectFnOpportunity": "error",
+          "preferSchemaTaggedError": "error",
+          "processEnvInEffect": "error",
+          "globalConsoleInEffect": "error",
+          "globalFetchInEffect": "error",
+          "globalTimersInEffect": "error",
+          "globalRandomInEffect": "error",
+          "globalDateInEffect": "error",
+          "cryptoRandomUUIDInEffect": "error",
+          "strictEffectProvide": "error",
+          "extendsNativeError": "error",
+          "asyncFunction": "error",
+          "newPromise": "error",
+          "cryptoRandomUUID": "error",
+          "globalConsole": "error",
+          "globalDate": "error",
+          "globalFetch": "error",
+          "globalRandom": "error",
+          "globalTimers": "error",
+          "processEnv": "error",
+          "schemaSync": "error"
+        },
+        "allowedUnstableApis": [],
+        "overrides": [
+          {
+            "include": [
+              "packages/server/src/effect.ts",
+              "packages/server/src/sqlite-steps.ts",
+              "packages/server/src/logs.ts",
+              "packages/server/src/store.ts"
+            ],
+            "options": {
+              "diagnosticSeverity": {
+                "strictEffectProvide": "off",
+                "schemaSync": "off"
+              },
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime",
+                "@effect/platform-node/NodeServices",
+                "@effect/platform-bun/BunRuntime",
+                "@effect/platform-bun/BunServices"
+              ]
+            }
+          },
+          {
+            "include": ["packages/server/src/services/**/*", "packages/server/src/process/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalFetchInEffect": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/server/src/panel.js"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalFetchInEffect": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/server/src/index.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off"
+              },
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime",
+                "@effect/platform-node/NodeServices",
+                "@effect/platform-bun/BunRuntime",
+                "@effect/platform-bun/BunServices"
+              ]
+            }
+          },
+          {
+            "include": ["packages/engine/src/**/*", "packages/server/src/rules/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalDate": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/server/src/data/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalDate": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/react/src/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "off",
+                "extendsNativeError": "off",
+                "newPromise": "off",
+                "cryptoRandomUUID": "off",
+                "globalConsole": "off",
+                "globalDate": "off",
+                "globalFetch": "off",
+                "globalFetchInEffect": "off",
+                "globalRandom": "off",
+                "globalTimers": "off",
+                "schemaSync": "off",
+                "strictEffectProvide": "off",
+                "missingConcurrencyOption": "off"
+              },
+              "allowedUnstableApis": ["effect/reactivity", "@effect/atom-react"]
+            }
+          },
+          {
+            "include": ["app/src/texts/**/*", "app/**/*", "evals/**/*", "experiments/**/*", "scripts/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "off",
+                "schemaClassMissingBrand": "off",
+                "unsafeEffectTypeAssertion": "off",
+                "effectTryWithoutCatch": "off",
+                "globalErrorInEffectCatch": "off",
+                "globalErrorInEffectFailure": "off",
+                "leakingRequirements": "off",
+                "preferUnsafeConstructor": "off",
+                "runEffectInsideEffect": "off",
+                "schemaSyncInEffect": "off",
+                "tryCatchInEffectGen": "off",
+                "unknownInEffectCatch": "off",
+                "abortControllerInEffect": "off",
+                "promiseAllInEffect": "off",
+                "promiseRaceInEffect": "off",
+                "missingConcurrencyOption": "off",
+                "effectFnOpportunity": "off",
+                "preferSchemaTaggedError": "off",
+                "processEnvInEffect": "off",
+                "globalConsoleInEffect": "off",
+                "globalFetchInEffect": "off",
+                "globalTimersInEffect": "off",
+                "globalRandomInEffect": "off",
+                "globalDateInEffect": "off",
+                "cryptoRandomUUIDInEffect": "off",
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off",
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "cryptoRandomUUID": "off",
+                "globalConsole": "off",
+                "globalDate": "off",
+                "globalFetch": "off",
+                "globalRandom": "off",
+                "globalTimers": "off",
+                "processEnv": "off",
+                "schemaSync": "off"
+              },
+              "allowedUnstableApis": [
+                "effect/testing",
+                "@effect/vitest",
+                "@effect/platform-node",
+                "@effect/platform-bun",
+                "effect/reactivity",
+                "@effect/atom-react"
+              ]
+            }
+          },
+          {
+            "include": ["packages/server/src/crew.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "off",
+                "schemaClassMissingBrand": "off",
+                "unsafeEffectTypeAssertion": "off",
+                "effectTryWithoutCatch": "off",
+                "globalErrorInEffectCatch": "off",
+                "globalErrorInEffectFailure": "off",
+                "leakingRequirements": "off",
+                "preferUnsafeConstructor": "off",
+                "runEffectInsideEffect": "off",
+                "schemaSyncInEffect": "off",
+                "tryCatchInEffectGen": "off",
+                "unknownInEffectCatch": "off",
+                "abortControllerInEffect": "off",
+                "promiseAllInEffect": "off",
+                "promiseRaceInEffect": "off",
+                "missingConcurrencyOption": "off",
+                "effectFnOpportunity": "off",
+                "preferSchemaTaggedError": "off",
+                "processEnvInEffect": "off",
+                "globalConsoleInEffect": "off",
+                "globalFetchInEffect": "off",
+                "globalTimersInEffect": "off",
+                "globalRandomInEffect": "off",
+                "globalDateInEffect": "off",
+                "cryptoRandomUUIDInEffect": "off",
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off",
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "cryptoRandomUUID": "off",
+                "globalConsole": "off",
+                "globalDate": "off",
+                "globalFetch": "off",
+                "globalRandom": "off",
+                "globalTimers": "off",
+                "processEnv": "off",
+                "schemaSync": "off"
+              },
+              "allowedUnstableApis": [
+                "effect/testing",
+                "@effect/vitest",
+                "@effect/platform-node",
+                "@effect/platform-bun",
+                "effect/reactivity",
+                "@effect/atom-react"
+              ]
+            }
+          },
+          {
+            "include": ["app/src/page/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "error",
+                "schemaClassMissingBrand": "error",
+                "unsafeEffectTypeAssertion": "error",
+                "effectTryWithoutCatch": "error",
+                "globalErrorInEffectCatch": "error",
+                "globalErrorInEffectFailure": "error",
+                "leakingRequirements": "error",
+                "preferUnsafeConstructor": "error",
+                "runEffectInsideEffect": "error",
+                "schemaSyncInEffect": "error",
+                "tryCatchInEffectGen": "error",
+                "unknownInEffectCatch": "error",
+                "abortControllerInEffect": "error",
+                "promiseAllInEffect": "error",
+                "promiseRaceInEffect": "error",
+                "effectFnOpportunity": "error",
+                "preferSchemaTaggedError": "error",
+                "processEnvInEffect": "error",
+                "globalConsoleInEffect": "error",
+                "globalTimersInEffect": "error",
+                "globalRandomInEffect": "error",
+                "globalDateInEffect": "error",
+                "cryptoRandomUUIDInEffect": "error",
+                "processEnv": "error"
+              },
+              "allowedUnstableApis": ["effect/reactivity", "@effect/atom-react"]
+            }
+          },
+          {
+            "include": ["app/src/worker/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "error",
+                "schemaClassMissingBrand": "error",
+                "unsafeEffectTypeAssertion": "error",
+                "effectTryWithoutCatch": "error",
+                "globalErrorInEffectCatch": "error",
+                "globalErrorInEffectFailure": "error",
+                "leakingRequirements": "error",
+                "preferUnsafeConstructor": "error",
+                "runEffectInsideEffect": "error",
+                "schemaSyncInEffect": "error",
+                "tryCatchInEffectGen": "error",
+                "unknownInEffectCatch": "error",
+                "abortControllerInEffect": "error",
+                "promiseAllInEffect": "error",
+                "promiseRaceInEffect": "error",
+                "effectFnOpportunity": "error",
+                "preferSchemaTaggedError": "error",
+                "processEnvInEffect": "error",
+                "globalConsoleInEffect": "error",
+                "globalTimersInEffect": "error",
+                "globalRandomInEffect": "error",
+                "globalDateInEffect": "error",
+                "cryptoRandomUUIDInEffect": "error",
+                "processEnv": "error"
+              },
+              "allowedUnstableApis": ["effect/reactivity", "@effect/atom-react"]
+            }
+          },
+          {
+            "include": ["app/src/main.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "error",
+                "schemaClassMissingBrand": "error",
+                "unsafeEffectTypeAssertion": "error",
+                "effectTryWithoutCatch": "error",
+                "globalErrorInEffectCatch": "error",
+                "globalErrorInEffectFailure": "error",
+                "leakingRequirements": "error",
+                "preferUnsafeConstructor": "error",
+                "runEffectInsideEffect": "error",
+                "schemaSyncInEffect": "error",
+                "tryCatchInEffectGen": "error",
+                "unknownInEffectCatch": "error",
+                "abortControllerInEffect": "error",
+                "promiseAllInEffect": "error",
+                "promiseRaceInEffect": "error",
+                "missingConcurrencyOption": "error",
+                "effectFnOpportunity": "error",
+                "preferSchemaTaggedError": "error",
+                "processEnvInEffect": "error",
+                "globalConsoleInEffect": "error",
+                "globalFetchInEffect": "error",
+                "globalTimersInEffect": "error",
+                "globalRandomInEffect": "error",
+                "globalDateInEffect": "error",
+                "cryptoRandomUUIDInEffect": "error",
+                "extendsNativeError": "error",
+                "asyncFunction": "error",
+                "newPromise": "error",
+                "cryptoRandomUUID": "error",
+                "globalConsole": "error",
+                "globalDate": "error",
+                "globalFetch": "error",
+                "globalRandom": "error",
+                "globalTimers": "error",
+                "processEnv": "error"
+              },
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime",
+                "@effect/platform-node/NodeServices",
+                "@effect/platform-bun/BunRuntime",
+                "@effect/platform-bun/BunServices"
+              ]
+            }
+          },
+          {
+            "include": ["app/src/settings.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "error",
+                "schemaClassMissingBrand": "error",
+                "unsafeEffectTypeAssertion": "error",
+                "effectTryWithoutCatch": "error",
+                "globalErrorInEffectCatch": "error",
+                "globalErrorInEffectFailure": "error",
+                "leakingRequirements": "error",
+                "preferUnsafeConstructor": "error",
+                "runEffectInsideEffect": "error",
+                "schemaSyncInEffect": "error",
+                "tryCatchInEffectGen": "error",
+                "unknownInEffectCatch": "error",
+                "abortControllerInEffect": "error",
+                "promiseAllInEffect": "error",
+                "promiseRaceInEffect": "error",
+                "missingConcurrencyOption": "error",
+                "effectFnOpportunity": "error",
+                "preferSchemaTaggedError": "error",
+                "globalConsoleInEffect": "error",
+                "globalFetchInEffect": "error",
+                "globalTimersInEffect": "error",
+                "globalRandomInEffect": "error",
+                "globalDateInEffect": "error",
+                "cryptoRandomUUIDInEffect": "error",
+                "strictEffectProvide": "error",
+                "extendsNativeError": "error",
+                "asyncFunction": "error",
+                "newPromise": "error",
+                "cryptoRandomUUID": "error",
+                "globalConsole": "error",
+                "globalDate": "error",
+                "globalFetch": "error",
+                "globalRandom": "error",
+                "globalTimers": "error",
+                "schemaSync": "error"
+              },
+              "allowedUnstableApis": []
+            }
+          },
+          {
+            "include": ["app/src/page-files.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "error",
+                "schemaClassMissingBrand": "error",
+                "unsafeEffectTypeAssertion": "error",
+                "effectTryWithoutCatch": "error",
+                "globalErrorInEffectCatch": "error",
+                "globalErrorInEffectFailure": "error",
+                "leakingRequirements": "error",
+                "preferUnsafeConstructor": "error",
+                "runEffectInsideEffect": "error",
+                "schemaSyncInEffect": "error",
+                "tryCatchInEffectGen": "error",
+                "unknownInEffectCatch": "error",
+                "abortControllerInEffect": "error",
+                "promiseAllInEffect": "error",
+                "promiseRaceInEffect": "error",
+                "missingConcurrencyOption": "error",
+                "effectFnOpportunity": "error",
+                "preferSchemaTaggedError": "error",
+                "processEnvInEffect": "error",
+                "globalConsoleInEffect": "error",
+                "globalFetchInEffect": "error",
+                "globalTimersInEffect": "error",
+                "globalRandomInEffect": "error",
+                "globalDateInEffect": "error",
+                "cryptoRandomUUIDInEffect": "error",
+                "extendsNativeError": "error",
+                "asyncFunction": "error",
+                "newPromise": "error",
+                "cryptoRandomUUID": "error",
+                "globalConsole": "error",
+                "globalDate": "error",
+                "globalFetch": "error",
+                "globalRandom": "error",
+                "globalTimers": "error",
+                "processEnv": "error"
+              },
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime",
+                "@effect/platform-node/NodeServices",
+                "@effect/platform-bun/BunRuntime",
+                "@effect/platform-bun/BunServices"
+              ]
+            }
+          },
+          {
+            "include": ["packages/engine/src/pairs/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "off",
+                "schemaClassMissingBrand": "off",
+                "unsafeEffectTypeAssertion": "off",
+                "effectTryWithoutCatch": "off",
+                "globalErrorInEffectCatch": "off",
+                "globalErrorInEffectFailure": "off",
+                "leakingRequirements": "off",
+                "preferUnsafeConstructor": "off",
+                "runEffectInsideEffect": "off",
+                "schemaSyncInEffect": "off",
+                "tryCatchInEffectGen": "off",
+                "unknownInEffectCatch": "off",
+                "abortControllerInEffect": "off",
+                "promiseAllInEffect": "off",
+                "promiseRaceInEffect": "off",
+                "missingConcurrencyOption": "off",
+                "effectFnOpportunity": "off",
+                "preferSchemaTaggedError": "off",
+                "processEnvInEffect": "off",
+                "globalConsoleInEffect": "off",
+                "globalFetchInEffect": "off",
+                "globalTimersInEffect": "off",
+                "globalRandomInEffect": "off",
+                "globalDateInEffect": "off",
+                "cryptoRandomUUIDInEffect": "off",
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off",
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "cryptoRandomUUID": "off",
+                "globalConsole": "off",
+                "globalFetch": "off",
+                "globalRandom": "off",
+                "globalTimers": "off",
+                "processEnv": "off",
+                "schemaSync": "off"
+              },
+              "allowedUnstableApis": [
+                "effect/testing",
+                "@effect/vitest",
+                "@effect/platform-node",
+                "@effect/platform-bun",
+                "effect/reactivity",
+                "@effect/atom-react"
+              ]
+            }
+          },
+          {
+            "include": ["packages/react/src/index.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "error",
+                "extendsNativeError": "error",
+                "newPromise": "error",
+                "cryptoRandomUUID": "error",
+                "globalConsole": "error",
+                "globalDate": "error",
+                "globalFetch": "error",
+                "globalFetchInEffect": "error",
+                "globalRandom": "error",
+                "globalTimers": "error",
+                "schemaSync": "error",
+                "strictEffectProvide": "error",
+                "missingConcurrencyOption": "error"
+              },
+              "allowedUnstableApis": []
+            }
+          },
+          {
+            "include": ["packages/engine/src/index.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalDate": "error"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/published.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalDate": "error",
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off"
+              },
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime",
+                "@effect/platform-node/NodeServices",
+                "@effect/platform-bun/BunRuntime",
+                "@effect/platform-bun/BunServices"
+              ]
+            }
+          },
+          {
+            "include": ["packages/server/src/process/main.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalFetchInEffect": "error",
+                "strictEffectProvide": "off",
+                "schemaSync": "off"
+              },
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime",
+                "@effect/platform-node/NodeServices",
+                "@effect/platform-bun/BunRuntime",
+                "@effect/platform-bun/BunServices"
+              ]
+            }
+          },
+          {
+            "include": ["packages/engine/src/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "extendsNativeError": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/index.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "error",
+                "newPromise": "error",
+                "extendsNativeError": "error"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/published.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "error",
+                "newPromise": "error"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/kernel/define/**/*"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "error",
+                "newPromise": "error",
+                "extendsNativeError": "error"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/kernel/define/type.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "extendsNativeError": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/kernel/define/edit.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "extendsNativeError": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/kernel/define/place.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "extendsNativeError": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/kernel/define/must-be.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "extendsNativeError": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/server/src/panel.js"],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "off",
+                "schemaClassMissingBrand": "off",
+                "unsafeEffectTypeAssertion": "off",
+                "effectTryWithoutCatch": "off",
+                "globalErrorInEffectCatch": "off",
+                "globalErrorInEffectFailure": "off",
+                "leakingRequirements": "off",
+                "preferUnsafeConstructor": "off",
+                "runEffectInsideEffect": "off",
+                "schemaSyncInEffect": "off",
+                "tryCatchInEffectGen": "off",
+                "unknownInEffectCatch": "off",
+                "abortControllerInEffect": "off",
+                "promiseAllInEffect": "off",
+                "promiseRaceInEffect": "off",
+                "missingConcurrencyOption": "off",
+                "effectFnOpportunity": "off",
+                "preferSchemaTaggedError": "off",
+                "processEnvInEffect": "off",
+                "globalConsoleInEffect": "off",
+                "globalFetchInEffect": "off",
+                "globalTimersInEffect": "off",
+                "globalRandomInEffect": "off",
+                "globalDateInEffect": "off",
+                "cryptoRandomUUIDInEffect": "off",
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off",
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "cryptoRandomUUID": "off",
+                "globalConsole": "off",
+                "globalDate": "off",
+                "globalFetch": "off",
+                "globalRandom": "off",
+                "globalTimers": "off",
+                "processEnv": "off",
+                "schemaSync": "off"
+              }
+            }
+          },
+          {
+            "include": ["packages/engine/src/kernel/define/must-be.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "extendsNativeError": "off"
+              }
+            }
+          },
+          {
+            "include": [
+              "**/test/**/*",
+              "**/tests/**/*",
+              "**/e2e/**/*",
+              "**/evals/**/*",
+              "**/checks/**/*",
+              "**/pilot/**/*",
+              "**/*.test.*",
+              "**/*.spec.*",
+              "**/*.testing.*",
+              "**/*.config.*",
+              "**/generated/**/*",
+              "**/vendor/**/*",
+              "packages/react/src/language/de.ts",
+              "packages/react/src/language/es.ts",
+              "packages/react/src/language/fr.ts",
+              "packages/react/src/language/ja.ts",
+              "packages/react/src/language/zh-hans.ts"
+            ],
+            "options": {
+              "diagnosticSeverity": {
+                "anyUnknownInErrorContext": "off",
+                "schemaClassMissingBrand": "off",
+                "unsafeEffectTypeAssertion": "off",
+                "effectTryWithoutCatch": "off",
+                "globalErrorInEffectCatch": "off",
+                "globalErrorInEffectFailure": "off",
+                "leakingRequirements": "off",
+                "preferUnsafeConstructor": "off",
+                "runEffectInsideEffect": "off",
+                "schemaSyncInEffect": "off",
+                "tryCatchInEffectGen": "off",
+                "unknownInEffectCatch": "off",
+                "abortControllerInEffect": "off",
+                "promiseAllInEffect": "off",
+                "promiseRaceInEffect": "off",
+                "missingConcurrencyOption": "off",
+                "effectFnOpportunity": "off",
+                "preferSchemaTaggedError": "off",
+                "processEnvInEffect": "off",
+                "globalConsoleInEffect": "off",
+                "globalFetchInEffect": "off",
+                "globalTimersInEffect": "off",
+                "globalRandomInEffect": "off",
+                "globalDateInEffect": "off",
+                "cryptoRandomUUIDInEffect": "off",
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off",
+                "asyncFunction": "off",
+                "newPromise": "off",
+                "cryptoRandomUUID": "off",
+                "globalConsole": "off",
+                "globalDate": "off",
+                "globalFetch": "off",
+                "globalRandom": "off",
+                "globalTimers": "off",
+                "processEnv": "off",
+                "schemaSync": "off"
+              },
+              "allowedUnstableApis": [
+                "effect/testing",
+                "@effect/vitest",
+                "@effect/platform-node",
+                "@effect/platform-bun",
+                "effect/reactivity",
+                "@effect/atom-react"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

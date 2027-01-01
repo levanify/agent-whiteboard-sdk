@@ -1,5 +1,5 @@
 /** The page as `pnpm build` made it. Each file has one address, and nothing else in the folder has any. */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative, sep } from 'node:path'
 import { type Route, route } from '@agent-kit/product/effect'
 import { embedOrigins } from '@agent-whiteboard/engine'
@@ -35,7 +35,12 @@ export function pageFiles(folder: string): readonly Route[] {
       const at = join(one.parentPath, one.name),
         content = new Uint8Array(readFileSync(at)),
         address = `/${relative(folder, at).replaceAll(sep, '/')}` as const,
-        headers = headersOf(address)
+        // Said here, so that somebody who asks only for the head hears them too.
+        headers = {
+          ...headersOf(address),
+          'Content-Length': String(content.byteLength),
+          'Last-Modified': statSync(at).mtime.toUTCString(),
+        }
       const page = () => Effect.succeed(new Response(content, { headers }))
       return (address === '/index.html' ? ([address, '/'] as const) : [address]).map((each) => route('GET', each, page))
     })

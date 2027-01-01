@@ -22,5 +22,192 @@
     "packages/react/src/editor/gestures.ts": 524,
     "packages/react/src/editor/selecting.test.ts": 696,
     "packages/react/src/live-board.ts": 787
+  },
+  "map": [
+    {
+      "path": "packages/engine/src/kernel/define/must-be.ts",
+      "kind": "rules",
+      "holds": "what stops everything if it does not fit"
+    },
+    {
+      "path": "packages/engine/src/kernel/define/edit.ts",
+      "kind": "rules",
+      "holds": "how an edit is written"
+    },
+    {
+      "path": "packages/engine/src/kernel/define/place.ts",
+      "kind": "rules",
+      "holds": "where something goes, and when two edits clash"
+    },
+    {
+      "path": "packages/engine/src/kernel/define/type.ts",
+      "kind": "rules",
+      "holds": "how a kind of thing on a board is made"
+    },
+    {
+      "path": "packages/engine/src/kernel/define/",
+      "kind": "data",
+      "holds": "how schemas are made and read, who may do what, and why something was not done"
+    },
+    {
+      "path": "packages/engine/src/index.ts",
+      "kind": "index",
+      "holds": "what others use of the engine"
+    },
+    {
+      "path": "packages/engine/src/pairs/",
+      "kind": "tests",
+      "holds": "what the tests share"
+    },
+    {
+      "path": "packages/engine/src/published.ts",
+      "kind": "runtime",
+      "holds": "the published functions that read the clock"
+    },
+    {
+      "path": "packages/engine/src/",
+      "kind": "rules",
+      "holds": "what a board is, and all that is worked out from one: edits, undo, layout, drawing, imports, exports"
+    },
+    {
+      "path": "packages/server/src/data/",
+      "kind": "data",
+      "holds": "why something is refused"
+    },
+    {
+      "path": "packages/server/src/edge/",
+      "kind": "edge",
+      "holds": "HTTP, MCP and the live connection"
+    },
+    {
+      "path": "packages/server/src/actions/",
+      "kind": "actions",
+      "holds": "what people and agents can do"
+    },
+    {
+      "path": "packages/server/src/rules/people.ts",
+      "kind": "data",
+      "holds": "who asks, and in which organization"
+    },
+    {
+      "path": "packages/server/src/rules/",
+      "kind": "rules",
+      "holds": "who asks, what a change does, what is counted"
+    },
+    {
+      "path": "packages/server/src/services/",
+      "kind": "services",
+      "holds": "boards with their changes, meetings, and the work that goes on beside them"
+    },
+    {
+      "path": "packages/server/src/process/main.ts",
+      "kind": "start",
+      "holds": "the second process itself"
+    },
+    {
+      "path": "packages/server/src/process/",
+      "kind": "services",
+      "holds": "the second process, which draws pictures and files and reads Office files"
+    },
+    {
+      "path": "packages/server/src/effect.ts",
+      "kind": "start",
+      "holds": "the server as services, and in which order they end"
+    },
+    {
+      "path": "packages/server/src/panel.js",
+      "kind": "client",
+      "holds": "the board beside a chat"
+    },
+    {
+      "path": "packages/server/src/sqlite-steps.ts",
+      "kind": "start",
+      "holds": "takes over the file of an earlier version"
+    },
+    {
+      "path": "packages/server/src/index.ts",
+      "kind": "runtime",
+      "holds": "the published server with promises"
+    },
+    {
+      "path": "packages/server/src/logs.ts",
+      "kind": "start",
+      "holds": "where errors are written"
+    },
+    {
+      "path": "packages/server/src/store.ts",
+      "kind": "start",
+      "holds": "opens the database"
+    },
+    {
+      "path": "packages/server/src/crew.ts",
+      "kind": "tests",
+      "holds": "what the tests share"
+    },
+    {
+      "path": "packages/react/src/index.ts",
+      "kind": "index",
+      "holds": "what others use of the editor"
+    },
+    {
+      "path": "packages/react/src/",
+      "kind": "pages",
+      "holds": "the editor of a board, and its live connection"
+    },
+    {
+      "path": "app/src/settings.ts",
+      "kind": "settings",
+      "holds": "what the server is told when it starts"
+    },
+    {
+      "path": "app/src/page-files.ts",
+      "kind": "start",
+      "holds": "the built page as addresses"
+    },
+    {
+      "path": "app/src/main.ts",
+      "kind": "start",
+      "holds": "the server of its own"
+    },
+    {
+      "path": "app/src/page/",
+      "kind": "pages",
+      "holds": "the page of the app"
+    },
+    {
+      "path": "app/src/worker/",
+      "kind": "pages",
+      "holds": "the page without a connection"
+    },
+    {
+      "path": "app/src/texts/",
+      "kind": "script",
+      "holds": "words in other languages"
+    },
+    {
+      "path": "app/",
+      "kind": "script",
+      "holds": "how the page is built"
+    },
+    {
+      "path": "evals/",
+      "kind": "script",
+      "holds": "how long typical jobs take"
+    },
+    {
+      "path": "experiments/",
+      "kind": "script",
+      "holds": "comparisons that were made once"
+    },
+    {
+      "path": "scripts/",
+      "kind": "script",
+      "holds": "checks and the release"
+    }
+  ],
+  "plain": {
+    "packages/engine/src/": "its published functions give promises",
+    "packages/server/src/panel.js": "it runs on a page that has no Effect",
+    "packages/engine/src/kernel/define/must-be.ts": "it is the published function that throws, as every caller expects"
   }
 }

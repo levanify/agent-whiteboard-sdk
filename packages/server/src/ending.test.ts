@@ -3,9 +3,10 @@ import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import type { People } from '@agent-access/client'
-import { afterAll, expect, onTestFinished, test } from 'vitest'
+import { afterAll, expect, onTestFinished, test, vi } from 'vitest'
 import { crew } from './crew.ts'
 import { lastingDatabase, opened } from './opened.testing.ts'
+import { gate, startBucket } from './stopped.testing.ts'
 
 const origin = 'http://localhost:4400',
   staff = crew(origin),
@@ -93,6 +94,32 @@ test('neither half a request nor an open line holds up the end, which comes once
   expect((await never).status).toBe(503)
   await read
 })
+test('whoever sent a change that the end cuts off hears that it may have been saved, also over MCP', async () => {
+  const bucket = await startBucket(),
+    { wait, open } = gate()
+  onTestFinished(bucket.close)
+  onTestFinished(open)
+  const { app, close } = await opened({ database, origin, people: staff.people, bucket: bucket.settings }),
+    tool = { name: 'create_board', arguments: { title: 'Late' } },
+    message = 'The server stopped before this was done. It may have been saved.'
+  // The storage does not answer any more, so neither board gets done.
+  const before = bucket.asked
+  bucket.onUpload = () => wait
+  const sent = asked(app, '/boards', { title: 'Late' }),
+    called = app.request('/mcp', {
+      ...{ method: 'POST', headers: { ...headers, Accept: 'application/json, text/event-stream' } },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: tool }),
+    })
+  await vi.waitFor(() => expect(bucket.asked).toBe(before + 2), 10_000)
+  await close()
+  expect(await sent).toEqual({ status: 503, said: { refused: 'stopped', message } })
+  const answer = await called
+  expect([answer.status, await answer.json()]).toMatchObject([
+    200,
+    { id: 7, result: { isError: true, structuredContent: { refused: 'stopped', message } } },
+  ])
+  // The end gives them ten seconds.
+}, 60_000)
 test('a program that never closes it still ends by itself, also after something was drawn', async () => {
   const program = fileURLToPath(new URL('never-closed.testing.ts', import.meta.url)),
     own = await lastingDatabase()

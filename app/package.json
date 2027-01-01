@@ -1,6 +1,6 @@
 {
   "name": "@agent-whiteboard/app",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "A whiteboard that runs by itself: the page, and the server that serves it.",
   "type": "module",
   "private": true,
@@ -13,7 +13,7 @@
   "dependencies": {
     "@agent-access/client": "file:../vendor/agent-access-client-0.5.1.tgz",
     "@agent-kit/database": "file:../vendor/agent-kit-database-0.2.0.tgz",
-    "@agent-kit/product": "file:../vendor/agent-kit-product-0.2.0.tgz",
+    "@agent-kit/product": "file:../vendor/agent-kit-product-0.2.1.tgz",
     "@agent-whiteboard/engine": "workspace:*",
     "@agent-whiteboard/react": "workspace:*",
     "@agent-whiteboard/server": "workspace:*",
